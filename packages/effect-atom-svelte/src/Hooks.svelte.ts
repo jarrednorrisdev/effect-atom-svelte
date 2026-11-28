@@ -925,11 +925,10 @@ const orderedDelivery = <A>(
  * derived or effect atom that nothing else reads still runs and reports its changes. If that first
  * computation throws, the error is left to the atom's readers and `f` hears the atom once it
  * recovers; with `immediate`, it throws in the component, as there is no value to call `f` with.
- * A change raised while another component
- * is reading an atom reaches `f` on a microtask, so `f` can write `$state` (Svelte forbids that
- * during a read). Changes after it wait their turn, so `f` sees every change in order; any other
- * change reaches it synchronously. Nothing reaches `f` once the component is destroyed, not even a
- * change still waiting for its microtask.
+ * A change raised while another component is reading an atom reaches `f` on a microtask, so `f` can
+ * write `$state` (Svelte forbids that during a read). Changes after it wait their turn, so `f` sees
+ * every change in order; any other change reaches it synchronously. Nothing reaches `f` once the
+ * component is destroyed, not even a change still waiting for its microtask.
  *
  * **Example** (Saving every change)
  *

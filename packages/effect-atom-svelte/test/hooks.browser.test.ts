@@ -800,6 +800,9 @@ describe("mounting and lifecycle", () => {
       },
     });
     await expect.element(output(screen)).toHaveTextContent("mounted");
+    // A reader still gets the error.
+    expect(() => registry.get(parsed)).toThrow(SyntaxError);
+    expect(seen).toStrictEqual([]);
     registry.set(raw, "1");
     await expect.poll(() => seen).toStrictEqual([1]);
   });
