@@ -203,10 +203,10 @@ const initialValueTarget = <A>(atom: Atom.Atom<A>): Atom.Atom<A> => {
  * `AtomHttpApi` build a query with a `serializationKey` and a `staleTime` that way: the wrapper
  * isn't serializable, its source is.
  */
-const serializableOf = (
-  atom: Atom.Atom<unknown>
-): (Atom.Atom<unknown> & Atom.Serializable<Schema.Constraint>) | undefined => {
-  let current: Atom.Atom<unknown> | undefined = atom;
+const serializableOf = <A>(
+  atom: Atom.Atom<A>
+): (Atom.Atom<A> & Atom.Serializable<Schema.Constraint>) | undefined => {
+  let current: Atom.Atom<A> | undefined = atom;
   while (current) {
     if (Atom.isSerializable(current)) {
       return current;
