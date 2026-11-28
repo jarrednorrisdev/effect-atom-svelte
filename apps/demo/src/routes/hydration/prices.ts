@@ -8,11 +8,13 @@ const where = Effect.sync((): string => (browser ? "browser" : "server")).pipe(
 );
 const schema = AsyncResult.Schema({ success: Schema.String });
 
+// Keeps the result the boundary brings in, rather than running again in the browser.
 export const pricesAtom = Atom.make(where).pipe(
-  Atom.serializable({ key: "prices", schema })
+  Atom.serializable({ key: "prices", schema, skipInitialRun: true })
 );
 
-// The same, wrapped to run again when the "prices" reactivity key is invalidated.
+// Wrapped to run again when the "prices" reactivity key is invalidated, and without
+// skipInitialRun, so it also runs again once the boundary has hydrated it.
 export const pricesWithKeysAtom = Atom.make(where).pipe(
   Atom.withReactivity(["prices"]),
   Atom.serializable({ key: "prices-with-keys", schema })

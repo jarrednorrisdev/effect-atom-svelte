@@ -252,7 +252,7 @@ Your atoms, families, runtimes, `AtomRpc` and `AtomHttpApi` clients carry over u
 | `useAtomValue(todoAtom(id))` follows `id` on each render | Pass a getter: `useAtomValue(() => todoAtom(id))` |
 | `useAtomSuspense` suspends, inside `<Suspense>` | `useAtomSuspense` returns a promise you `await` in markup, inside `<svelte:boundary>` |
 | No provider: a module-level default registry, on the server too | No provider: a shared default registry in the browser, and an error on the server |
-| Some queries are fetched again straight after hydration | Nothing runs again after hydration unless you set `revalidateOnHydrate` |
+| Effect and stream atoms run again straight after hydration, unless `skipInitialRun` is set | The hooks run nothing again after hydration unless you set `revalidateOnHydrate` |
 
 [Migrating from atom-react](https://atom.jarrednorris.dev/migrating-from-react) maps every hook, the registry and server rendering.
 

@@ -193,11 +193,14 @@ test.describe("Hydration page", () => {
       }
     });
     await page.goto("/hydration");
-    // Wrapped with withReactivity, so Effect's Hydration.hydrate runs it again.
-    await expect(page.getByTestId("pricesWithKeysAtom")).toContainText(
+    // Without skipInitialRun, so Effect's Hydration.hydrate runs it again.
+    await expect(page.getByTestId("pricesWithKeysAtom-where")).toContainText(
       "Computed in the browser"
     );
-    await expect(page.getByTestId("pricesAtom")).toContainText(
+    // Both started together, so a run of pricesAtom would land by now; wait a little longer
+    // to be sure it didn't run.
+    await page.waitForTimeout(500);
+    await expect(page.getByTestId("pricesAtom-where")).toContainText(
       "Computed on the server"
     );
     // The prerendered result was in the page, so the browser didn't call the function.

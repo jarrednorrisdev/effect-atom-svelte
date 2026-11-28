@@ -185,7 +185,7 @@ The atom runs again as the page hydrates, but the hook doesn't wait for it. It r
 
 <Aside type="note" title="Different from @effect/atom-react">
 
-In `@effect/atom-react`, some queries are fetched again straight after hydration, as a side effect of how Effect's `Hydration.hydrate` restores atoms wrapped by `Atom.withReactivity`, `swr`, `debounce` and similar. That includes `AtomRpc` and `AtomHttpApi` queries with `reactivityKeys`. Here, no atom runs again unless you set `revalidateOnHydrate`.
+In `@effect/atom-react`, an effect or stream atom runs again straight after hydration: since Effect 4.1, `Hydration.hydrate` keeps the server's result only while the atom runs again, unless its `Atom.serializable` sets `skipInitialRun: true`. Here, no atom a hook hydrates runs again unless you set `revalidateOnHydrate`. A [`HydrationBoundary`](#hydrationboundary) uses `Hydration.hydrate`, so its atoms run again as they do in `@effect/atom-react`.
 
 </Aside>
 
@@ -281,10 +281,16 @@ When the boundary puts its values into the registry:
 
 If you render on the server yourself instead of with SvelteKit, and `experimental.async` is on, `await render(...)` so the boundary's `hydratable` entry is written into the page. Without the `await`, a production build of Svelte logs `hydratable_missing_but_expected` once per boundary as the page hydrates.
 
-`HydrationBoundary` uses Effect's `Hydration.hydrate`, so unlike the hooks, it runs atoms wrapped by `Atom.withReactivity` and similar again after hydrating: see [Running again after hydration](#running-again-after-hydration).
+`HydrationBoundary` uses Effect's `Hydration.hydrate`, so unlike the hooks, an effect or stream atom it hydrates runs again in the browser once something reads it, and shows the server's result until the browser's arrives. To keep the server's result, as for data a `load` function just fetched, give the atom `skipInitialRun: true` in `Atom.serializable`. It then runs once it is refreshed, or once an atom its function reads before returning the effect changes:
+
+```ts
+export const pricesAtom = Atom.make(fetchPrices).pipe(
+  Atom.serializable({ key: "prices", schema, skipInitialRun: true })
+);
+```
 
 Remote functions need `experimental: { remoteFunctions: true }` in SvelteKit's options.
 
-The example gets its state from a remote function instead. A `prerender` remote function runs on the server; on this prerendered page that means once, when the site was built, and SvelteKit puts its result in the page. `pricesWithKeysAtom` wraps its effect with `Atom.withReactivity`, so it runs again in the browser.
+The example gets its state from a remote function instead. A `prerender` remote function runs on the server; on this prerendered page that means once, when the site was built, and SvelteKit puts its result in the page. `pricesAtom` sets `skipInitialRun`, so it keeps that result. `pricesWithKeysAtom`, wrapped with `Atom.withReactivity`, doesn't set it, so it runs again in the browser.
 
 <Example files={[{ html: hydrationBoundarySource, name: "hydration-boundary.svelte" }, { html: pricesRemoteSource, name: "prices.remote.ts" }, { html: pricesAtomsSource, name: "prices.ts" }, { html: pricesSource, name: "prices.svelte" }]} hint="Both atoms came from the remote function, computed on the server, as In the HTML shows. pricesWithKeysAtom then ran again in the browser: reload the browser tab and watch it switch."> <HydrationBoundaryExample /> </Example>

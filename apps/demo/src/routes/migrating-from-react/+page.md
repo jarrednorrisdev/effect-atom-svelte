@@ -117,7 +117,7 @@ With React, you dehydrate a registry on the server and pass the state to a `Hydr
 
 <Aside type="caution" title="Nothing runs again after hydration by default">
 
-`@effect/atom-react` fetches some queries again straight after hydration, such as those with `reactivityKeys`. Here, the hooks run nothing again unless you set `revalidateOnHydrate`. `HydrationBoundary` behaves like React's. See [Running again after hydration](/hydration#running-again-after-hydration).
+`@effect/atom-react` runs effect and stream atoms again straight after hydration, unless their `Atom.serializable` sets `skipInitialRun: true`. Here, the hooks run nothing again unless you set `revalidateOnHydrate`. `HydrationBoundary` behaves like React's. See [Running again after hydration](/hydration#running-again-after-hydration).
 
 </Aside>
 
