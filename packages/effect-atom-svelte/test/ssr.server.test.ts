@@ -210,6 +210,23 @@ describe("server rendering", () => {
     expect(output.head + output.body).toContain("AtomRpc:listTodos:all");
   });
 
+  test("embeds the result of an RPC query with a staleTime, which Atom.swr wraps", async () => {
+    const { Rpc } = makeClients();
+    const todos = Rpc.query("listTodos", undefined, {
+      serializationKey: "fresh",
+      staleTime: "1 minute",
+    });
+    const output = await renderSetup(() => {
+      const result = useAtomResult(todos);
+      return (async () => {
+        const live = await result;
+        return () => (live.current._tag === "Success" ? "listed" : "");
+      })();
+    });
+    expect(output.body).toContain("listed");
+    expect(output.head + output.body).toContain("AtomRpc:listTodos:fresh");
+  });
+
   test("awaits useAtomSuspense in markup over HTTP", async () => {
     const { Http } = makeClients();
     const done = Http.query("todos", "list", { query: { done: "true" } });
@@ -887,6 +904,31 @@ describe("server rendering", () => {
     ).toStrictEqual([
       expect.stringContaining(
         'useAtomValue read the serializable atom "unsent-value-read" on the server while it was still running'
+      ),
+    ]);
+  });
+
+  test("useAtomValue reading an Atom.swr-wrapped serializable query warns too, under its source's key", async () => {
+    const warned = allWarnings();
+    // As AtomRpc and AtomHttpApi build a query with a serializationKey and a staleTime.
+    const atom = Atom.make(
+      Effect.succeed("todos").pipe(Effect.delay("10 millis"))
+    ).pipe(
+      Atom.serializable({
+        key: "unsent-swr-read",
+        schema: AsyncResult.Schema({ success: Schema.String }),
+      }),
+      Atom.swr({ staleTime: "1 minute" })
+    );
+    await renderSetup(() => {
+      const value = useAtomValue(atom);
+      return () => value.current._tag;
+    });
+    expect(
+      warned().filter((message) => message.includes("unsent-swr-read"))
+    ).toStrictEqual([
+      expect.stringContaining(
+        'useAtomValue read the serializable atom "unsent-swr-read" on the server while it was still running'
       ),
     ]);
   });
