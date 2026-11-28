@@ -1674,7 +1674,7 @@ describe("a reader's own first build after mount", () => {
             )
           );
           get.addFinalizer(() => {
-            Effect.runFork(Fiber.interrupt(late));
+            late.pipe(Fiber.interrupt, Effect.runFork);
           });
           return `${name}-returned`;
         })

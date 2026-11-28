@@ -18,7 +18,7 @@ const gate = () => {
   const deferred = Deferred.makeUnsafe<undefined>();
   return {
     open: () => Deferred.doneUnsafe(deferred, Effect.undefined),
-    promise: Effect.runPromise(Deferred.await(deferred)),
+    promise: deferred.pipe(Deferred.await, Effect.runPromise),
   };
 };
 

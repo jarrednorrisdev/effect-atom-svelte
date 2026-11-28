@@ -412,7 +412,7 @@ describe("server rendering", () => {
         {
           dehydratedAt: Date.now(),
           key: "boundary-late",
-          resultPromise: Effect.runPromise(Deferred.await(late)),
+          resultPromise: late.pipe(Deferred.await, Effect.runPromise),
           value: 0,
           "~effect/reactivity/Hydration/DehydratedAtom": true,
         },

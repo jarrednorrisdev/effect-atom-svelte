@@ -1073,7 +1073,7 @@ describe("found in review, round 1", () => {
   test("a runtime that fails with a typed error ends the submit as a defect, outside the submit's error type", async () => {
     // The layer fails with Down, an error the form's types know nothing about.
     const broken = Atom.runtime(
-      Layer.effectDiscard(Effect.fail(new Down({ reason: "no database" })))
+      new Down({ reason: "no database" }).pipe(Effect.fail, Layer.effectDiscard)
     );
     const WithRuntime = Form.make(Schema.Struct({ name: Schema.String }), {
       runtime: broken,

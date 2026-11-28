@@ -186,10 +186,9 @@ describe("derived atoms", () => {
 
 describe("browser-backed atoms", () => {
   test("kvs persists through a KeyValueStore", async () => {
-    const store = Effect.runSync(
-      Effect.service(KeyValueStore.KeyValueStore).pipe(
-        Effect.provide(KeyValueStore.layerMemory)
-      )
+    const store = Effect.service(KeyValueStore.KeyValueStore).pipe(
+      Effect.provide(KeyValueStore.layerMemory),
+      Effect.runSync
     );
     const runtime = Atom.runtime(
       Layer.succeed(KeyValueStore.KeyValueStore, store)

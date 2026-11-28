@@ -233,9 +233,8 @@ export type Path<T, D extends number = 8> = [D] extends [never]
   : T extends Scalar
     ? never
     : T extends readonly (infer Item)[]
-      ?
-          | readonly [number]
-          | readonly [number, ...Path<NonNullable<Item>, Depth[D]>]
+      ? | readonly [number]
+        | readonly [number, ...Path<NonNullable<Item>, Depth[D]>]
       : T extends object
         ? {
             [K in keyof T & string]-?:
@@ -263,9 +262,8 @@ export type At<T, P> = P extends readonly []
         : Head extends keyof T
           ? Rest extends readonly []
             ? T[Head]
-            :
-                | At<NonNullable<T[Head]>, Rest>
-                | (undefined extends T[Head] ? undefined : never)
+            : | At<NonNullable<T[Head]>, Rest>
+              | (undefined extends T[Head] ? undefined : never)
           : never
       : never
     : never;

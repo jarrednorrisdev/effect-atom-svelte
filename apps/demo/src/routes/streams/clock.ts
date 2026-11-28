@@ -11,7 +11,8 @@ export const streamLog = new EventLogState({ limit: 8, separate: true });
 // until the render ended.
 export const clockAtom = Atom.make(
   // spaced emits 0, 1, 2, …, each a second after the last.
-  Stream.fromSchedule(Schedule.spaced("1 second")).pipe(
+  Schedule.spaced("1 second").pipe(
+    Stream.fromSchedule,
     Stream.map((n) => n + 1),
     Stream.onStart(
       Effect.sync(() => {
