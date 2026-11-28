@@ -787,6 +787,23 @@ describe("mounting and lifecycle", () => {
     await expect.poll(() => seen).toStrictEqual([4, 6]);
   });
 
+  test("useAtomSubscribe leaves an atom whose first computation throws to its readers, and hears it once it recovers", async () => {
+    const registry = AtomRegistry.make();
+    const raw = Atom.make("not json");
+    const parsed = Atom.make((get) => JSON.parse(get(raw)) as number);
+    const seen: number[] = [];
+    const screen = await render(Harness, {
+      registry,
+      setup: () => {
+        useAtomSubscribe(parsed, (value) => seen.push(value));
+        return () => "mounted";
+      },
+    });
+    await expect.element(output(screen)).toHaveTextContent("mounted");
+    registry.set(raw, "1");
+    await expect.poll(() => seen).toStrictEqual([1]);
+  });
+
   test("useAtomSubscribe runs an effect atom nothing else reads", async () => {
     const registry = AtomRegistry.make();
     const atom = Atom.make(

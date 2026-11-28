@@ -922,7 +922,10 @@ const orderedDelivery = <A>(
 /**
  * Calls `f` on every change while the component lives, and with the current value first when
  * `immediate` is set. The atom is computed once the component mounts, and never on the server, so a
- * derived or effect atom that nothing else reads still runs and reports its changes. A change raised while another component
+ * derived or effect atom that nothing else reads still runs and reports its changes. If that first
+ * computation throws, the error is left to the atom's readers and `f` hears the atom once it
+ * recovers; with `immediate`, it throws in the component, as there is no value to call `f` with.
+ * A change raised while another component
  * is reading an atom reaches `f` on a microtask, so `f` can write `$state` (Svelte forbids that
  * during a read). Changes after it wait their turn, so `f` sees every change in order; any other
  * change reaches it synchronously. Nothing reaches `f` once the component is destroyed, not even a
@@ -956,15 +959,15 @@ export const useAtomSubscribe = <A>(
     const atom = current;
     // `immediate` calls `f` now, inside this effect; what `f` reads must not re-run it.
     return untrack(() => {
-      // registry.subscribe does not compute a node that has never been read, so an atom nothing
-      // else reads would never run, and a derived atom would never hear its sources. Reading it
-      // first builds it.
-      const value = duringRead(() => registry.get(atom));
       if (options?.immediate === true) {
-        f(value);
+        f(duringRead(() => registry.get(atom)));
       }
       const deliver = orderedDelivery(f);
-      const cancel = registry.subscribe(atom, deliver);
+      // Since Effect 4.1, registry.subscribe computes an atom nothing has read yet, so an atom
+      // nothing else reads still runs and a derived atom hears its sources. A first computation
+      // that throws is left for the atom's readers to report, and `f` hears the atom once it
+      // recovers. It counts as a read, so a change the computation raises waits for its microtask.
+      const cancel = duringRead(() => registry.subscribe(atom, deliver));
       dropInitialValueMark(registry, atom);
       return () => {
         deliver.stop();
