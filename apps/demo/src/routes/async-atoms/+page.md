@@ -189,7 +189,7 @@ const searchAtom = Atom.make(search).pipe(
 );
 ```
 
-Back within a minute, the page shows the kept result and fetches nothing. Later than that, it shows the kept result and fetches a fresh one, which replaces it when it arrives. `revalidateOnFocus` does the same check when the tab comes back, and needs a `focusSignal` to know when that is. `Atom.windowFocusSignal` uses `window`, so pass it only in the browser, or a server render that reads the atom throws. Pass `"always"` to fetch on every return. The atom `swr` returns isn't serializable, even when its source is, so its server-rendered result isn't sent with the page.
+Back within a minute, the page shows the kept result and fetches nothing. Later than that, it shows the kept result and fetches a fresh one, which replaces it when it arrives. `revalidateOnFocus` does the same check when the tab comes back, and needs a `focusSignal` to know when that is. `Atom.windowFocusSignal` uses `window`, so pass it only in the browser, or a server render that reads the atom throws. Pass `"always"` to fetch on every return. The atom `swr` returns isn't serializable itself. Wrapped around a serializable atom, as `staleTime` on an [`AtomRpc`](/rpc#queries) or [`AtomHttpApi`](/http) query does, its source's result is still sent with the page, and the browser counts its age from when the server fetched it.
 
 ## Releasing resources
 

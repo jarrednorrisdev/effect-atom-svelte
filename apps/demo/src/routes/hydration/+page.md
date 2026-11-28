@@ -289,6 +289,8 @@ export const pricesAtom = Atom.make(fetchPrices).pipe(
 );
 ```
 
+An `AtomRpc` or `AtomHttpApi` query with both a `serializationKey` and a `staleTime` sets `skipInitialRun` itself. It keeps the server's result while that is younger than `staleTime`, and shows it while fetching again once it is older: see `staleTime` under [RPC queries](/rpc#queries).
+
 Remote functions need `experimental: { remoteFunctions: true }` in SvelteKit's options.
 
 The example gets its state from a remote function instead. A `prerender` remote function runs on the server; on this prerendered page that means once, when the site was built, and SvelteKit puts its result in the page. `pricesAtom` sets `skipInitialRun`, so it keeps that result. `pricesWithKeysAtom`, wrapped with `Atom.withReactivity`, doesn't set it, so it runs again in the browser.

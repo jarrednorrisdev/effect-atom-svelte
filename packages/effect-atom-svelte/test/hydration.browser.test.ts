@@ -43,8 +43,10 @@ import SsrServerValue from "./fixtures/ssr-server-value.svelte";
 import SsrSharedSeed from "./fixtures/ssr-shared-seed.svelte";
 import SsrSkewSeed from "./fixtures/ssr-skew-seed.svelte";
 import SsrStreamSeed from "./fixtures/ssr-stream-seed.svelte";
+import SsrSwrSeed from "./fixtures/ssr-swr-seed.svelte";
 import SsrUnsentAfterAwait from "./fixtures/ssr-unsent-after-await.svelte";
 import SsrUnsentSeed from "./fixtures/ssr-unsent-seed.svelte";
+import { freshAtom, staleAtom, swrComputed } from "./fixtures/swr-seed.ts";
 import ToggleScriptAwait from "./fixtures/toggle-script-await.svelte";
 import TwoBoundaries from "./fixtures/two-boundaries.svelte";
 import {
@@ -149,6 +151,43 @@ describe("HydrationBoundary", () => {
     await sleep("50 millis");
     expect(runs).toStrictEqual({ plain: 1, skip: 0 });
     expect(text(screen)()).toBe("plain: computed | skip: from server");
+  });
+
+  test("an Atom.swr-wrapped query keeps a fresh hydrated result, and revalidates a stale one", async () => {
+    swrComputed.length = 0;
+    // As the server would send them: the queries' serializable sources, just fetched.
+    const sources = [freshAtom, staleAtom].map((atom) => {
+      const source = atom.initialValueTarget;
+      if (!source) {
+        throw new Error("Atom.swr passes its value to its source");
+      }
+      return source;
+    });
+    const served = Hydration.dehydrate(
+      AtomRegistry.make({
+        initialValues: sources.map(
+          (source) => [source, AsyncResult.success("from the server")] as const
+        ),
+      })
+    );
+    expect(served).toHaveLength(2);
+    swrComputed.length = 0;
+    const screen = await render(Hydrate, {
+      registry: AtomRegistry.make(),
+      setup: () => {
+        const fresh = useAtomValue(freshAtom);
+        const stale = useAtomValue(staleAtom);
+        const show = (result: AsyncResult.AsyncResult<string, unknown>) =>
+          AsyncResult.isSuccess(result) ? result.value : result._tag;
+        return () => `${show(fresh.current)} | ${show(stale.current)}`;
+      },
+      state: served,
+    });
+    await expect
+      .poll(text(screen))
+      .toBe("from the server | stale from the browser");
+    await sleep("50 millis");
+    expect(swrComputed).toStrictEqual(["stale"]);
   });
 
   test("a state passed after init hydrates too (JND-60)", async () => {
@@ -616,6 +655,19 @@ describe("hydrating server output", () => {
     target.querySelector("button")?.click();
     await expect.poll(output).toBe("b from the browser");
     expect(computed).toStrictEqual(["b"]);
+  });
+
+  test("useAtomResult uses the server's result for an Atom.swr-wrapped query, and revalidates it once stale", async () => {
+    swrComputed.length = 0;
+    const target = await hydrateFromServer(
+      "/test/fixtures/ssr-swr-seed.svelte",
+      SsrSwrSeed
+    );
+    await expect
+      .poll(outputs(target))
+      .toStrictEqual(["fresh from the server", "stale from the browser"]);
+    // The fresh one is never fetched here; the stale one is fetched once, behind the server's result.
+    expect(swrComputed).toStrictEqual(["stale"]);
   });
 
   test("useAtomResult destroyed before its seed lands computes nothing", async () => {
