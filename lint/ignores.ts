@@ -23,6 +23,9 @@ export const ignorePatterns = [
   // (`.claude/skills/jnd-skills.lock.json`), so a local fix would show as a
   // tweak at the next sync.
   ".claude/**",
+  // The docs pages are mdsvex's Markdown, where `*text*` is strong: oxfmt
+  // formats Markdown as CommonMark, and would make every one emphasis.
+  "apps/demo/src/routes/**/*.md",
   // Explainer-diagram specs and their glossary: data in the skill's own style,
   // built by its scripts, not part of the packages.
   "docs/diagrams/**",

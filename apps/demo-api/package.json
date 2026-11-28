@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@demo/domain": "workspace:*",
-    "effect": "4.0.5"
+    "effect": "4.1.7"
   },
   "devDependencies": {
     "@types/bun": "^1.4.2",

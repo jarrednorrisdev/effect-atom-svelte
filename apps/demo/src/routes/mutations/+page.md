@@ -20,7 +20,7 @@ description: Run an Effect when the user does something, and refresh what it cha
   import optimisticSource from "./optimistic.svelte?highlight";
 </script>
 
-An async atom runs its effect when something reads it. A **mutation** runs its effect when you write to it, such as saving a form or deleting a row. Its state is an `AsyncResult`, so a component can show that a save is in progress, what it returned, or why it failed.
+An async atom runs its effect when something reads it. A *mutation* runs its effect when you write to it, such as saving a form or deleting a row. Its state is an `AsyncResult`, so a component can show that a save is in progress, what it returned, or why it failed.
 
 This form saves a todo with a pretend save that takes a second. Under the form, the mutation's type lists what a call can end with: a todo or a `TitleTooLong` error. The side the last call ended on lights up, and a badge beside it shows the mutation's state:
 
@@ -30,7 +30,7 @@ This form saves a todo with a pretend save that takes a second. Under the form, 
 
 `Atom.fn` takes a function from an argument to an `Effect`, and returns a writable atom:
 
-**Example** (A mutation that saves a todo)
+*Example* (A mutation that saves a todo)
 
 ```ts
 import { Atom } from "effect/reactivity";
@@ -50,7 +50,7 @@ const saveAtom = Atom.fn<Todo>()((todo) => saveTodo(todo));
 
 The function also receives `get`, as its second argument. In a mutation, `get(atom)` reads an atom's current value without subscribing to it, so a change to that atom doesn't run the mutation again. `get.set(atom, value)` writes to an atom, and `get.result(atom)` is an effect that gives an async atom's value once it has one, or fails with its error:
 
-**Example** (Reading another atom when the call starts)
+*Example* (Reading another atom when the call starts)
 
 ```ts
 const saveAtom = Atom.fn((todo: Todo, get) =>
@@ -58,7 +58,7 @@ const saveAtom = Atom.fn((todo: Todo, get) =>
 );
 ```
 
-The example under [Waiting for the result](#waiting-for-the-result) reads its **Fail the save** switch this way.
+The example under [Waiting for the result](#waiting-for-the-result) reads its *Fail the save* switch this way.
 
 ## Calling it from a component
 
@@ -93,7 +93,7 @@ The `mode` option decides what calling the setter gives back. Below, one slow mu
 
 A form that clears itself only when the save succeeds, as the example at the top does, awaits `"promiseExit"` and finds the typed error in the `Exit`'s cause: [Mutations: promise and promiseExit](/errors#mutations-promise-and-promiseexit) on the Errors page shows how.
 
-The promise settles with the mutation's next result. If a second call interrupts the first, both promises settle with the second call's result: click **Call twice** in a promise column and both lines resolve with the second draft.
+The promise settles with the mutation's next result. If a second call interrupts the first, both promises settle with the second call's result: click *Call twice* in a promise column and both lines resolve with the second draft.
 
 Pass `{ concurrent: true }` as `Atom.fn`'s second argument, and a new call doesn't interrupt the one in flight: both run to the end.
 
@@ -135,7 +135,7 @@ setSave(Atom.Interrupt);
 setSave(Atom.Reset);
 ```
 
-After **Cancel**, the mutation's state is a `Failure` whose cause is an interruption, so every promise waiting on it settles as interrupted: `"promise"` rejects, and `"promiseExit"` resolves with a failed `Exit`. Try it in the example above, during a save.
+After *Cancel*, the mutation's state is a `Failure` whose cause is an interruption, so every promise waiting on it settles as interrupted: `"promise"` rejects, and `"promiseExit"` resolves with a failed `Exit`. Try it in the example above, during a save.
 
 Reset with a `"value"` setter. After a reset the state is `Initial`, which a promise would wait on forever, so the promise modes don't accept `Atom.Reset`: TypeScript rejects it, and if a call gets past the types, its promise rejects. A reset written while a promise-mode call is pending settles that promise as interrupted. To cancel a call, write `Atom.Interrupt`, as above.
 
@@ -143,7 +143,7 @@ Reset with a `"value"` setter. After a reset the state is `Initial`, which a pro
 
 A mutation's function can return a `Stream` instead of an effect. Each item the stream emits becomes the mutation's result, a `Success` that is still `waiting`, and the last item stays as the final result when the stream ends. That suits an upload that reports how much it has sent:
 
-**Example** (An upload with progress)
+*Example* (An upload with progress)
 
 ```ts
 import { Cause, Data, Effect, Queue, Stream } from "effect";
@@ -193,7 +193,7 @@ Offer at least one item: a stream that ends without one ends on the previous cal
 
 ## Refreshing what changed
 
-After a mutation changes data on the server, any atom that read that data is out of date. **Reactivity keys** connect the two. Tag the query with keys, and tell the mutation which keys it invalidates. When the mutation succeeds, every atom tagged with one of those keys runs its effect again.
+After a mutation changes data on the server, any atom that read that data is out of date. *Reactivity keys* connect the two. Tag the query with keys, and tell the mutation which keys it invalidates. When the mutation succeeds, every atom tagged with one of those keys runs its effect again.
 
 `Atom.withReactivity` tags the query, as in `todos.ts` below. The `reactivityKeys` option belongs to mutations made by a [runtime](/services), so create one with `Atom.runtime`, even if its layer is empty, as in `Atom.runtime(Layer.empty)`. A failed call invalidates nothing. A mutation that [returns a stream](#reporting-progress) invalidates its keys however the stream ends, even when it fails or is interrupted.
 
@@ -203,7 +203,7 @@ The diagram under this example follows one request: the mutation runs, succeeds 
 
 ## Optimistic updates
 
-A round trip to the server can make the page feel slow. An **optimistic update** shows the result you expect straight away, then replaces it with the real one when the mutation finishes, or rolls it back if the mutation fails. Below, the left column is what the page shows and the right what the server has; the save takes a second and a half.
+A round trip to the server can make the page feel slow. An *optimistic update* shows the result you expect straight away, then replaces it with the real one when the mutation finishes, or rolls it back if the mutation fails. Below, the left column is what the page shows and the right what the server has; the save takes a second and a half.
 
 <Example files={[{ html: optimisticSource, name: "optimistic.svelte" }]} hint="Click a todo's checkbox: it changes on screen at once, marked provisional, while the server still has the old value. Once the save lands, both agree. Then turn on Make the next save fail and click a todo's checkbox again: the save fails, and the screen goes back to what the server has."> <div data-testid="optimistic-example"><Optimistic /></div> </Example>
 

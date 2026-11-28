@@ -11,6 +11,7 @@ import {
   ScopedAtom,
   provideRegistry,
   useAtomRef,
+  useAtomInitialValues,
   useAtomRefPropValue,
   useAtomSet,
   useAtomSubscribe,
@@ -68,6 +69,13 @@ export const providerOptions = () => {
   provideRegistry({ initialValues: [[count, 1]], revalidateOnHydrate: true });
   // @ts-expect-error -- an existing registry takes no options for a new one
   provideRegistry({ initialValues: [[count, 1]], registry });
+};
+
+// Initial values take Effect 4.1's options, from the provider and from a component alike.
+export const initialValueOptions = () => {
+  const entry = Atom.initialValue(count, 1, { skipInitialRun: true });
+  provideRegistry({ initialValues: [entry] });
+  useAtomInitialValues([entry, [count, 2]]);
 };
 
 // A factory whose input is optional can be provided without one; a required input stays required.

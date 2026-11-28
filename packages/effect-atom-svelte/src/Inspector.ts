@@ -389,7 +389,7 @@ const inspectors = new WeakMap<AtomRegistry.AtomRegistry, Inspector>();
  * Starts watching a registry, and returns its inspector: the same one each time it is called for
  * the same registry.
  *
- * Until then a registry runs as it always does. From then on, in a registry made by Effect 4.0,
+ * Until then a registry runs as it always does. From then on, in a registry made by Effect 4.1,
  * each node reports what happens to it, which costs a little on every read and write, so call it
  * from developer tools rather than from the app.
  *

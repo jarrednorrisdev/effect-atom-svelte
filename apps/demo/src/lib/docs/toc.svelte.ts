@@ -13,8 +13,8 @@ const slug = (text: string) =>
     .replaceAll(/\s+/gu, "-");
 
 /**
- * Markdown headings get ids at build time (rehype-slug); headings in Svelte pages get one here,
- * so the table of contents can link to them.
+ * Markdown headings get ids at build time (mdsvex's `heading_ids`); headings in Svelte pages get
+ * one here, so the table of contents can link to them.
  */
 const collect = (element: HTMLElement): readonly TocEntry[] =>
   [...element.querySelectorAll<HTMLHeadingElement>("h2, h3")]

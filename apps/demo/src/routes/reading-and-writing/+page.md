@@ -42,7 +42,7 @@ The other hooks belong to later topics, such as `useAtomSuspense` and `useAtomRe
 <p>{label}</p>
 ```
 
-While something reactive reads `current`, the hook **holds** the atom: it tells the registry the value is still needed, and the registry keeps it. When nothing reads `current`, the hook lets go, and once nothing holds the atom, the registry can dispose of its value. [Lifetimes](/lifetimes#held-atoms) lists everything that holds an atom.
+While something reactive reads `current`, the hook *holds* the atom: it tells the registry the value is still needed, and the registry keeps it. When nothing reads `current`, the hook lets go, and once nothing holds the atom, the registry can dispose of its value. [Lifetimes](/lifetimes#held-atoms) lists everything that holds an atom.
 
 Reading `current` only in an event handler gets the value at that moment, but doesn't hold the atom: if nothing else holds it, the next read may start from the atom's initial value.
 
@@ -116,7 +116,7 @@ Atom.batch(() => {
 
 ## Following a different atom
 
-Every hook that takes one atom also accepts a **getter**: a function that returns an atom. The hook follows whichever atom the function returns, and moves to another when reactive state the function reads changes:
+Every hook that takes one atom also accepts a *getter*: a function that returns an atom. The hook follows whichever atom the function returns, and moves to another when reactive state the function reads changes:
 
 ```svelte
 <script lang="ts">

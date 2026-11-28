@@ -40,7 +40,7 @@ Each recipe on this page solves one common task with the pieces from the rest of
 
 A page such as `/todos/[id]` shows one item, chosen by the URL. SvelteKit gives every page its route's params as the `params` prop. Read them inside a getter, so the hook follows them:
 
-**Example** (One todo per address)
+*Example* (One todo per address)
 
 ```svelte
 <!-- src/routes/todos/[id]/+page.svelte -->
@@ -72,7 +72,7 @@ Sometimes one request needs the result of another, such as fetching a todo's det
 
 <Example files={[{ html: firstOpenSource, name: "first-open.svelte" }, { html: todosSource, name: "todos.ts" }]} hint="Click Done: the list is fetched again, then firstOpenAtom fetches the next open todo."> <FirstOpen /> </Example>
 
-`get.result` fails the atom if the list fails, so the error reaches the component without any extra code. With `suspendOnWaiting`, it waits for a list that is being fetched again, rather than using the old one. Because the atom read `todosAtom`, it runs again when the list changes. Click **Done**: the mutation invalidates `"todos"`, the list is fetched again, and the atom moves on to the next open todo.
+`get.result` fails the atom if the list fails, so the error reaches the component without any extra code. With `suspendOnWaiting`, it waits for a list that is being fetched again, rather than using the old one. Because the atom read `todosAtom`, it runs again when the list changes. Click *Done*: the mutation invalidates `"todos"`, the list is fetched again, and the atom moves on to the next open todo.
 
 If the second request only needs a value the component already has, a getter is enough: `useAtomValue(() => TodosRpc.query("getTodo", { id: selected }))`.
 
@@ -80,7 +80,7 @@ If the second request only needs a value the component already has, a getter is 
 
 When you already have a rough answer, such as the title a list showed for a todo, show it while the full query loads. `Atom.withFallback` reads a second async atom while the first is still `Initial`:
 
-**Example** (The list's title until the details arrive)
+*Example* (The list's title until the details arrive)
 
 ```ts
 const todoDetailsAtom = Atom.family((id: number) =>
@@ -94,7 +94,7 @@ Until `todoAtom(id)` has its first result, `todoDetailsAtom(id)` holds the fallb
 
 To start a page's query before the visitor clicks, hold its atom while the pointer is over the link. Give the atoms an [idle TTL](/lifetimes#keeping-atoms-alive), so the result outlives the hover until the page reads it:
 
-**Example** (Fetching a todo when its link is hovered)
+*Example* (Fetching a todo when its link is hovered)
 
 ```ts
 // todos.ts
@@ -154,7 +154,7 @@ When the debounced query changes while a search is still running, the atom runs 
 
 For numbered pages, keep the page number in an atom, and make the list one atom that reads it:
 
-**Example** (One atom for the current page's rows)
+*Example* (One atom for the current page's rows)
 
 ```ts
 const pageAtom = Atom.make(1);
@@ -200,7 +200,7 @@ The connection opens when something first reads `messagesAtom`. When the last re
 
 A WebSocket works the same way. Its stream can also end, by ending the queue when the socket closes, and fail, by failing the queue on an error:
 
-**Example** (Collecting a WebSocket's messages)
+*Example* (Collecting a WebSocket's messages)
 
 ```ts
 import { Cause, Data, Effect, Queue, Stream } from "effect";
@@ -245,7 +245,7 @@ The example keeps the token in module state, which is safe only in the browser: 
 
 To send the visitor to a sign-in page whenever any request comes back `401 Unauthorized`, look at every response in the same `transformClient`. `HttpClient.tap` sees each response before the client decodes it:
 
-**Example** (Going to sign-in on a 401)
+*Example* (Going to sign-in on a 401)
 
 ```ts
 import { browser } from "$app/env";
@@ -298,7 +298,7 @@ What `load` returns is plain data, rendered once: it changes only when the page 
 
 Atoms that are kept alive, have an idle TTL or are held by the layout survive a sign-out, so the next user could see the last one's data. Give each user a registry of their own: key the `RegistryProvider` in the root layout by the user's id.
 
-**Example** (A new registry for each user)
+*Example* (A new registry for each user)
 
 ```svelte
 <!-- src/routes/+layout.svelte -->
@@ -317,7 +317,7 @@ When the id changes, `{#key}` destroys the old provider, which disposes of its r
 
 ## Elsewhere in these docs
 
-- **Retry with backoff:** pipe the effect through `Effect.retry` with a `Schedule`, as in [Retrying](/errors#retrying). For an `AtomRpc` or `AtomHttpApi` query, call the client in an effect of your own, as in [Calling the client yourself](/rpc#calling-the-client-yourself), and retry that.
-- **Cancel a mutation in flight:** write `Atom.Interrupt` to it, for example from a Cancel button. See [Canceling and resetting](/mutations#canceling-and-resetting).
-- **An optimistic form with typed errors:** see [Optimistic updates](/mutations#optimistic-updates) and [Mutations: `promise` and `promiseExit`](/errors#mutations-promise-and-promiseexit).
-- **Keep a value across reloads:** store it with `Atom.kvs`. See [Persisting to localStorage](/browser#persisting-to-localstorage).
+- *Retry with backoff:* pipe the effect through `Effect.retry` with a `Schedule`, as in [Retrying](/errors#retrying). For an `AtomRpc` or `AtomHttpApi` query, call the client in an effect of your own, as in [Calling the client yourself](/rpc#calling-the-client-yourself), and retry that.
+- *Cancel a mutation in flight:* write `Atom.Interrupt` to it, for example from a Cancel button. See [Canceling and resetting](/mutations#canceling-and-resetting).
+- *An optimistic form with typed errors:* see [Optimistic updates](/mutations#optimistic-updates) and [Mutations: `promise` and `promiseExit`](/errors#mutations-promise-and-promiseexit).
+- *Keep a value across reloads:* store it with `Atom.kvs`. See [Persisting to localStorage](/browser#persisting-to-localstorage).

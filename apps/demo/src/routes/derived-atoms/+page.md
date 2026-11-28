@@ -21,7 +21,7 @@ A derived atom computes its value from other atoms. The registry tracks which at
 
 Pass `Atom.make` a function instead of a value. The function receives `get`, which reads another atom and records it as a dependency:
 
-**Example** (Doubling a count)
+*Example* (Doubling a count)
 
 ```ts
 import { Atom } from "effect/reactivity";
@@ -46,7 +46,7 @@ Dependencies are recorded again on every run, so a `get` inside a condition coun
 
 An [async atom](/async-atoms)'s value is an `AsyncResult`: `Initial` while it loads, then a `Success` or a `Failure`. `Atom.mapResult` derives from the value inside a `Success`, and passes the other states through, so the derived atom loads and fails along with its source:
 
-**Example** (Counting the open todos of a query)
+*Example* (Counting the open todos of a query)
 
 ```ts
 const openCountAtom = todosQueryAtom.pipe(
@@ -60,8 +60,8 @@ While `todosQueryAtom` refreshes, `openCountAtom` keeps its last count, with [`w
 
 `useAtomValue` also takes a transform, `useAtomValue(countAtom, (n) => n * 2)`. The two differ in where the result lives:
 
-- A **transform** runs inside one hook, for one component, and again only when the atom or state it reads changes. Use it to format a value for display.
-- A **derived atom** lives in the registry, and every component reads the same result. Use it when more than one component needs the value, or when computing it is expensive.
+- A *transform* runs inside one hook, for one component, and again only when the atom or state it reads changes. Use it to format a value for display.
+- A *derived atom* lives in the registry, and every component reads the same result. Use it when more than one component needs the value, or when computing it is expensive.
 
 Below, two readers use `doubledAtom` and two hooks use a transform. The corner of each box counts how many times its function has run:
 
@@ -71,7 +71,7 @@ Below, two readers use `doubledAtom` and two hooks use a transform. The corner o
 
 `Atom.writable` takes a read function and a write function. The write function receives a context and the value written, and usually passes the write on to the atoms it reads from:
 
-**Example** (Fahrenheit as a view of Celsius)
+*Example* (Fahrenheit as a view of Celsius)
 
 ```ts
 const celsiusAtom = Atom.make(20);
@@ -90,7 +90,7 @@ When a derived atom computes again, the registry compares the new value with the
 
 `Atom.withEquality` sets the comparison. `Equal.equals` from `effect` compares arrays and plain objects by their contents:
 
-**Example** (Notifying only when the list of ids changes)
+*Example* (Notifying only when the list of ids changes)
 
 ```ts
 import { Equal } from "effect";

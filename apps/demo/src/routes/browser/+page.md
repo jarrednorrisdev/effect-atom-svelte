@@ -48,7 +48,7 @@ A cookie goes to the server with every request, so the server can render the sto
 
 The server's store needs the request's cookies. Pass them from the root layout's `load` function to the registry, through `initialValues`:
 
-**Example** (Handing the request's cookies to the registry)
+*Example* (Handing the request's cookies to the registry)
 
 ```ts
 // src/routes/+layout.server.ts

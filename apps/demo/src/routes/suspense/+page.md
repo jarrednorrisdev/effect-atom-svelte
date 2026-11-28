@@ -42,7 +42,7 @@ In the example, a component awaits a slow atom inside a boundary. Under it, the 
 
 `useAtomSuspense` takes an async atom and returns an object whose `current` is a promise of the atom's value. Await it inside a boundary with a `pending` snippet, which shows until the first value arrives:
 
-**Example** (Loading a value)
+*Example* (Loading a value)
 
 ```svelte
 <script lang="ts">
@@ -92,8 +92,8 @@ When a getter moves to another atom while the old one is still loading, or the c
 
 What a refresh does to the promise depends on `suspendOnWaiting`:
 
-- **By default**, a refreshing atom still has its value, so the promise resolves straight away with that value. The boundary has nothing to wait for, and `$effect.pending()` stays 0. When the new value arrives, `current` is a new promise, which resolves with it.
-- **With `suspendOnWaiting: true`**, a refreshing atom counts as loading, so the promise waits until the new value is ready. The boundary keeps showing the old value, and `$effect.pending()` is 1 until the new one arrives.
+- *By default*, a refreshing atom still has its value, so the promise resolves straight away with that value. The boundary has nothing to wait for, and `$effect.pending()` stays 0. When the new value arrives, `current` is a new promise, which resolves with it.
+- *With `suspendOnWaiting: true`*, a refreshing atom counts as loading, so the promise waits until the new value is ready. The boundary keeps showing the old value, and `$effect.pending()` is 1 until the new one arrives.
 
 The example reads two copies of one slow atom, one each way. Refresh both, and compare when each side's `await` resolves: on the default side at once, with the old value, then again with the new one; on the `suspendOnWaiting` side once, with the new value.
 
@@ -111,7 +111,7 @@ Choose the default to keep the page responsive: the old value stays on screen, a
 
 When the atom's effect fails, the promise rejects with `Cause.squash` of its cause: the typed error if there is one, otherwise the defect, and otherwise an `Error` saying the effect was interrupted. The boundary then renders its `failed` snippet. The snippet gets the error and a `reset` function, which renders the boundary's content again. Refresh the atom first, so the content has a new result to wait for:
 
-**Example** (Trying again)
+*Example* (Trying again)
 
 ```svelte
 <script lang="ts">
@@ -135,7 +135,7 @@ When the atom's effect fails, the promise rejects with `Cause.squash` of its cau
 
 `suspendOnWaiting: true` matters here. Without it, a failed atom that is refreshing still counts as settled, so the content rejects again at once with the old failure, and the `failed` snippet comes straight back.
 
-Like the weather example's, this example's atom loads in the browser only. A failure rendered on the server makes SvelteKit respond with a 500: see [A failure on the server sets the status](/sveltekit#a-failure-on-the-server-sets-the-status). Turn on **Fail the next load** to try the `failed` snippet:
+Like the weather example's, this example's atom loads in the browser only. A failure rendered on the server makes SvelteKit respond with a 500: see [A failure on the server sets the status](/sveltekit#a-failure-on-the-server-sets-the-status). Turn on *Fail the next load* to try the `failed` snippet:
 
 <Example files={[{ html: retrySource, name: "retry.svelte" }]} hint="Turn on Fail the next load and click Reload: the failed snippet takes over. Click Try again: reset starts the boundary afresh, so the pending snippet shows until the new forecast arrives."> <Retry /> </Example>
 
@@ -151,7 +151,7 @@ To handle typed errors yourself rather than through the boundary, pass `includeF
 
 `useAtomResult` waits in the component's script instead. `await` it at the top level of the script. It resolves once the atom has its first result, and returns a live `AsyncResult` like `useAtomValue` does:
 
-**Example** (Waiting for the first result)
+*Example* (Waiting for the first result)
 
 ```svelte
 <script lang="ts">
@@ -185,8 +185,8 @@ Svelte restores the component's context after each top-level `await`, so you can
 
 Below, each component loads todos and a user, which take a second and a half each. The timelines show when each load starts and ends. The three also differ when a load fails:
 
-- **One by one** and **`Promise.all`** wait for every load, because `useAtomResult` resolves with a `Failure` rather than rejecting.
-- **`Effect.all`** stops at the first failure and interrupts the other loads.
+- *One by one* and *`Promise.all`* wait for every load, because `useAtomResult` resolves with a `Failure` rather than rejecting.
+- *`Effect.all`* stops at the first failure and interrupts the other loads.
 
 <Example files={[{ html: oneByOneSource, name: "one-by-one.svelte" }, { html: togetherSource, name: "together.svelte" }, { html: combinedSource, name: "combined.svelte" }, { html: awaitsSource, name: "awaits.svelte" }]} hint="Turn on Mount all three: one by one is ready after three seconds, the other two after one and a half. Then turn on Todos fails, which unmounts them, and turn on Mount all three again: only Effect.all interrupts the user's load."> <Awaits /> </Example>
 

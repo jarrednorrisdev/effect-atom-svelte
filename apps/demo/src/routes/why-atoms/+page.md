@@ -20,7 +20,7 @@ Take the signed-in user, which a badge in the header and the account menu both s
 
 In one component, Svelte needs nothing more. With [async rendering](/installation#turn-on-async-mode) you can await it in the script, and `getAbortSignal` interrupts it if the component goes away first:
 
-**Example** (Running an effect in one component)
+*Example* (Running an effect in one component)
 
 ```svelte
 <!-- user-badge.svelte -->
@@ -42,7 +42,7 @@ With a second component, each would run the effect. To share one run, you'd writ
 - Interrupt it when the last reader unmounts.
 - Let any reader refresh it.
 
-**Example** (Sharing the user by hand)
+*Example* (Sharing the user by hand)
 
 ```ts
 // user.svelte.ts
@@ -96,7 +96,7 @@ Even then, an `$effect` doesn't run on the server, so the page renders without t
 
 With atoms, the effect goes in a module, one provider goes in the root layout, and any component reads the atom:
 
-**Example** (The signed-in user as an atom)
+*Example* (The signed-in user as an atom)
 
 ```ts
 // user.ts
@@ -134,15 +134,15 @@ The badge and the menu share one run of the effect, which [`useAtomResult`](/sus
 
 The server awaits the atom too, so the page renders with the user. Make the atom [serializable](/hydration#serializable-atoms) and the server sends its result with the page, so the browser doesn't run the effect again.
 
-Values live in a **registry**, not in the atom. The provider gives each request on the server its own registry, so the server renders each visitor's page with their own data. A `$state` object exported from a module can't do that: see [Module state is shared between visitors](/server-rendering#module-state-is-shared-between-visitors).
+Values live in a *registry*, not in the atom. The provider gives each request on the server its own registry, so the server renders each visitor's page with their own data. A `$state` object exported from a module can't do that: see [Module state is shared between visitors](/server-rendering#module-state-is-shared-between-visitors).
 
-**What it costs:** atoms go in a module or a component's `<script module>`. One made in a component's script is a new atom for each instance. Awaiting them also needs Svelte's experimental async mode: see [Turn on async mode](/installation#turn-on-async-mode).
+*What it costs:* atoms go in a module or a component's `<script module>`. One made in a component's script is a new atom for each instance. Awaiting them also needs Svelte's experimental async mode: see [Turn on async mode](/installation#turn-on-async-mode).
 
 ## Data from your Effect backend
 
 A query atom reads your backend through a client typed by the server's schemas. Without atoms, each query is the `UserState` class again, with the RPC client's layer provided to each effect. `AtomRpc` instead turns your RPC group into queries and mutations that use the server's own schemas:
 
-**Example** (The todo list over Effect RPC)
+*Example* (The todo list over Effect RPC)
 
 ```ts
 // todos.ts
@@ -155,13 +155,13 @@ export const todosAtom = TodosRpc.query("listTodos", undefined, {
 
 Components share `todosAtom` like any atom. The server awaits it. When nothing reads it, the registry disposes of it, and cancels its request if it is still in flight. `AtomHttpApi` does the same for an `HttpApi`.
 
-**What it costs:** you define the client once, with the protocol it uses to reach your server. See [RPC](/rpc) and [HTTP API](/http).
+*What it costs:* you define the client once, with the protocol it uses to reach your server. See [RPC](/rpc) and [HTTP API](/http).
 
 ## Writing to your backend
 
 Without reactivity keys, every mutation lists the queries it affects, and the code that runs it has to reach each one:
 
-**Example** (Refreshing by hand after a mutation)
+*Example* (Refreshing by hand after a mutation)
 
 ```svelte
 <!-- add-todo.svelte -->
@@ -185,9 +185,9 @@ Without reactivity keys, every mutation lists the queries it affects, and the co
 
 Every mutation has to know which queries read what it changed. You can gather that list in one helper, but the helper still names every reader, and a query you add later, such as one todo by its id, has to be added to it.
 
-**Reactivity keys** turn that around. You tag each query with a key, and the mutation names the key it changed:
+*Reactivity keys* turn that around. You tag each query with a key, and the mutation names the key it changed:
 
-**Example** (A mutation that refreshes by key)
+*Example* (A mutation that refreshes by key)
 
 ```ts
 // todos.ts
@@ -209,7 +209,7 @@ export const createAtom = TodosRpc.mutation("createTodo");
 
 The `"promiseExit"` mode makes the setter return a promise of the call's result: see [Waiting for the result](/mutations#waiting-for-the-result). When `createTodo` succeeds, every atom tagged `"todos"` refetches: the list, the stats, a todo by its id. Atoms derived from them update too. The mutation names what changed, not who reads it, so a query added later only needs its tag.
 
-**What it costs:** the refetch is a second round trip, after the mutation returns. To show the change before then, apply it optimistically: see [Optimistic updates](/mutations#optimistic-updates) and [Refreshing what changed](/mutations#refreshing-what-changed).
+*What it costs:* the refetch is a second round trip, after the mutation returns. To show the change before then, apply it optimistically: see [Optimistic updates](/mutations#optimistic-updates) and [Refreshing what changed](/mutations#refreshing-what-changed).
 
 ## Values derived from other atoms
 
@@ -217,7 +217,7 @@ A derived atom combines other atoms, whether they hold backend data or client st
 
 As atoms, a filter is a plain value, and a derived atom reads it next to the list:
 
-**Example** (A filter, and the todos it lets through)
+*Example* (A filter, and the todos it lets through)
 
 ```ts
 // todos.ts
@@ -243,7 +243,7 @@ A stream atom starts when the first component reads it, and stops after the last
 
 As an atom, the stream needs no counting code:
 
-**Example** (A stream that two components share)
+*Example* (A stream that two components share)
 
 ```ts
 // notifications.ts
@@ -257,7 +257,7 @@ export const notificationsAtom = Atom.make(notifications);
 
 A bell icon and a toast can both read `notificationsAtom`, and they share one stream. When both unmount, the stream is interrupted, the socket closes, and finalizers run.
 
-**What it costs:** an atom that nothing reads loses its value, and starts again from the beginning next time. To keep it, [keep it alive](/lifetimes#keeping-atoms-alive) or give it an idle TTL. See [Streams](/streams) and [Lifetimes](/lifetimes).
+*What it costs:* an atom that nothing reads loses its value, and starts again from the beginning next time. To keep it, [keep it alive](/lifetimes#keeping-atoms-alive) or give it an idle TTL. See [Streams](/streams) and [Lifetimes](/lifetimes).
 
 ## Errors as values
 
@@ -265,7 +265,7 @@ An atom's failure arrives as a typed value, not a thrown error. `Effect.runPromi
 
 Each async atom stores an `AsyncResult` instead. Over RPC, the error type comes from the procedure's error schema, so a component can tell an expected failure from a dropped connection. Here `getTodo` fails with `TodoNotFound`, or with an `RpcClientError` when the call itself fails:
 
-**Example** (Matching on a procedure's error)
+*Example* (Matching on a procedure's error)
 
 ```svelte
 <!-- todo-title.svelte -->
@@ -301,7 +301,7 @@ Effects that need services get them from a [`Layer`](/effect-basics#services-and
 
 `Atom.runtime` takes the layer once, and atoms made from it run with its services. Here `Todos` is a service and `TodosLayer` builds it:
 
-**Example** (An atom backed by a service)
+*Example* (An atom backed by a service)
 
 ```ts
 import { Atom } from "effect/reactivity";
@@ -317,10 +317,10 @@ A test gives the runtime a different layer, such as a fake API or data held in m
 
 TanStack Query is the closest alternative, with a long track record and a large community. Its invalidation is close to reactivity keys. A mutation's `onSuccess` calls `queryClient.invalidateQueries({ queryKey: ["todos"] })`. Every query whose key starts with `"todos"` is marked stale, and the ones on screen refetch. For an Effect backend, atoms differ in four ways:
 
-- **Queries are effects.** A TanStack Query function returns a promise, so each one ends in `Effect.runPromise`. You can pass its `signal` along and provide services there, but you write that glue yourself, in each query or in a helper. An atom runs the effect itself.
-- **Error types are checked.** TanStack Query types a query's error as `Error` unless you register another type or pass one per query, and either way it's an assertion: nothing checks what the query function throws. An atom's error type is inferred from the effect, or from the procedure's schema.
-- **Client state lives alongside.** A derived atom reads a query and a filter alike. TanStack Query can combine queries, but client state lives outside it, in a store or a context.
-- **Unused data goes straight away.** TanStack Query keeps a query nothing reads for its `gcTime`, five minutes by default, as a cache. The registry disposes of an atom when its last reader goes, unless you give it an idle TTL or keep it alive.
+- *Queries are effects.* A TanStack Query function returns a promise, so each one ends in `Effect.runPromise`. You can pass its `signal` along and provide services there, but you write that glue yourself, in each query or in a helper. An atom runs the effect itself.
+- *Error types are checked.* TanStack Query types a query's error as `Error` unless you register another type or pass one per query, and either way it's an assertion: nothing checks what the query function throws. An atom's error type is inferred from the effect, or from the procedure's schema.
+- *Client state lives alongside.* A derived atom reads a query and a filter alike. TanStack Query can combine queries, but client state lives outside it, in a store or a context.
+- *Unused data goes straight away.* TanStack Query keeps a query nothing reads for its `gcTime`, five minutes by default, as a cache. The registry disposes of an atom when its last reader goes, unless you give it an idle TTL or keep it alive.
 
 TanStack Query is ahead on devtools, infinite queries (refetching every loaded page, and loading in both directions), persisting the cache, and the size of its community. Without Effect, it's the better choice.
 
@@ -328,9 +328,9 @@ TanStack Query is ahead on devtools, infinite queries (refetching every loaded p
 
 Three cases don't need atoms:
 
-- **Apps without Effect.** Effect Atom is part of the `effect` package. Without it, context, remote functions or TanStack Query share state between components, and learning Effect only for this costs more than it saves.
-- **An effect only one component runs.** `Effect.runPromise` with `getAbortSignal` is enough, as in the first example.
-- **Route data that doesn't change on the page.** A `load` function is enough.
+- *Apps without Effect.* Effect Atom is part of the `effect` package. Without it, context, remote functions or TanStack Query share state between components, and learning Effect only for this costs more than it saves.
+- *An effect only one component runs.* `Effect.runPromise` with `getAbortSignal` is enough, as in the first example.
+- *Route data that doesn't change on the page.* A `load` function is enough.
 
 <Aside type="note" title="Mixing them">
 

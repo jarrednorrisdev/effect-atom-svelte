@@ -35,7 +35,7 @@ The second command downloads the browser Playwright drives. A SvelteKit app alre
 
 Vitest needs the Svelte plugin to compile your components. Turn on Svelte's async mode there if your components use `await`, as `useAtomResult` and `useAtomSuspense` do ([Async atoms](/async-atoms)):
 
-**Example** (A Vitest config for component tests)
+*Example* (A Vitest config for component tests)
 
 ```ts
 // vitest.config.ts
@@ -91,8 +91,8 @@ An atom's effect runs in the registry, with the services of its runtime, not in 
 
 Render a component with `render` from vitest-browser-svelte, and wrap it in a `RegistryProvider` with the `wrapper` option. `wrapperProps` are the provider's props, and they give you two ways in:
 
-- **`registry`**: a registry made by the test. The test can read what the component wrote and write values for it to show. A registry you pass in is yours to dispose.
-- **`initialValues`**: pairs of an atom and a starting value. The provider makes its own registry from them and disposes it when the component unmounts.
+- *`registry`*: a registry made by the test. The test can read what the component wrote and write values for it to show. A registry you pass in is yours to dispose.
+- *`initialValues`*: pairs of an atom and a starting value. The provider makes its own registry from them and disposes it when the component unmounts.
 
 <Example files={[{ html: counterComponentTestSource, name: "counter-component.test.ts" }, { html: counterSvelteSource, name: "counter.svelte" }]} hint="This is counter.svelte, the component under test. Click the button, as the first test does: both lines change, because the click writes countAtom."> <CounterPart /> </Example>
 

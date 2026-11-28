@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-import type { MarkedExtension, Token, Tokens } from "marked";
-import { escapeSvelte } from "mdsvex";
+import type { MarkedExtension } from "marked";
+import type { CodeInfo } from "mdsvex";
 import { createHighlighter } from "shiki";
 import githubDark from "shiki/themes/github-dark.mjs";
 import githubLight from "shiki/themes/github-light.mjs";
@@ -32,7 +32,8 @@ const effectDark = {
 const themes = { dark: effectDark.name, light: effectLight.name } as const;
 const langs = ["bash", "json", "svelte", "ts"] as const;
 
-const highlighter = createHighlighter({
+// Loaded before anything highlights: mdsvex calls its highlighter synchronously.
+const shiki = await createHighlighter({
   langs: [...langs],
   themes: [effectLight, effectDark],
 });
@@ -51,8 +52,7 @@ const copyButton = `<button aria-label="Copy code" class="copy-code" data-copy-c
  * counts for half as much as prose in search, so a page's prose wins the ranking and the excerpt
  * when both match, while identifiers stay searchable.
  */
-export const highlight = async (code: string, lang: string) => {
-  const shiki = await highlighter;
+export const highlight = (code: string, lang: string) => {
   const html = shiki.codeToHtml(code, {
     defaultColor: false,
     lang: shiki.getLoadedLanguages().includes(lang) ? lang : "text",
@@ -74,33 +74,27 @@ export const highlight = async (code: string, lang: string) => {
   return `<div class="code-block" data-pagefind-weight="0.5">${html}${copyButton}</div>`;
 };
 
-// marked's `Generic` token, open to any extension's `type`, keeps a check of `type` from narrowing.
-const isCode = (token: Token): token is Tokens.Code => token.type === "code";
+/** A code block's language, or `fallback` when it names none. */
+const named = (lang: string | undefined, fallback: string) =>
+  lang === undefined || lang === "" ? fallback : lang;
 
 /**
  * A marked extension that renders code blocks with `highlight`, in TypeScript unless they name a
- * language. marked renders synchronously, so each block is highlighted while walking the tokens.
+ * language. It keeps marked asynchronous, as the API reference and search's pages await it.
  */
-export const highlightCode = (): MarkedExtension => {
-  const highlighted = new WeakMap<Tokens.Code, string>();
-  return {
-    async: true,
-    renderer: { code: (token) => highlighted.get(token) ?? "" },
-    async walkTokens(token) {
-      if (isCode(token)) {
-        const lang =
-          token.lang === undefined || token.lang === "" ? "ts" : token.lang;
-        highlighted.set(token, await highlight(token.text, lang));
-      }
-    },
-  };
-};
+export const highlightCode = (): MarkedExtension => ({
+  async: true,
+  renderer: {
+    code: ({ lang, text }) => highlight(text, named(lang, "ts")),
+  },
+});
 
-/** For mdsvex: highlighted HTML that Svelte will not parse as markup. */
-export const highlightMarkdown = async (
-  code: string,
-  lang: string | null | undefined
-) => `{@html \`${escapeSvelte(await highlight(code, lang ?? "text"))}\`}`;
+/**
+ * For mdsvex: a fence's highlighted HTML, which mdsvex escapes for Svelte itself. Code spans stay
+ * plain `<code>`.
+ */
+export const highlightMarkdown = (code: string, { inline, lang }: CodeInfo) =>
+  inline ? null : highlight(code, named(lang, "text"));
 
 const query = "?highlight";
 // A virtual id ending in .js, so the Svelte plugin does not compile `Example.svelte?highlight`.
@@ -122,7 +116,7 @@ export const highlightImports = (): Plugin => ({
     const file = id.slice(prefix.length, -suffix.length);
     this.addWatchFile(file);
     const source = await readFile(file, "utf-8");
-    const html = await highlight(source.trimEnd(), path.extname(file).slice(1));
+    const html = highlight(source.trimEnd(), path.extname(file).slice(1));
     return `export default ${JSON.stringify(html)};`;
   },
   name: "highlight-imports",

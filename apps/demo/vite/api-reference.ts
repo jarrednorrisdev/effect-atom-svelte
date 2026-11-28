@@ -757,7 +757,7 @@ const formatSignature = async (signature: string) => {
 };
 
 const renderSignature = async (signature: string) =>
-  await highlight(await formatSignature(signature), "ts");
+  highlight(await formatSignature(signature), "ts");
 
 const renderExport = async (entry: ApiExport): Promise<ApiExportHtml> => ({
   ...entry,

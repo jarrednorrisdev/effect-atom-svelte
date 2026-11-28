@@ -29,7 +29,7 @@ If you haven't used Effect before, [Effect basics](/effect-basics) covers what t
 
 Pass `Atom.make` an `Effect` instead of a value:
 
-**Example** (An atom that rolls a die)
+*Example* (An atom that rolls a die)
 
 ```ts
 import { Effect, Random } from "effect";
@@ -48,7 +48,7 @@ To read other atoms first, pass a function that receives `get` and returns the e
 const todoAtom = Atom.make((get) => fetchTodo(get(selectedIdAtom)));
 ```
 
-The live example reads the **Drop the die** toggle this way. Turn it on, and the atom runs its effect again, which now fails.
+The live example reads the *Drop the die* toggle this way. Turn it on, and the atom runs its effect again, which now fails.
 
 `todoAtom` is one atom that follows the selected id. For an atom per id, so that two todos can be on the page at once, each with its own result, use a [family](/families):
 
@@ -74,7 +74,7 @@ An effect that finishes without waiting for anything, such as `Effect.succeed(3)
 
 Read the result with `useAtomValue`, and check `_tag` in the markup:
 
-**Example** (Rendering each state)
+*Example* (Rendering each state)
 
 ```svelte
 <script lang="ts">
@@ -116,7 +116,7 @@ The `AsyncResult` module, exported from `effect/reactivity`, has functions that 
 
 `AsyncResult.match` takes a function for each state and returns what the matching one returns. It suits a `$derived`:
 
-**Example** (A label for each state)
+*Example* (A label for each state)
 
 ```ts
 const label = $derived(
@@ -130,7 +130,7 @@ const label = $derived(
 
 `AsyncResult.getOrElse` gives the value, or a fallback when there is none yet. It also falls back to the last successful value when the effect fails after succeeding before, so a failed refresh doesn't empty the screen:
 
-**Example** (A count that is 0 until the todos load)
+*Example* (A count that is 0 until the todos load)
 
 ```ts
 const count = $derived(AsyncResult.getOrElse(todos.current, () => []).length);
@@ -157,7 +157,7 @@ The live example reads one atom both ways. While the sensor is offline, `match` 
 
 An async atom has the same [lifetime](/lifetimes) as any other: when nothing holds it, the registry disposes of its result, and the next read runs the effect again. To keep a result, use `Atom.keepAlive` or an idle TTL:
 
-**Example** (A cache that survives navigation)
+*Example* (A cache that survives navigation)
 
 ```ts
 const settingsAtom = Atom.make(loadSettings).pipe(Atom.keepAlive);
@@ -195,7 +195,7 @@ Back within a minute, the page shows the kept result and fetches nothing. Later 
 
 An async atom's effect runs in a `Scope` that lasts as long as the atom's value. Anything the effect acquires with `Effect.acquireRelease` or `Effect.addFinalizer` is released when the atom is disposed, or before its effect runs again:
 
-**Example** (A connection that closes with the atom)
+*Example* (A connection that closes with the atom)
 
 ```ts
 const feedAtom = Atom.make(

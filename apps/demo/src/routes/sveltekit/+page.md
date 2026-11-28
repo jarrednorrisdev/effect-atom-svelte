@@ -17,11 +17,11 @@ This page covers what a SvelteKit app needs beyond [Installation](/installation)
 
 A SvelteKit app that renders atoms on the server needs these, each covered in more detail elsewhere:
 
-1. **Svelte's options.** Turn on Svelte's experimental async in `vite.config.ts`, as in [Turn on async mode](/installation#turn-on-async-mode). If you use remote functions, add `experimental: { remoteFunctions: true }` beside `compilerOptions`.
-2. **A registry at the root.** Put one `RegistryProvider` in `src/routes/+layout.svelte`, and give it values from the request, such as cookies, through `initialValues`. See [Add a registry](/installation#add-a-registry) and [Starting atoms from request data](#starting-atoms-from-request-data).
-3. **Error hooks.** To tell typed errors apart in `failed` snippets, export the hooks from `src/hooks.client.ts` and `src/hooks.server.ts`, and declare `tag` on `App.Error` in `src/app.d.ts`. On SvelteKit 2, also turn on `handleRenderingErrors`. See [Errors in boundaries](#errors-in-boundaries).
-4. **API clients.** Give the server absolute URLs, and either send the visitor's credentials from the server or leave those queries to the browser. See [On the server](/rpc#on-the-server) and [Sending the visitor's credentials](#sending-the-visitors-credentials).
-5. **Prerendering and caching.** Prerender the pages that don't depend on the request, and keep pages rendered for one visitor out of shared caches. See [Prerender or render per request](#prerender-or-render-per-request).
+1. *Svelte's options.* Turn on Svelte's experimental async in `vite.config.ts`, as in [Turn on async mode](/installation#turn-on-async-mode). If you use remote functions, add `experimental: { remoteFunctions: true }` beside `compilerOptions`.
+2. *A registry at the root.* Put one `RegistryProvider` in `src/routes/+layout.svelte`, and give it values from the request, such as cookies, through `initialValues`. See [Add a registry](/installation#add-a-registry) and [Starting atoms from request data](#starting-atoms-from-request-data).
+3. *Error hooks.* To tell typed errors apart in `failed` snippets, export the hooks from `src/hooks.client.ts` and `src/hooks.server.ts`, and declare `tag` on `App.Error` in `src/app.d.ts`. On SvelteKit 2, also turn on `handleRenderingErrors`. See [Errors in boundaries](#errors-in-boundaries).
+4. *API clients.* Give the server absolute URLs, and either send the visitor's credentials from the server or leave those queries to the browser. See [On the server](/rpc#on-the-server) and [Sending the visitor's credentials](#sending-the-visitors-credentials).
+5. *Prerendering and caching.* Prerender the pages that don't depend on the request, and keep pages rendered for one visitor out of shared caches. See [Prerender or render per request](#prerender-or-render-per-request).
 
 ## Errors in boundaries
 
@@ -29,7 +29,7 @@ When an atom fails inside a `<svelte:boundary>`, SvelteKit runs the error throug
 
 The `effect-atom-svelte/sveltekit` entry point has hooks that keep an Effect error's `_tag`:
 
-**Example** (Keeping error tags)
+*Example* (Keeping error tags)
 
 ```ts
 // src/hooks.client.ts
@@ -68,8 +68,8 @@ The `failed` snippet then receives the tag as `error.tag`:
 
 The two hooks differ in one way:
 
-- **The client hook** keeps the error's message too.
-- **The server hook** keeps SvelteKit's `"Internal Error"` as the message, because a message from the server can reveal details of it. This applies to `failed` snippets rendered on the server.
+- *The client hook* keeps the error's message too.
+- *The server hook* keeps SvelteKit's `"Internal Error"` as the message, because a message from the server can reveal details of it. This applies to `failed` snippets rendered on the server.
 
 Both log the error with `console.error`. They leave errors from `error(...)` and SvelteKit's own errors, such as 404s, as they are. To give an `error(...)` a tag, put it in the body yourself, as in `error(404, { message: "No such todo", tag: "TodoNotFound" })`.
 
@@ -116,7 +116,7 @@ To hand the results of `load` functions or remote functions to atoms, use [`Hydr
 
 Some atoms start from something only the request has: a cookie, the signed-in user, a token. Read it in the root layout's `load`, and give it to the registry with `initialValues`, as `[atom, value]` pairs:
 
-**Example** (A token from a cookie)
+*Example* (A token from a cookie)
 
 ```ts
 // src/lib/session.ts
@@ -185,7 +185,7 @@ The layout's `data` changes when its `load` runs again, so call `refreshAll()` f
 
 On the server, an API client sends nothing from the visitor's request: no cookies and no `Authorization` header (see [On the server](/rpc#on-the-server)). To send the token, give the client a function instead of a layer. It receives the registry's context, so it can read `tokenAtom`, and the registry builds the client from its value. Each request on the server has its own registry, so each builds its own client:
 
-**Example** (An RPC client that sends the visitor's token)
+*Example* (An RPC client that sends the visitor's token)
 
 ```ts
 // src/lib/clients.ts
@@ -244,10 +244,11 @@ A page rendered with a visitor's credentials is for that visitor only. See [Prer
 </script>
 ```
 
-- **Once while the atom is held.** Each atom takes the first value a component gives it. A component that mounts again while something still holds the atom, or gets a new prop, doesn't set it again; once the atom has been disposed, the next component to mount sets it again. To follow a prop, write the atom with `useAtomSet`.
-- **Held while the component lives.** The hook holds its atoms, so a value set in a layout is still there when a page reads it later. It doesn't compute them: the first component to read an atom does, and the atom keeps the value it was given.
-- **Once per render on the server.** Each server render sets its values again, and renders them without running the atom, so an atom that reads `localStorage` or fetches can still be given a value there. Two renders at once on a shared registry share one value: give each request its own registry.
-- **Wrapped and derived atoms.** An atom wrapped with `Atom.withRefresh`, `Atom.swr` or `Atom.debounce` passes the value to its source. The atom starts from the value and still reads its sources, so a derived atom computes again when one of them changes.
+- *Once while the atom is held.* Each atom takes the first value a component gives it. A component that mounts again while something still holds the atom, or gets a new prop, doesn't set it again; once the atom has been disposed, the next component to mount sets it again. To follow a prop, write the atom with `useAtomSet`.
+- *Held while the component lives.* The hook holds its atoms, so a value set in a layout is still there when a page reads it later. It doesn't compute them: the first component to read an atom does, and the atom keeps the value it was given.
+- *Once per render on the server.* Each server render sets its values again, and renders them without running the atom, so an atom that reads `localStorage` or fetches can still be given a value there. Two renders at once on a shared registry share one value: give each request its own registry.
+- *Wrapped and derived atoms.* An atom wrapped with `Atom.withRefresh`, `Atom.swr` or `Atom.debounce` passes the value to its source. The atom starts from the value and still reads its sources, so a derived atom computes again when one of them changes.
+- *Effect and stream atoms.* In the browser, an atom that runs an effect or a stream still runs it when it is first read, and shows the value until the run finishes. To keep the value instead, as for data a `load` function already fetched, give the entry as `Atom.initialValue(atom, value, { skipInitialRun: true })`. The atom then runs once it is refreshed, or once an atom its function reads before returning the effect changes. `initialValues` on `RegistryProvider` takes the same entries.
 
 ## Prerender or render per request
 
@@ -257,7 +258,7 @@ Prerender only pages whose atoms can run at build time. They can't depend on the
 
 A page rendered from a visitor's cookies or credentials holds that visitor's data, in its markup and in its [serialized results](/hydration#which-atoms-to-serialize). Never prerender it, and don't let a shared cache, such as a CDN, keep it and serve it to someone else. Send `Cache-Control: private` from its `load`, or `private, no-store` if the browser shouldn't keep it either:
 
-**Example** (Keeping a visitor's page out of shared caches)
+*Example* (Keeping a visitor's page out of shared caches)
 
 ```ts
 // src/routes/account/+page.server.ts

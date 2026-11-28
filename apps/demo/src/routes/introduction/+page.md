@@ -19,7 +19,7 @@ effect-atom-svelte is at 0.x, so a minor release can change its API: see the [ch
 
 effect-atom-svelte connects [Effect Atom](https://github.com/Effect-TS/effect/tree/main/packages/effect/src/reactivity) to Svelte 5 components.
 
-Effect Atom (`effect/reactivity`) keeps your application's state in **atoms**: small reactive values that can hold plain data, be derived from other atoms, or run an `Effect` or a `Stream`. This library gives your components hooks to read and write those atoms, and the pieces you need to render them on the server and pick up where the server left off in the browser.
+Effect Atom (`effect/reactivity`) keeps your application's state in *atoms*: small reactive values that can hold plain data, be derived from other atoms, or run an `Effect` or a `Stream`. This library gives your components hooks to read and write those atoms, and the pieces you need to render them on the server and pick up where the server left off in the browser.
 
 Its API follows the adapters the Effect team maintains, `@effect/atom-react` and `@effect/atom-vue`, but it is a separate project. If you have used atoms in React or Vue, you already know the atoms; only the hooks change. Coming from React, see [Migrating from atom-react](/migrating-from-react).
 
@@ -33,7 +33,7 @@ Three atoms: a number you can change, a value derived from it, and an `Effect` t
 
 <Example files={[{ html: tasteSource, name: "taste.svelte" }]} hint="Click Add one: countAtom changes and doubledAtom follows. Click Load again: the old greeting stays until the new one arrives."> <Taste /> </Example>
 
-Clicking **Add one** writes to `countAtom`, and `doubledAtom` follows. The greeting is awaited in the markup, with a `<svelte:boundary>` showing "Loading…" until the effect finishes. **Load again** runs `greetingAtom` again. The old greeting stays on screen, dimmed, until the new one arrives.
+Clicking *Add one* writes to `countAtom`, and `doubledAtom` follows. The greeting is awaited in the markup, with a `<svelte:boundary>` showing "Loading…" until the effect finishes. *Load again* runs `greetingAtom` again. The old greeting stays on screen, dimmed, until the new one arrives.
 
 ## How it fits together
 
@@ -41,22 +41,22 @@ Three pieces work together:
 
 | Piece | What it is |
 | --- | --- |
-| **Atom** | A description of a value: a starting value, how to derive it from other atoms, or an `Effect` or `Stream` that produces it. An atom holds no value itself, so it is safe to define once in a module. |
-| **Registry** | Where the values live. It computes an atom when something first reads it, computes it again when its inputs change, and disposes of it when nothing holds it any more, unless the atom is [kept alive](/lifetimes). On the server each request gets its own registry; in the browser one lasts for the visit. |
-| **Hook** | Connects a component to an atom in the nearest registry. It [holds](/reading-and-writing#reading) the atom while something reactive, such as markup or `$derived`, reads `current`, and lets go when nothing does. |
+| *Atom* | A description of a value: a starting value, how to derive it from other atoms, or an `Effect` or `Stream` that produces it. An atom holds no value itself, so it is safe to define once in a module. |
+| *Registry* | Where the values live. It computes an atom when something first reads it, computes it again when its inputs change, and disposes of it when nothing holds it any more, unless the atom is [kept alive](/lifetimes). On the server each request gets its own registry; in the browser one lasts for the visit. |
+| *Hook* | Connects a component to an atom in the nearest registry. It [holds](/reading-and-writing#reading) the atom while something reactive, such as markup or `$derived`, reads `current`, and lets go when nothing does. |
 
 Because values live in the registry rather than in the atom, the same `countAtom` can hold a different number for each visitor the server renders for at the same time. [Module state is shared between visitors](/server-rendering#module-state-is-shared-between-visitors) explains why that matters.
 
 ## What you get
 
-- **Hooks with a reactive `current`**, Svelte's convention for reactive values. Read it in markup, assign to it, or `bind:` to it.
-- **Async atoms you can `await`**: [`useAtomSuspense` and `useAtomResult`](/suspense) build on Svelte's experimental async support, so pending and failed states go through `<svelte:boundary>`.
-- **[Server rendering](/server-rendering) and [hydration](/hydration)**: each request gets its own registry, and the results of serializable async atoms awaited on the server travel to the browser, which uses them instead of running the effects again.
-- **Effect services and remote APIs in components**: atoms run effects with [services](/services) from a `Layer`, and [`AtomRpc`](/rpc) and [`AtomHttpApi`](/http) turn an Effect RPC group or `HttpApi` into atoms for queries and mutations.
+- *Hooks with a reactive `current`*, Svelte's convention for reactive values. Read it in markup, assign to it, or `bind:` to it.
+- *Async atoms you can `await`*: [`useAtomSuspense` and `useAtomResult`](/suspense) build on Svelte's experimental async support, so pending and failed states go through `<svelte:boundary>`.
+- *[Server rendering](/server-rendering) and [hydration](/hydration)*: each request gets its own registry, and the results of serializable async atoms awaited on the server travel to the browser, which uses them instead of running the effects again.
+- *Effect services and remote APIs in components*: atoms run effects with [services](/services) from a `Layer`, and [`AtomRpc`](/rpc) and [`AtomHttpApi`](/http) turn an Effect RPC group or `HttpApi` into atoms for queries and mutations.
 
 ## Requirements
 
-- `effect` 4.0.x (not 4.1)
+- `effect` 4.1.x (not 4.0 or 4.2)
 - Svelte 5.57.2 or later, with experimental async turned on for the async hooks and server rendering
 - SvelteKit 3 for the `effect-atom-svelte/sveltekit` error hooks (on SvelteKit 2 they work with less detail: see [Errors in boundaries](/sveltekit#errors-in-boundaries))
 

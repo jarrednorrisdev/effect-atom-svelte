@@ -114,7 +114,7 @@ When a page renders on the server, its queries run there too. A client built wit
 
 Give the server an absolute URL when you build the client:
 
-**Example** (An absolute URL on the server)
+*Example* (An absolute URL on the server)
 
 ```ts
 const origin = import.meta.env.SSR ? "http://localhost:3010" : "";
@@ -133,7 +133,7 @@ In a monorepo, a workspace package compiled from source can get its own copy of 
 
 Make sure the bundler loads one copy, for example with `resolve.dedupe` in `vite.config.ts`:
 
-**Example** (Loading one copy of effect)
+*Example* (Loading one copy of effect)
 
 ```ts
 // vite.config.ts
@@ -149,29 +149,29 @@ If Vitest has a config of its own, it needs the same setting. To see how many co
 
 A hook that gets a new atom on every read starts it again each time. An async atom then never settles, and a writable one loses each write. Look for a new atom made where the hook reads it:
 
-- **`Atom.make` in a getter or `$derived`.** `useAtomValue(() => Atom.make(...))` makes a new atom each time the getter runs. Define the atom at module level, or use a [family](/families) for one atom per key.
-- **A family key that compares by reference.** A family returns the same atom for keys with the same contents, but a function compares by reference, so a key that holds one makes a new atom each call. See [Which keys count as the same](/families#which-keys-count-as-the-same).
+- *`Atom.make` in a getter or `$derived`.* `useAtomValue(() => Atom.make(...))` makes a new atom each time the getter runs. Define the atom at module level, or use a [family](/families) for one atom per key.
+- *A family key that compares by reference.* A family returns the same atom for keys with the same contents, but a function compares by reference, so a key that holds one makes a new atom each call. See [Which keys count as the same](/families#which-keys-count-as-the-same).
 
 ### My state reset
 
 An atom's value lives in a registry, and the registry only keeps it while something needs it. When a value goes back to its default, look for one of these:
 
-- **Nothing was reading it.** When the last reader goes away, for example when you navigate to a page that doesn't show it, the registry disposes of the atom, and the next read starts again from the initial value. Call `useAtomMount` in a component that stays, such as the layout, to keep it while that component lives. `Atom.keepAlive` and an idle TTL work for every registry. See [Lifetimes](/lifetimes#keeping-atoms-alive).
-- **It was set through `initialValues`.** Atoms given a value by `RegistryProvider` are disposed like any other. Mount them with `useAtomMount` in the component that provides them, or give them `Atom.keepAlive`. `useAtomInitialValues` holds its atoms while its component lives, so call it in a component that stays, such as the layout. See [Starting atoms from request data](/sveltekit#starting-atoms-from-request-data).
-- **The atom is created inside a component.** `Atom.make` in a component's script makes a new atom each time the component is created. Define atoms at module level, in `<script module>` or a `.ts` file, or use a [family](/families) or a [scoped atom](/scoped-atoms) for one atom per key or per subtree.
-- **A second `RegistryProvider`.** Components below a nested provider read its registry, not the root one, and the provider disposes of its registry when it is destroyed. Keep one provider at the root unless you want a separate registry.
-- **A save never finished.** A mutation called with the default `"value"` mode is interrupted when its component is destroyed, so navigating away mid-save abandons it. See [Mutations](/mutations#waiting-for-the-result).
-- **The page was reloaded.** The browser's registry lasts one page load. To keep a value across reloads, store it with [`Atom.kvs`](/browser#persisting-to-localstorage) or in the URL.
+- *Nothing was reading it.* When the last reader goes away, for example when you navigate to a page that doesn't show it, the registry disposes of the atom, and the next read starts again from the initial value. Call `useAtomMount` in a component that stays, such as the layout, to keep it while that component lives. `Atom.keepAlive` and an idle TTL work for every registry. See [Lifetimes](/lifetimes#keeping-atoms-alive).
+- *It was set through `initialValues`.* Atoms given a value by `RegistryProvider` are disposed like any other. Mount them with `useAtomMount` in the component that provides them, or give them `Atom.keepAlive`. `useAtomInitialValues` holds its atoms while its component lives, so call it in a component that stays, such as the layout. See [Starting atoms from request data](/sveltekit#starting-atoms-from-request-data).
+- *The atom is created inside a component.* `Atom.make` in a component's script makes a new atom each time the component is created. Define atoms at module level, in `<script module>` or a `.ts` file, or use a [family](/families) or a [scoped atom](/scoped-atoms) for one atom per key or per subtree.
+- *A second `RegistryProvider`.* Components below a nested provider read its registry, not the root one, and the provider disposes of its registry when it is destroyed. Keep one provider at the root unless you want a separate registry.
+- *A save never finished.* A mutation called with the default `"value"` mode is interrupted when its component is destroyed, so navigating away mid-save abandons it. See [Mutations](/mutations#waiting-for-the-result).
+- *The page was reloaded.* The browser's registry lasts one page load. To keep a value across reloads, store it with [`Atom.kvs`](/browser#persisting-to-localstorage) or in the URL.
 
 The opposite can surprise too:
 
-- **`useAtomInitialValues` applied only once.** It sets each atom once while the atom is held. A component that mounts again while something still holds the atom, or gets a new prop, doesn't set it again; once the atom has been disposed, the next component to mount sets it again. Write the atom with `useAtomSet` when the prop changes. On the server, each request sets them again.
-- **Kept atoms pile up.** `Atom.keepAlive` keeps an atom for the registry's whole life. In a family, every key is an atom of its own, so each key ever used stays. Prefer an idle TTL there. See [Keeping a family's atoms](/families#keeping-a-familys-atoms).
+- *`useAtomInitialValues` applied only once.* It sets each atom once while the atom is held. A component that mounts again while something still holds the atom, or gets a new prop, doesn't set it again; once the atom has been disposed, the next component to mount sets it again. Write the atom with `useAtomSet` when the prop changes. On the server, each request sets them again.
+- *Kept atoms pile up.* `Atom.keepAlive` keeps an atom for the registry's whole life. In a family, every key is an atom of its own, so each key ever used stays. Prefer an idle TTL there. See [Keeping a family's atoms](/families#keeping-a-familys-atoms).
 
 ### One visitor sees another visitor's data
 
 Something holds per-visitor state where every request can reach it. Look for one of these:
 
-- **Module state written on the server.** An `AtomRef`, `$state` in a `.svelte.ts` module, a store or a variable at module level is shared by every request. See [Module state is shared between visitors](/server-rendering#module-state-is-shared-between-visitors).
-- **A registry that outlives the request.** A registry made at module level and passed to `RegistryProvider` serves every request. Let the provider create one. See [One registry per request](/server-rendering#one-registry-per-request).
-- **A shared cache.** A prerendered page, or one a CDN keeps, is served to everyone. See [Prerender or render per request](/sveltekit#prerender-or-render-per-request).
+- *Module state written on the server.* An `AtomRef`, `$state` in a `.svelte.ts` module, a store or a variable at module level is shared by every request. See [Module state is shared between visitors](/server-rendering#module-state-is-shared-between-visitors).
+- *A registry that outlives the request.* A registry made at module level and passed to `RegistryProvider` serves every request. Let the provider create one. See [One registry per request](/server-rendering#one-registry-per-request).
+- *A shared cache.* A prerendered page, or one a CDN keeps, is served to everyone. See [Prerender or render per request](/sveltekit#prerender-or-render-per-request).

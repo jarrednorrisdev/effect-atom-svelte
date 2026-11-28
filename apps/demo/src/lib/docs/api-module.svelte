@@ -18,7 +18,7 @@
   const slug = (text: string) => text.toLowerCase().replaceAll(/\s+/gu, "-");
 </script>
 
-<!-- An h2 shaped like a Markdown page's (vite/heading-links.ts): a link to itself, and the crosses
+<!-- An h2 shaped like a Markdown page's (markdown-heading.svelte): a link to itself, and the crosses
      where its rule meets the docs column's lines. -->
 {#snippet section(id: string, title: string)}
   <h2 {id}>

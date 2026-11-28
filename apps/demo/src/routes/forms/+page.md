@@ -22,19 +22,19 @@ description: Build a form from one Effect Schema, with errors that show at the r
   import signUpSource from "./sign-up.svelte?highlight";
 </script>
 
-A form here is built from one Effect **Schema**. You give the Schema; the library gives you the values your inputs bind to, the errors to show under each one, the attributes that wire an input to its error for screen readers, and a `submit` that decodes the values and sends them through a [mutation](/mutations). It draws nothing: the markup and the copy are yours.
+A form here is built from one Effect *Schema*. You give the Schema; the library gives you the values your inputs bind to, the errors to show under each one, the attributes that wire an input to its error for screen readers, and a `submit` that decodes the values and sends them through a [mutation](/mutations). It draws nothing: the markup and the copy are yours.
 
-This sign-up form checks the email when you leave the field, and once a field has shown an error, it checks again as you type. Under it, **What the form knows** shows each field's latest check, whether you've left the field, and whether its error is on screen: the Schema checks every change, and the timing decides what you see. Create account is always on: a submit shows every error and moves focus to the first one:
+This sign-up form checks the email when you leave the field, and once a field has shown an error, it checks again as you type. Under it, *What the form knows* shows each field's latest check, whether you've left the field, and whether its error is on screen: the Schema checks every change, and the timing decides what you see. Create account is always on: a submit shows every error and moves focus to the first one:
 
 <Example files={[{ html: signUpSource, name: "sign-up.svelte" }, { html: signUpFormSource, name: "sign-up-form.ts" }]} hint="Type a few letters in Email: its check fails at once, but the error waits until you press Tab. Click Create account with the rest empty: every error shows, and focus moves to Email. Fill in the rest, with two passwords that differ, then make them match and watch form.valid turn true."> <div data-testid="sign-up-example"><SignUp /></div> </Example>
 
 ## Defining a form
 
-A Schema from Effect describes a value twice. Its **encoded** side is the form the value travels in, and its **decoded** side is the form your code works with. `Schema.NumberFromString` is encoded as a string and decoded to a number; `Schema.Trim` is encoded as any string and decoded with the spaces trimmed.
+A Schema from Effect describes a value twice. Its *encoded* side is the form the value travels in, and its *decoded* side is the form your code works with. `Schema.NumberFromString` is encoded as a string and decoded to a number; `Schema.Trim` is encoded as any string and decoded with the spaces trimmed.
 
 A form uses both sides. The encoded side is what the inputs hold: text inputs hold strings, checkboxes booleans. The decoded side is what a submit sends. `Form.make` takes the Schema of the whole form, usually a `Schema.Struct`:
 
-**Example** (A form's definition)
+*Example* (A form's definition)
 
 ```ts
 import { Schema } from "effect";
@@ -64,7 +64,7 @@ Validation runs the Schema's decoding as an Effect, so a check can call a servic
 
 ## Creating an instance
 
-`useForm` creates an **instance** of the form in a component: its values, errors and state.
+`useForm` creates an *instance* of the form in a component: its values, errors and state.
 
 ```svelte
 <script lang="ts">
@@ -115,7 +115,7 @@ For a number input, Svelte's `bind:value` on `type="number"` gives a number, or 
 
 ## When errors show
 
-Every change to the values decodes the whole form again, and only the newest run's result is kept. What decides whether a field's error is on screen is its **timing**, set on `Form.make`:
+Every change to the values decodes the whole form again, and only the newest run's result is kept. What decides whether a field's error is on screen is its *timing*, set on `Form.make`:
 
 - `validateOn`: when a field's error first shows. `"blur"` by default: once the user leaves the field. `"input"` shows it as they type, and `"submit"` shows nothing before the first submit, not even an error that a change to one field brings on another.
 - `revalidateOn`: when it updates after the field has shown an error, or once the form has been submitted. `"input"` by default.
@@ -133,7 +133,7 @@ The form as a whole knows two things. `form.valid` is false while the values fai
 
 ## Submitting
 
-A submit decodes the values and, if they decode, writes them to a **submit atom**: a mutation from `Atom.fn`, `runtime.fn` or an [RPC](/rpc) or [HTTP API](/http) client. While it runs, `form.submitting` is true, and once it settles, `form.submitResult` is the mutation's `AsyncResult`. Both belong to this instance: another component writing the same mutation doesn't change them.
+A submit decodes the values and, if they decode, writes them to a *submit atom*: a mutation from `Atom.fn`, `runtime.fn` or an [RPC](/rpc) or [HTTP API](/http) client. While it runs, `form.submitting` is true, and once it settles, `form.submitResult` is the mutation's `AsyncResult`. Both belong to this instance: another component writing the same mutation doesn't change them.
 
 ```ts
 const form = useForm(Login, {
@@ -250,7 +250,7 @@ An error on the array itself, such as from `isMinLength(1)`, is `items.error`.
 
 ## Groups of fields
 
-`form.at("billing")` gives the fields under one path as a **group**, with the same `field`, `array` and `at`, relative to it. A component that edits an address takes a group of the address's shape, `Form.Group<{ city: string; street: string }>`, and works for any part of any form that has one. The checkout example below uses one component for both its addresses:
+`form.at("billing")` gives the fields under one path as a *group*, with the same `field`, `array` and `at`, relative to it. A component that edits an address takes a group of the address's shape, `Form.Group<{ city: string; street: string }>`, and works for any part of any form that has one. The checkout example below uses one component for both its addresses:
 
 ```svelte
 <AddressFields fields={form.at("billing")} legend="Billing address" />

@@ -38,7 +38,7 @@ Effect<Success, Error, Requirements>;
 
 Unlike a promise, an effect is lazy. Creating one runs nothing: it runs when something runs it, and it can be run again. In these docs, that something is an atom: [Async atoms](/async-atoms) says when it runs.
 
-**Example** (Effects that succeed and fail)
+*Example* (Effects that succeed and fail)
 
 ```ts
 import { Effect } from "effect";
@@ -67,7 +67,7 @@ Most Effect values, atoms included, have a `pipe` method that passes the value t
 
 Most code you already have returns promises: `fetch`, an SDK, a database driver. `Effect.tryPromise` turns a function that returns a promise into an effect. `try` is called each time the effect runs, and `catch` turns a rejection into the effect's error:
 
-**Example** (Fetching JSON)
+*Example* (Fetching JSON)
 
 ```ts
 import { Data, Effect } from "effect";
@@ -97,7 +97,7 @@ Read more in [Creating Effects](https://effect.website/docs/v4/getting-started/c
 
 An effect's errors are part of its type, so a component can know every way a request can fail. Define each kind of error as a class with `Data.TaggedError`. The string you pass becomes the error's `_tag`, which tells the kinds apart:
 
-**Example** (Two errors, told apart by `_tag`)
+*Example* (Two errors, told apart by `_tag`)
 
 ```ts
 import { Data } from "effect";
@@ -128,15 +128,15 @@ Read more in [Expected Errors](https://effect.website/docs/v4/error-management/e
 
 An effect can fail in three ways, and only the first is in its type:
 
-- **A typed error**, from `Effect.fail`, a yielded tagged error or `tryPromise`'s `catch`.
-- **A defect**, an exception nobody expected, such as a bug that throws inside `Effect.gen` or `Effect.sync`, or an `Effect.die`.
-- **An interruption**, when something stops the effect before it finishes.
+- *A typed error*, from `Effect.fail`, a yielded tagged error or `tryPromise`'s `catch`.
+- *A defect*, an exception nobody expected, such as a bug that throws inside `Effect.gen` or `Effect.sync`, or an `Effect.die`.
+- *An interruption*, when something stops the effect before it finishes.
 
 A `Cause` records which of these happened. When an async atom fails, its `AsyncResult` is a `Failure` whose `cause` is a `Cause`, as in the failures above. `Cause.findErrorOption(cause)` gives the typed error, as an [`Option`](https://effect.website/docs/v4/data-types/option): `Option.isSome(error)` says whether there is one, and `error.value` is the error. `Cause.pretty(cause)` renders the whole cause as text for logs. [Errors](/errors#what-a-failure-holds) covers the rest, and how to handle each kind in a component.
 
 Once an effect has finished, an `Exit` says how it ended: `Exit.Success` with its value, or `Exit.Failure` with its `Cause`. It plays the part of the `{ status, value }` or `{ status, reason }` objects `Promise.allSettled` gives, but typed: an `Exit<A, E>` keeps the effect's success and error types, and never throws. You get one from `Effect.runPromiseExit`, and from a mutation's setter with `mode: "promiseExit"`, as [Mutations](/mutations#waiting-for-the-result) shows.
 
-**Example** (Reading how an effect ended)
+*Example* (Reading how an effect ended)
 
 ```ts
 import { Cause, Effect, Exit } from "effect";
@@ -158,7 +158,7 @@ Read more in [Exit](https://effect.website/docs/v4/data-types/exit) and [Cause](
 
 The third type parameter, `Requirements`, lists the services an effect uses: an HTTP client, a repository, a logger. A service is declared with `Context.Service`, and an effect asks for it by yielding it:
 
-**Example** (A service and an effect that uses it)
+*Example* (A service and an effect that uses it)
 
 ```ts
 import { Context, Effect, Layer } from "effect";
@@ -182,7 +182,7 @@ const countWithUse = Todos.use((todos) => todos.count);
 
 `Todos.use(f)` gets the service and runs the effect `f` returns, which saves an `Effect.gen` when you only need the service once.
 
-The effect can't run until something provides `Todos`. A **layer** builds services, and can depend on other layers. For atoms, `Atom.runtime(layer)` provides one: see [Services and runtimes](/services). `AtomRpc` and `AtomHttpApi` build their clients as services in the same way.
+The effect can't run until something provides `Todos`. A *layer* builds services, and can depend on other layers. For atoms, `Atom.runtime(layer)` provides one: see [Services and runtimes](/services). `AtomRpc` and `AtomHttpApi` build their clients as services in the same way.
 
 Read more in [Managing Services](https://effect.website/docs/v4/requirements-management/services) and [Managing Layers](https://effect.website/docs/v4/requirements-management/layers).
 
@@ -190,7 +190,7 @@ Read more in [Managing Services](https://effect.website/docs/v4/requirements-man
 
 A `Schema` describes the shape of some data, and checks unknown data against it. It produces a TypeScript type and a decoder from one definition:
 
-**Example** (Decoding a todo)
+*Example* (Decoding a todo)
 
 ```ts
 import { Schema } from "effect";
