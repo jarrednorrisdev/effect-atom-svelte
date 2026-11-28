@@ -21,7 +21,11 @@
            reads the rule options below from here. */
         "diagnostics": false,
         "barrelImportPackages": ["effect"],
-        "effectFn": ["span", "inferred-span", "suggested-span"]
+        "effectFn": ["span", "inferred-span", "suggested-span"],
+        /* missed-pipeable-opportunity asks for pipe form from three nested
+           calls up: two, as in Effect.runPromise(Deferred.await(x)), read as
+           Effect's own docs write them. */
+        "pipeableMinArgCount": 3
       }
     ]
   }

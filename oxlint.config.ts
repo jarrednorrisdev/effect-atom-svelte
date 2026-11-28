@@ -56,6 +56,9 @@ export default defineConfig({
         "effecttsgo/node-builtin-import": "off",
         "effecttsgo/process-env": "off",
         "effecttsgo/strict-effect-provide": "off",
+        // `void value.current` reads a getter for what the read does, such as tracking the atom
+        // or running it, as a component would.
+        "typescript/no-meaningless-void-operator": "off",
         "typescript/no-unsafe-type-assertion": "off",
       },
     },
