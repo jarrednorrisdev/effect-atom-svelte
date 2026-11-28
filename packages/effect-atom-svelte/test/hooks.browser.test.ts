@@ -1014,6 +1014,42 @@ describe("mounting and lifecycle", () => {
     expect(log).toStrictEqual([]);
   });
 
+  test("useAtomInitialValues keeps an effect atom's value with skipInitialRun, until it is refreshed", async () => {
+    const registry = AtomRegistry.make();
+    let runs = 0;
+    const atom = Atom.make(
+      Effect.sync(() => {
+        runs += 1;
+        return "fetched";
+      })
+    );
+    const setup = (options?: Atom.InitialValueOptions) => () => {
+      useAtomInitialValues(
+        options === undefined
+          ? [Atom.initialValue(atom, AsyncResult.success("from load"))]
+          : [Atom.initialValue(atom, AsyncResult.success("from load"), options)]
+      );
+      const value = useAtomValue(atom);
+      return () => show(value.current);
+    };
+    const screen = await render(Harness, {
+      registry,
+      setup: setup({ skipInitialRun: true }),
+    });
+    await expect.element(output(screen)).toHaveTextContent("from load");
+    await sleep("20 millis");
+    expect(runs).toBe(0);
+    registry.refresh(atom);
+    await expect.element(output(screen)).toHaveTextContent("fetched");
+    expect(runs).toBe(1);
+    await screen.unmount();
+
+    // Without it, the atom runs on mount, as AtomRegistry.make's initialValues do.
+    const other = AtomRegistry.make();
+    await render(Harness, { registry: other, setup: setup() });
+    await expect.poll(() => runs).toBe(2);
+  });
+
   test("useAtomInitialValues applies again to a remounted component once its atom was disposed", async () => {
     const registry = AtomRegistry.make();
     const atom = Atom.make(0);

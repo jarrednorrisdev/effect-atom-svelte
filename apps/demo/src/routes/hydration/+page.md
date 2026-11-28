@@ -22,7 +22,7 @@ description: Send the server's results to the browser, so it doesn't run the sam
   import whereSource from "./where.svelte?highlight";
 </script>
 
-When a page rendered on the server starts up in the browser, its atoms start empty. Without help, every async atom would run its effect again, repeating the server's work, and the page would flash a loading state over content it already shows. **Hydration** sends each result the server computed along with the page, and the browser starts from it.
+When a page rendered on the server starts up in the browser, its atoms start empty. Without help, every async atom would run its effect again, repeating the server's work, and the page would flash a loading state over content it already shows. *Hydration* sends each result the server computed along with the page, and the browser starts from it.
 
 From server to browser, a page load goes like this:
 
@@ -34,7 +34,7 @@ From server to browser, a page load goes like this:
 
 On a prerendered page, steps 1 to 3 happen once, when the site is built.
 
-The atom below records where it was computed. This page was rendered on the server when the site was built, so the browser shows the server's result without computing it. Click **Compute again** to compute it in the browser.
+The atom below records where it was computed. This page was rendered on the server when the site was built, so the browser shows the server's result without computing it. Click *Compute again* to compute it in the browser.
 
 <Example files={[{ html: whereSource, name: "where.svelte" }]} hint="Opened straight from the server, the history starts at Success, with no loading state. Click Compute again and watch the browser run the effect itself."> <Where /> </Example>
 
@@ -42,7 +42,7 @@ The atom below records where it was computed. This page was rendered on the serv
 
 To travel to the browser, a result has to be encoded. `Atom.serializable` gives an atom a key that is unique to it, and a schema that encodes its value:
 
-**Example** (A serializable async atom)
+*Example* (A serializable async atom)
 
 ```ts
 import { Schema } from "effect";
@@ -108,9 +108,9 @@ Make an atom serializable when its value is plain data and the server's result i
 
 Leave it out when the value can't travel or shouldn't:
 
-- **Live resources**, such as a WebSocket, a database connection pool or a stream subscription. There is no way to send them; the browser has to open its own.
-- **Values with behavior**, such as functions or class instances with private state. A schema rebuilds data, not closures.
-- **Values that depend on where they run**, such as the window's width, something read from `localStorage`, or the current time. The server's answer would be wrong in the browser, so let it compute again, or keep the atom off the server with [server values](/server-rendering#server-values).
+- *Live resources*, such as a WebSocket, a database connection pool or a stream subscription. There is no way to send them; the browser has to open its own.
+- *Values with behavior*, such as functions or class instances with private state. A schema rebuilds data, not closures.
+- *Values that depend on where they run*, such as the window's width, something read from `localStorage`, or the current time. The server's answer would be wrong in the browser, so let it compute again, or keep the atom off the server with [server values](/server-rendering#server-values).
 
 Leaving out an atom whose value could travel costs time. A component that awaits it waits for the browser to compute it again before it hydrates, so until the effect finishes, the component shows the server's markup but doesn't respond to clicks.
 
@@ -126,14 +126,14 @@ The encoded results are plain text in the page's HTML, where anyone who gets the
 
 What that means in practice:
 
-- **During a render, only those two hooks carry results.** `useAtomValue` takes no part in hydration, so an atom read only with it is computed again in the browser. It can also cost a second fetch when another component reads the same atom with one of the two hooks: the `useAtomValue` read can start the atom in the browser before the server's result arrives. Read server-rendered data with `useAtomResult` or `useAtomSuspense` everywhere it appears, including small parts of the page such as a header's badge. In development, the server warns once per serialization key when `useAtomValue` or `useAtom` reads a serializable async atom that is still running and that the page doesn't send.
-- **Only the first page load is hydrated.** After the browser navigates to another page, atoms run their effects as usual.
-- **Only hooks called before the script's first `await` get the server's result.** See [Call hooks before the first await](#call-hooks-before-the-first-await).
-- **A result arrives only if something still uses it.** If every component that reads the atom is gone before the result lands, it is dropped.
-- **The hooks don't send a defect.** For a failure with a defect or an interruption, the hooks send no result, as the defect's message and cause could reveal details of the server. The browser computes the atom itself. Typed errors are part of the atom's schema, so they are sent. Effect's `Hydration.dehydrate` doesn't skip defects: see [HydrationBoundary](#hydrationboundary).
-- **A result the schema can't encode isn't sent.** The server renders it, and the browser computes the atom itself, as Effect's `Hydration.dehydrate` skips it too. In development the server warns, with the schema's error.
-- **A [stream atom](/streams) sends its latest item, as waiting.** The server's render ends while the stream still runs, and its stream stops with the registry. The browser starts from that item and runs the stream again, and until its first item arrives, the page keeps showing the server's, so it doesn't flash a loading state. To keep a stream off the server, see [Server values](/server-rendering#server-values).
-- **An atom that reads other atoms doesn't follow them until it runs.** It starts from the server's result without running in the browser, so it hasn't recorded which atoms it read, and changing one of them doesn't run it again. It follows them once something refreshes it. Set [`revalidateOnHydrate`](#running-again-after-hydration) to run it as the page hydrates, or pass the input in instead of reading it: an `Atom.family` keyed by the input, with the key in the serialization key, gives each input its own atom.
+- *During a render, only those two hooks carry results.* `useAtomValue` takes no part in hydration, so an atom read only with it is computed again in the browser. It can also cost a second fetch when another component reads the same atom with one of the two hooks: the `useAtomValue` read can start the atom in the browser before the server's result arrives. Read server-rendered data with `useAtomResult` or `useAtomSuspense` everywhere it appears, including small parts of the page such as a header's badge. In development, the server warns once per serialization key when `useAtomValue` or `useAtom` reads a serializable async atom that is still running and that the page doesn't send.
+- *Only the first page load is hydrated.* After the browser navigates to another page, atoms run their effects as usual.
+- *Only hooks called before the script's first `await` get the server's result.* See [Call hooks before the first await](#call-hooks-before-the-first-await).
+- *A result arrives only if something still uses it.* If every component that reads the atom is gone before the result lands, it is dropped.
+- *The hooks don't send a defect.* For a failure with a defect or an interruption, the hooks send no result, as the defect's message and cause could reveal details of the server. The browser computes the atom itself. Typed errors are part of the atom's schema, so they are sent. Effect's `Hydration.dehydrate` doesn't skip defects: see [HydrationBoundary](#hydrationboundary).
+- *A result the schema can't encode isn't sent.* The server renders it, and the browser computes the atom itself, as Effect's `Hydration.dehydrate` skips it too. In development the server warns, with the schema's error.
+- *A [stream atom](/streams) sends its latest item, as waiting.* The server's render ends while the stream still runs, and its stream stops with the registry. The browser starts from that item and runs the stream again, and until its first item arrives, the page keeps showing the server's, so it doesn't flash a loading state. To keep a stream off the server, see [Server values](/server-rendering#server-values).
+- *An atom that reads other atoms doesn't follow them until it runs.* It starts from the server's result without running in the browser, so it hasn't recorded which atoms it read, and changing one of them doesn't run it again. It follows them once something refreshes it. Set [`revalidateOnHydrate`](#running-again-after-hydration) to run it as the page hydrates, or pass the input in instead of reading it: an `Atom.family` keyed by the input, with the key in the serialization key, gives each input its own atom.
 
 The example reads three atoms that record where they ran. All three were in the server's HTML, but only the serializable one read by `useAtomResult` kept the server's result: the atom without a key ran again in the browser, and so did the one read with `useAtomValue`, which the server rendered as `Initial`.
 
@@ -141,7 +141,7 @@ The example reads three atoms that record where they ran. All three were in the 
 
 ## Call hooks before the first await
 
-Svelte reads the results in the page only while it is hydrating, and in a component whose script has a top-level `await`, hydrating stops at that `await`. As of October 2026, this is an open Svelte bug, with a fix proposed in [sveltejs/svelte#18927](https://github.com/sveltejs/svelte/pull/18927). A hook called after it gets nothing from the server: its atom runs again in the browser, and the page keeps the server's HTML until the browser's result arrives.
+Svelte reads the results in the page only while it is hydrating, and in a component whose script has a top-level `await`, hydrating stops at that `await`. As of November 2026, this is an open Svelte bug, with a fix proposed in [sveltejs/svelte#18927](https://github.com/sveltejs/svelte/pull/18927). A hook called after it gets nothing from the server: its atom runs again in the browser, and the page keeps the server's HTML until the browser's result arrives.
 
 Call every `useAtomResult` and `useAtomSuspense` before the script's first `await`. To wait for several results, await them together:
 
@@ -185,7 +185,7 @@ The atom runs again as the page hydrates, but the hook doesn't wait for it. It r
 
 <Aside type="note" title="Different from @effect/atom-react">
 
-In `@effect/atom-react`, some queries are fetched again straight after hydration, as a side effect of how Effect's `Hydration.hydrate` restores atoms wrapped by `Atom.withReactivity`, `swr`, `debounce` and similar. That includes `AtomRpc` and `AtomHttpApi` queries with `reactivityKeys`. Here, no atom runs again unless you set `revalidateOnHydrate`.
+In `@effect/atom-react`, an effect or stream atom runs again straight after hydration: since Effect 4.1, `Hydration.hydrate` keeps the server's result only while the atom runs again, unless its `Atom.serializable` sets `skipInitialRun: true`. Here, no atom a hook hydrates runs again unless you set `revalidateOnHydrate`. A [`HydrationBoundary`](#hydrationboundary) uses `Hydration.hydrate`, so its atoms run again as they do in `@effect/atom-react`.
 
 </Aside>
 
@@ -195,7 +195,7 @@ The browser can only use the server's result for the atom the server rendered. W
 
 This happens when the choice depends on state only the browser has, such as a filter saved in `localStorage`. Either base the first choice on state the server also has (the URL, a cookie, page data), or keep the server's choice until the component has mounted:
 
-**Example** (Switching to a saved filter after mounting)
+*Example* (Switching to a saved filter after mounting)
 
 ```svelte
 <script lang="ts">
@@ -224,7 +224,7 @@ The example saves its filter with [`Atom.kvs`](/browser#persisting-to-localstora
 
 Sometimes the data for a page comes from somewhere other than a component's render, such as a `load` function or a remote function. `Hydration.dehydrate` collects the serializable atoms of a registry, and `<HydrationBoundary>` puts them into the browser's registry:
 
-**Example** (Hydrating from a load function)
+*Example* (Hydrating from a load function)
 
 ```ts
 // src/routes/todos/+page.server.ts
@@ -271,20 +271,26 @@ const state = Hydration.toValues(Hydration.dehydrate(registry)).filter(
 
 When the boundary puts its values into the registry:
 
-- **Atoms the registry doesn't have yet** get their values before the children render. So does an atom that only holds a starting value from `initialValues` or `useAtomInitialValues`, if nothing has read it yet.
-- **Atoms it already has** are updated at a time that depends on where the boundary renders:
+- *Atoms the registry doesn't have yet* get their values before the children render. So does an atom that only holds a starting value from `initialValues` or `useAtomInitialValues`, if nothing has read it yet.
+- *Atoms it already has* are updated at a time that depends on where the boundary renders:
   - On the server, before the children render.
   - In the browser, while it hydrates the server's markup, also before the children render, so the first render matches the server's. This needs Svelte's `experimental.async`: without it, such an atom, for example one read above the boundary, is updated after the first render.
   - In the browser after that, after the render, so the page doesn't change halfway through one.
-- **Atoms nothing reads** keep their value in the registry until something reads them. The value is dropped when the boundary goes away.
-- **A new `state`** is put into the registry after the render, for atoms it has and atoms it doesn't, so when a `load` function runs again, the boundary passes its new results to the atoms.
+- *Atoms nothing reads* keep their value in the registry until something reads them. The value is dropped when the boundary goes away.
+- *A new `state`* is put into the registry after the render, for atoms it has and atoms it doesn't, so when a `load` function runs again, the boundary passes its new results to the atoms.
 
 If you render on the server yourself instead of with SvelteKit, and `experimental.async` is on, `await render(...)` so the boundary's `hydratable` entry is written into the page. Without the `await`, a production build of Svelte logs `hydratable_missing_but_expected` once per boundary as the page hydrates.
 
-`HydrationBoundary` uses Effect's `Hydration.hydrate`, so unlike the hooks, it runs atoms wrapped by `Atom.withReactivity` and similar again after hydrating: see [Running again after hydration](#running-again-after-hydration).
+`HydrationBoundary` uses Effect's `Hydration.hydrate`, so unlike the hooks, an effect or stream atom it hydrates runs again in the browser once something reads it, and shows the server's result until the browser's arrives. To keep the server's result, as for data a `load` function just fetched, give the atom `skipInitialRun: true` in `Atom.serializable`. It then runs once it is refreshed, or once an atom its function reads before returning the effect changes:
+
+```ts
+export const pricesAtom = Atom.make(fetchPrices).pipe(
+  Atom.serializable({ key: "prices", schema, skipInitialRun: true })
+);
+```
 
 Remote functions need `experimental: { remoteFunctions: true }` in SvelteKit's options.
 
-The example gets its state from a remote function instead. A `prerender` remote function runs on the server; on this prerendered page that means once, when the site was built, and SvelteKit puts its result in the page. `pricesWithKeysAtom` wraps its effect with `Atom.withReactivity`, so it runs again in the browser.
+The example gets its state from a remote function instead. A `prerender` remote function runs on the server; on this prerendered page that means once, when the site was built, and SvelteKit puts its result in the page. `pricesAtom` sets `skipInitialRun`, so it keeps that result. `pricesWithKeysAtom`, wrapped with `Atom.withReactivity`, doesn't set it, so it runs again in the browser.
 
 <Example files={[{ html: hydrationBoundarySource, name: "hydration-boundary.svelte" }, { html: pricesRemoteSource, name: "prices.remote.ts" }, { html: pricesAtomsSource, name: "prices.ts" }, { html: pricesSource, name: "prices.svelte" }]} hint="Both atoms came from the remote function, computed on the server, as In the HTML shows. pricesWithKeysAtom then ran again in the browser: reload the browser tab and watch it switch."> <HydrationBoundaryExample /> </Example>

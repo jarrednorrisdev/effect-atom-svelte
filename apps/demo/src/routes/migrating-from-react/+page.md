@@ -30,7 +30,7 @@ effect-atom-svelte follows `@effect/atom-react`: the same atoms, the same regist
 
 A React hook returns the value for this render, and React renders again when it changes. A Svelte hook returns an object whose `current` reads the atom. Read it in markup, `$derived` or `$effect`, and Svelte updates whatever read it.
 
-**Example** (A counter in each)
+*Example* (A counter in each)
 
 ```tsx
 // React
@@ -67,8 +67,8 @@ Every hook that takes an atom or a ref also takes a getter, except `useAtomRefPr
 
 React hooks run on every render, in the same order. Svelte hooks run once, while the component initializes, because they find the registry through Svelte's context:
 
-- **At the top level of the script.** This includes after a top-level `await`, where Svelte restores the context. But a serializable atom read after one doesn't get the server's result: see [Call hooks before the first await](/hydration#call-hooks-before-the-first-await).
-- **Not in callbacks.** An event handler, a `setTimeout` or a function of your own after an `await` runs too late, and Svelte throws `lifecycle_outside_component`. Call the hook at the top level and keep what it returns.
+- *At the top level of the script.* This includes after a top-level `await`, where Svelte restores the context. But a serializable atom read after one doesn't get the server's result: see [Call hooks before the first await](/hydration#call-hooks-before-the-first-await).
+- *Not in callbacks.* An event handler, a `setTimeout` or a function of your own after an `await` runs too late, and Svelte throws `lifecycle_outside_component`. Call the hook at the top level and keep what it returns.
 
 [Troubleshooting](/troubleshooting#can-only-be-used-during-component-initialisation) covers the errors.
 
@@ -90,7 +90,7 @@ Here, `useAtomSuspense` returns a promise that you `await` in markup, inside a `
 </svelte:boundary>
 ```
 
-- The promise resolves to the **value**, not the `Success` result.
+- The promise resolves to the *value*, not the `Success` result.
 - With `includeFailure: true`, it resolves to the `Success` or `Failure` result, as React's hook returns with that option.
 - `suspendOnWaiting` works the same in both.
 
@@ -117,7 +117,7 @@ With React, you dehydrate a registry on the server and pass the state to a `Hydr
 
 <Aside type="caution" title="Nothing runs again after hydration by default">
 
-`@effect/atom-react` fetches some queries again straight after hydration, such as those with `reactivityKeys`. Here, the hooks run nothing again unless you set `revalidateOnHydrate`. `HydrationBoundary` behaves like React's. See [Running again after hydration](/hydration#running-again-after-hydration).
+`@effect/atom-react` runs effect and stream atoms again straight after hydration, unless their `Atom.serializable` sets `skipInitialRun: true`. Here, the hooks run nothing again unless you set `revalidateOnHydrate`. `HydrationBoundary` behaves like React's. See [Running again after hydration](/hydration#running-again-after-hydration).
 
 </Aside>
 

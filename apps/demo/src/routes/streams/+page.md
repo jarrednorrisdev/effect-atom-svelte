@@ -17,7 +17,7 @@ description: Follow a Stream's latest value, or pull its items when you want the
   import fruitSource from "./fruit.svelte?highlight";
 </script>
 
-Some values change over time without anyone asking: a clock, a price feed, messages arriving on a socket. An atom backed by an Effect `Stream` follows the stream and always holds its latest value. A **pull atom** works the other way round: it reads the stream only when you ask, which suits paginated data.
+Some values change over time without anyone asking: a clock, a price feed, messages arriving on a socket. An atom backed by an Effect `Stream` follows the stream and always holds its latest value. A *pull atom* works the other way round: it reads the stream only when you ask, which suits paginated data.
 
 ## Stream atoms
 
@@ -45,7 +45,7 @@ A stream that needs services, such as a socket client, gets them from a [runtime
 
 ## Pull atoms
 
-A stream hands over its items in **chunks**: groups of items that are ready at the same time. `Atom.pull` reads the first chunk straight away, and the next chunk each time you write to the atom. Once the first chunk arrives, the atom's value is a `Success` whose `value` has two fields:
+A stream hands over its items in *chunks*: groups of items that are ready at the same time. `Atom.pull` reads the first chunk straight away, and the next chunk each time you write to the atom. Once the first chunk arrives, the atom's value is a `Success` whose `value` has two fields:
 
 - `items`: every item pulled so far.
 - `done`: whether the stream has ended.
@@ -54,7 +54,7 @@ While a pull runs, the result is that same `Success` with `waiting` set, so the 
 
 <Example files={[{ html: fruitSource, name: "fruit.svelte" }]} hint="Click Load more until it says No more fruit. Then turn on disableAccumulation and load again: items holds only the latest page, and the end arrives as a NoSuchElementError."> <Fruit /> </Example>
 
-**Example** (Loading the next page)
+*Example* (Loading the next page)
 
 ```ts
 // In a module
@@ -75,7 +75,7 @@ So a pull takes a chunk, not one item. `Stream.paginate` emits each page as a ch
 
 <Aside type="note" title="The end shows up one pull late">
 
-A pull atom finds out that a stream has ended only when it pulls and nothing comes back. After the last page, `done` is still `false`. The next pull adds no items and sets `done` to `true`, which is when the example's button changes to **No more fruit**.
+A pull atom finds out that a stream has ended only when it pulls and nothing comes back. After the last page, `done` is still `false`. The next pull adds no items and sets `done` to `true`, which is when the example's button changes to *No more fruit*.
 
 </Aside>
 

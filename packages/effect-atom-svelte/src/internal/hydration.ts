@@ -73,13 +73,16 @@ export const encodeSeed = (
 export const decodeSeed = (
   key: string,
   value: unknown,
-  decode: (value: unknown) => unknown
+  decode: (value: Schema.Json) => unknown
 ): unknown => {
   if (value === noSeed) {
     return undefined;
   }
   try {
-    return decode(value);
+    // SAFETY: what the server's encode returned, sent through `hydratable`; decode checks it against
+    // the schema, and throws a schema error, handled below, for anything else.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- hydratable types the value it returns as unknown
+    return decode(value as Schema.Json);
   } catch (error) {
     if (!Schema.isSchemaError(error)) {
       throw error;

@@ -55,7 +55,7 @@ A value written there during a server render is what the next visitor's render r
 
 </Aside>
 
-**Example** (A signed-in user in a module-level ref)
+*Example* (A signed-in user in a module-level ref)
 
 ```ts
 // session.ts
@@ -84,10 +84,10 @@ Module state is fine when it is the same for every visitor. Configuration, featu
 
 For per-visitor state, use one of these instead:
 
-- **An atom read through the hooks.** Each request gets its own registry, so each gets its own value. Give it the request's data with `initialValues` on `RegistryProvider` (see [Registry options](/installation#registry-options)) or [`useAtomInitialValues`](/sveltekit#starting-atoms-from-request-data).
-- **A ref created inside a component.** A ref made in a component's script is new for each render. Pass it down as a prop, or through context.
-- **A [scoped atom](/scoped-atoms),** for state that belongs to one part of the page, such as each open editor's draft.
-- **A write in the browser only.** Event handlers and `$effect` never run on the server, so a module-level ref they write is shared only within one visitor's tab.
+- *An atom read through the hooks.* Each request gets its own registry, so each gets its own value. Give it the request's data with `initialValues` on `RegistryProvider` (see [Registry options](/installation#registry-options)) or [`useAtomInitialValues`](/sveltekit#starting-atoms-from-request-data).
+- *A ref created inside a component.* A ref made in a component's script is new for each render. Pass it down as a prop, or through context.
+- *A [scoped atom](/scoped-atoms),* for state that belongs to one part of the page, such as each open editor's draft.
+- *A write in the browser only.* Event handlers and `$effect` never run on the server, so a module-level ref they write is shared only within one visitor's tab.
 
 The library can't detect this for you: it can't tell a ref made at module level from one made in a component, and writes to a ref don't go through it.
 
@@ -104,7 +104,7 @@ A server render waits for the promises it awaits, and for nothing else. Whether 
 
 `useAtomValue` starts the atom on the server as soon as the component sets up, so the result it renders depends on timing. Usually that is `Initial`, but if the atom finishes while the render waits on something else, it renders the value. The browser's first render usually starts from `Initial` again, so the two can disagree, and hydration can mismatch. Read data the first paint needs with one of the other hooks.
 
-**Example** (Content that must be in the first paint)
+*Example* (Content that must be in the first paint)
 
 ```svelte
 <script lang="ts">
@@ -130,7 +130,7 @@ A server render waits for every atom it awaits, however long it takes. A slow AP
 
 </Aside>
 
-The example reads four atoms in those four ways. Each atom records where it ran, and **In the HTML** shows what the page's HTML has in that place, fetched again from the server. On this site the server ran when the site was built: see [How these docs work](/introduction#how-these-docs-work).
+The example reads four atoms in those four ways. Each atom records where it ran, and *In the HTML* shows what the page's HTML has in that place, fetched again from the server. On this site the server ran when the site was built: see [How these docs work](/introduction#how-these-docs-work).
 
 <Example files={[{ html: waitsSource, name: "waits.svelte" }, { html: laterSource, name: "later.svelte" }]} hint="The first two rows were in the HTML, computed on the server. Click Reload the page and watch the last two: the HTML had a pending snippet and Initial, and the browser fills them in."> <Waits /> </Example>
 
@@ -144,7 +144,7 @@ A `pending` snippet only keeps the server from rendering what is inside the boun
 
 Some atoms shouldn't run on the server at all, such as one that reads `localStorage` or follows the window's focus. `Atom.withServerValue` gives the server a value to use instead. Every hook reads that value on the server, and the atom is never computed there:
 
-**Example** (A window width the server can't know)
+*Example* (A window width the server can't know)
 
 ```ts
 import { Atom } from "effect/reactivity";
@@ -161,9 +161,9 @@ Without the server value, reading `window` on the server would throw.
 
 For an async atom, `Atom.withServerValueInitial` makes the server read it as `Initial`. On the server:
 
-- **`useAtomResult`** has nothing to wait for, so the server renders the `Initial` result.
-- **`useAtomSuspense`** has nothing to resolve with, so it rejects. Read it inside a `<svelte:boundary>` with a `pending` snippet, which the server renders instead. Without one, the server render fails, and SvelteKit responds with a 500 status, even when a `failed` snippet catches the error: see [A failure on the server sets the status](/sveltekit#a-failure-on-the-server-sets-the-status).
-- **Hydration** sends nothing for the atom, even when it is serializable, since the server never computed it.
+- *`useAtomResult`* has nothing to wait for, so the server renders the `Initial` result.
+- *`useAtomSuspense`* has nothing to resolve with, so it rejects. Read it inside a `<svelte:boundary>` with a `pending` snippet, which the server renders instead. Without one, the server render fails, and SvelteKit responds with a 500 status, even when a `failed` snippet catches the error: see [A failure on the server sets the status](/sveltekit#a-failure-on-the-server-sets-the-status).
+- *Hydration* sends nothing for the atom, even when it is serializable, since the server never computed it.
 
 In the browser, the hook runs the atom and waits for it as usual, so the component hydrates with the browser's result in place of the server's `Initial`.
 

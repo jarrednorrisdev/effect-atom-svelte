@@ -18,7 +18,7 @@ This page builds a counter. Two components show it, and clicking either one upda
 
 ## Define an atom
 
-`Atom.make` with a plain value creates a **writable atom** that starts at that value:
+`Atom.make` with a plain value creates a *writable atom* that starts at that value:
 
 ```ts
 import { Atom } from "effect/reactivity";
@@ -86,6 +86,6 @@ Render it twice, and clicking either button updates both:
 In Svelte 5 you could share the counter without atoms, as `export const counter = $state({ count: 0 })` in a `.svelte.ts` module. Both update every reader at once, but they differ in two ways:
 
 - On the server, a module is shared by every request, so one visitor's count would show up in another visitor's page. Each request gets its own registry, and so its own count. [Module state is shared between visitors](/server-rendering#module-state-is-shared-between-visitors) shows this in detail.
-- When no component reads an atom any more, the registry disposes of its value once the current task ends, so it starts again from its initial value; module state keeps its value forever. Turn off **Show counters** in the example, then turn it on again: the count starts again from 0. [Lifetimes](/lifetimes) explains why, and how to keep a value with `Atom.keepAlive`.
+- When no component reads an atom any more, the registry disposes of its value once the current task ends, so it starts again from its initial value; module state keeps its value forever. Turn off *Show counters* in the example, then turn it on again: the count starts again from 0. [Lifetimes](/lifetimes) explains why, and how to keep a value with `Atom.keepAlive`.
 
 [Reading and writing](/reading-and-writing) covers the other hooks, and how to read an atom without writing it.

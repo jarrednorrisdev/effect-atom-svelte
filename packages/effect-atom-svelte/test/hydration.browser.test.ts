@@ -107,6 +107,50 @@ describe("HydrationBoundary", () => {
     await expect.poll(text(screen)).toBe("42");
   });
 
+  test("an effect atom runs again in the browser, as Effect's Hydration.hydrate runs it, unless skipInitialRun is set", async () => {
+    const runs = { plain: 0, skip: 0 };
+    const make = (name: keyof typeof runs, skipInitialRun: boolean) =>
+      Atom.make(
+        Effect.sync(() => {
+          runs[name] += 1;
+          return `${name}: computed`;
+        }).pipe(Effect.delay("20 millis"))
+      ).pipe(
+        Atom.serializable({
+          key: `boundary-rerun-${name}`,
+          schema: AsyncResult.Schema({ success: Schema.String }),
+          skipInitialRun,
+        })
+      );
+    const plain = make("plain", false);
+    const skip = make("skip", true);
+    // As the server would send them. The delayed runs this registry starts never finish.
+    const served = Hydration.dehydrate(
+      AtomRegistry.make({
+        initialValues: [
+          [plain, AsyncResult.success("plain: from server")],
+          [skip, AsyncResult.success("skip: from server")],
+        ],
+      })
+    );
+    expect(served).toHaveLength(2);
+    const screen = await render(Hydrate, {
+      registry: AtomRegistry.make(),
+      setup: () => {
+        const a = useAtomValue(plain);
+        const b = useAtomValue(skip);
+        const show = (result: AsyncResult.AsyncResult<string, unknown>) =>
+          AsyncResult.isSuccess(result) ? result.value : result._tag;
+        return () => `${show(a.current)} | ${show(b.current)}`;
+      },
+      state: served,
+    });
+    await expect.poll(text(screen)).toBe("plain: computed | skip: from server");
+    await sleep("50 millis");
+    expect(runs).toStrictEqual({ plain: 1, skip: 0 });
+    expect(text(screen)()).toBe("plain: computed | skip: from server");
+  });
+
   test("a state passed after init hydrates too (JND-60)", async () => {
     const registry = AtomRegistry.make();
     const screen = await render(Hydrate, {

@@ -172,6 +172,8 @@ interface RegistryNode<A> extends AtomRegistry.Node<A> {
   readonly _value: A;
   readonly setValue: (value: A) => void;
   readonly failed: boolean;
+  /** The interface's, with the option `AtomRegistry.make`'s `initialValues` pass it (Effect 4.1). */
+  readonly setInitialValue: (value: A, skipInitialRun?: boolean) => void;
 }
 
 /** The atom's node, created if the registry has none yet. */
@@ -179,9 +181,10 @@ const nodeOf = <A>(
   registry: AtomRegistry.AtomRegistry,
   atom: Atom.Atom<A>
 ): RegistryNode<A> =>
-  // SAFETY: ensureNode returns the implementation's node (Effect 4.0.5), which has
+  // SAFETY: ensureNode returns the implementation's node (Effect 4.1.7), which has
   // preserveInitialValueOnBuild, _value, setValue and failed (set while a first build has thrown)
-  // beside the Node interface; @effect/atom-react calls its setValue the same way.
+  // beside the Node interface, and a setInitialValue that also takes skipInitialRun;
+  // @effect/atom-react calls its setValue the same way.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- those members are on the implementation only, which Effect doesn't export
   registry.ensureNode(atom) as RegistryNode<A>;
 
@@ -258,8 +261,23 @@ const initialNodeOnServer = <A>(
   if (BROWSER) {
     return undefined;
   }
-  const node = nodeOf(registry, initialValueTarget(atom));
-  return node.preserveInitialValueOnBuild ? node : undefined;
+  const target = initialValueTarget(atom);
+  const node = nodeOf(registry, target);
+  if (!node.preserveInitialValueOnBuild) {
+    return undefined;
+  }
+  // Since Effect 4.1, a value a HydrationBoundary queued for the atom's own node is applied as an
+  // initial value too. It isn't one of these: it may be a promise-encoded Initial whose result lands
+  // during the render, which the hooks wait for, as they did when Effect applied it as the node's
+  // value (4.0). Only a wrapper's source received it as an initial value then, and still does.
+  if (
+    target === atom &&
+    Atom.isSerializable(atom) &&
+    queuedByBoundary(registry, atom[Atom.SerializableTypeId].key)
+  ) {
+    return undefined;
+  }
+  return node;
 };
 
 /** Whether, on the server, an atom renders a value from `useAtomInitialValues`. */
@@ -993,6 +1011,11 @@ const serverHolders = new WeakMap<AtomRegistry.Node<unknown>, number>();
  * its own; requests rendering at the same time share the registry's atoms, and with them the value
  * the first one applied.
  *
+ * An effect or stream atom given a value still runs on mount, as with `AtomRegistry.make`. To keep
+ * the value instead, as for data a `load` function already fetched, pass the entry as
+ * `Atom.initialValue(atom, value, { skipInitialRun: true })` (Effect 4.1): the atom then runs once
+ * it is refreshed, or once an atom its factory reads before returning the effect changes.
+ *
  * **Example** (Starting an atom from a prop)
  *
  * ```ts
@@ -1011,7 +1034,9 @@ const serverHolders = new WeakMap<AtomRegistry.Node<unknown>, number>();
  * @category hooks
  */
 export const useAtomInitialValues = (
-  initialValues: Iterable<readonly [Atom.Atom<unknown>, unknown]>
+  initialValues: Iterable<
+    readonly [Atom.Atom<unknown>, unknown, Atom.InitialValueOptions?]
+  >
 ): void => {
   const registry = getRegistry();
   const releases: (() => void)[] = [];
@@ -1021,11 +1046,11 @@ export const useAtomInitialValues = (
       release();
     }
   });
-  for (const [atom, value] of initialValues) {
-    const node = registry.ensureNode(initialValueTarget(atom));
+  for (const [atom, value, options] of initialValues) {
+    const node = nodeOf(registry, initialValueTarget(atom));
     if (!initialValuesApplied.has(node)) {
       initialValuesApplied.add(node);
-      node.setInitialValue(value);
+      node.setInitialValue(value, options?.skipInitialRun);
     }
     if (!BROWSER) {
       // A registry passed in by the caller outlives the request, and its node may not be swept

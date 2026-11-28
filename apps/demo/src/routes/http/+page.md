@@ -27,7 +27,7 @@ The examples on this page call the [demo API](/introduction#how-these-docs-work)
 
 `AtomHttpApi.Service` takes your `HttpApi` and an HTTP client layer:
 
-**Example** (An HTTP API client)
+*Example* (An HTTP API client)
 
 ```ts
 import { FetchHttpClient } from "effect/http";
@@ -52,7 +52,7 @@ The class is also an Effect service whose value is the `HttpApi` client, with a 
 
 `query` takes a group name, an endpoint name and the request. The request has the endpoint's `params`, `query`, `payload` and `headers`, typed by its schemas:
 
-**Example** (Endpoints with a query string and a path param)
+*Example* (Endpoints with a query string and a path param)
 
 ```ts
 // GET /api/todos?done=true
@@ -122,7 +122,7 @@ Requests made on the server don't carry the visitor's cookies, so a query that n
 
 With a `serializationKey`, what the visitor sees next depends on the error:
 
-- **A status the endpoint doesn't declare** is an `HttpClientError`, which the query turns into a defect. Defects aren't sent with the page, so the browser runs the query again, with its cookies.
-- **An error the API declares**, such as an `Unauthorized` from an auth middleware, is a typed error. It is sent, and the browser starts from it, so the visitor sees it until something refreshes the query.
+- *A status the endpoint doesn't declare* is an `HttpClientError`, which the query turns into a defect. Defects aren't sent with the page, so the browser runs the query again, with its cookies.
+- *An error the API declares*, such as an `Unauthorized` from an auth middleware, is a typed error. It is sent, and the browser starts from it, so the visitor sees it until something refreshes the query.
 
 `transformClient` can't send each visitor's own credentials, because it is the same function for every request. Like RPC's `protocol`, `httpClient` can instead be a function that reads an atom set for each request: [Sending the visitor's credentials](/sveltekit#sending-the-visitors-credentials) has the recipe.

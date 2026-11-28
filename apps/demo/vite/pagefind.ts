@@ -30,7 +30,7 @@ export const field = (frontmatter: string, name: string) =>
 
 /**
  * A docs page as search sees it, from its `+page.md`, for a page the build can't prerender. The
- * prose, headings (with the ids rehype-slug gives them) and code blocks are the page's own; the
+ * prose, headings (with the ids mdsvex gives them) and code blocks are the page's own; the
  * live examples and their source files are left out, and components' tags stay as unknown
  * elements, whose text is still indexed.
  */
@@ -48,7 +48,7 @@ export const pageFromMarkdown = async (source: string) => {
     renderer: {
       heading({ depth, tokens }) {
         const text = this.parser.parseInline(tokens);
-        // rehype-slug's rule for repeats: the second "Example" is "example-1".
+        // mdsvex's rule for repeats: the second "Example" is "example-1".
         const base = headingId(tokens.map((token) => token.raw).join(""));
         const count = ids.get(base) ?? 0;
         ids.set(base, count + 1);

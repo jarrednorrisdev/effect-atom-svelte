@@ -23,9 +23,9 @@ An effect can end without a value in three ways:
 
 | Kind | Comes from | In the type? |
 | --- | --- | --- |
-| **Typed error** | `Effect.fail`, a yielded tagged error, `tryPromise`'s `catch`, an RPC or HTTP API error. | Yes, as the `E` in `Effect<A, E>` and `AsyncResult<A, E>`. |
-| **Defect** | An exception thrown inside the effect, or `Effect.die`. Usually a bug. | No. |
-| **Interruption** | Something stopped the effect, such as writing `Atom.Interrupt` to a mutation, or `Effect.interrupt`. | No. |
+| *Typed error* | `Effect.fail`, a yielded tagged error, `tryPromise`'s `catch`, an RPC or HTTP API error. | Yes, as the `E` in `Effect<A, E>` and `AsyncResult<A, E>`. |
+| *Defect* | An exception thrown inside the effect, or `Effect.die`. Usually a bug. | No. |
+| *Interruption* | Something stopped the effect, such as writing `Atom.Interrupt` to a mutation, or `Effect.interrupt`. | No. |
 
 Handle typed errors where they happen, because they are normal outcomes the page should explain: a todo can be missing, a title can be too long. Defects and interruptions are rarely something a component can fix, so show a general message and log them. [Effect basics](/effect-basics#exit-and-cause) introduces these with Effect's own docs.
 
@@ -49,7 +49,7 @@ A `Failure` also keeps `previousSuccess`, the last value before the failure, so 
 
 A typed error made with `Data.TaggedError` or `Schema.TaggedError` has a `_tag`, so the error type is a union TypeScript can narrow. Check `_tag`, or hand each tag a function with `Match.valueTags`:
 
-**Example** (A message for each error)
+*Example* (A message for each error)
 
 ```ts
 import { Cause, Match, Option } from "effect";
@@ -86,7 +86,7 @@ Both give you the `AsyncResult`, failures included. Check `_tag` in the markup, 
 
 ### In a boundary
 
-`useAtomSuspense` rejects with `Cause.squash(cause)` when the atom fails, and the nearest `<svelte:boundary>` renders its `failed` snippet. To try again, refresh the atom, call the snippet's `reset`, and read the atom with `suspendOnWaiting: true`: [When it fails](/suspense#when-it-fails) explains each step. The example's **Try again** gets away without `suspendOnWaiting`, because its atom's effect finishes straight away: a refresh never leaves it waiting, so the boundary reads the new result at once.
+`useAtomSuspense` rejects with `Cause.squash(cause)` when the atom fails, and the nearest `<svelte:boundary>` renders its `failed` snippet. To try again, refresh the atom, call the snippet's `reset`, and read the atom with `suspendOnWaiting: true`: [When it fails](/suspense#when-it-fails) explains each step. The example's *Try again* gets away without `suspendOnWaiting`, because its atom's effect finishes straight away: a refresh never leaves it waiting, so the boundary reads the new result at once.
 
 In a SvelteKit app, the error passes through SvelteKit's `handleError` hook before the `failed` snippet sees it: see [SvelteKit's `handleError`](#sveltekits-handleerror).
 
@@ -94,7 +94,7 @@ In a SvelteKit app, the error passes through SvelteKit's `handleError` hook befo
 
 To handle typed errors next to the value rather than in a boundary, pass `includeFailure: true` to `useAtomSuspense`. The promise then resolves with the `Success` or `Failure` itself and never rejects:
 
-**Example** (A missing todo, handled in place)
+*Example* (A missing todo, handled in place)
 
 ```svelte
 <script lang="ts">
@@ -120,12 +120,12 @@ To handle typed errors next to the value rather than in a boundary, pass `includ
 
 A mutation's setter can return a promise of its result, with `useAtomSet`'s `mode`:
 
-- **`"promise"`** resolves with the value, and rejects with `Cause.squash(cause)` like a boundary does. A `catch` block receives `unknown`, so the error's type is lost.
-- **`"promiseExit"`** resolves with an `Exit` and never rejects. `Exit.isSuccess(exit)` tells you which it is, and a failed `Exit` has the `cause`, still typed.
+- *`"promise"`* resolves with the value, and rejects with `Cause.squash(cause)` like a boundary does. A `catch` block receives `unknown`, so the error's type is lost.
+- *`"promiseExit"`* resolves with an `Exit` and never rejects. `Exit.isSuccess(exit)` tells you which it is, and a failed `Exit` has the `cause`, still typed.
 
 Prefer `"promiseExit"` when the mutation has typed errors to show:
 
-**Example** (Showing a typed error from a form)
+*Example* (Showing a typed error from a form)
 
 ```ts
 import { Exit } from "effect";
@@ -154,14 +154,14 @@ Errors sent with the page for hydration don't pass through these hooks: see [How
 
 `AtomRpc` and `AtomHttpApi` decode errors from the server with their schemas, so they arrive as the same tagged classes, fields and all:
 
-- **An RPC procedure** fails with the errors in its `error` schema, plus `RpcClientError` when the request itself fails, for example because the server can't be reached.
-- **An HTTP API endpoint** fails with the errors it declares. In a `query` or `mutation`, a request that fails (`HttpClientError`) or a response that doesn't decode (`SchemaError`) is a defect rather than a typed error. That is a choice Effect's `AtomHttpApi` makes for its queries and mutations; `AtomRpc` keeps `RpcClientError` typed. When you call the client yourself, those two stay typed. See [Typed errors](/http#typed-errors).
+- *An RPC procedure* fails with the errors in its `error` schema, plus `RpcClientError` when the request itself fails, for example because the server can't be reached.
+- *An HTTP API endpoint* fails with the errors it declares. In a `query` or `mutation`, a request that fails (`HttpClientError`) or a response that doesn't decode (`SchemaError`) is a defect rather than a typed error. That is a choice Effect's `AtomHttpApi` makes for its queries and mutations; `AtomRpc` keeps `RpcClientError` typed. When you call the client yourself, those two stay typed. See [Typed errors](/http#typed-errors).
 
 Both also fail with the errors of any middleware the procedure or endpoint uses, such as an `Unauthorized` from an auth middleware.
 
 Declaring the errors with `Schema.TaggedError` gives them a `_tag` on both sides:
 
-**Example** (An error the server can send)
+*Example* (An error the server can send)
 
 ```ts
 import { Schema } from "effect";
@@ -179,7 +179,7 @@ The lookups on the [RPC](/rpc#following-arguments) and [HTTP API](/http#typed-er
 
 Sometimes an error isn't a failure for the page: a missing profile can just mean "no profile yet". Handle it in the effect, before the atom sees it, and it leaves the atom's error type:
 
-**Example** (No profile yet is a value, not a failure)
+*Example* (No profile yet is a value, not a failure)
 
 ```ts
 // AsyncResult<Profile | null, never>: NotFound is handled before the atom sees it.
@@ -196,7 +196,7 @@ To let the user try again, refresh the atom with `useAtomRefresh`. It runs the e
 
 To try again without the user, retry inside the effect. `Effect.retry` runs it again on a typed error, following a `Schedule`:
 
-**Example** (Three more tries, further apart each time)
+*Example* (Three more tries, further apart each time)
 
 ```ts
 import { Effect, Schedule } from "effect";

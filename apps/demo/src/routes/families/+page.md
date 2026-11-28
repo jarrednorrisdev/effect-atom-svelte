@@ -25,7 +25,7 @@ const todoAtom = Atom.make({ done: false });
 
 But you don't have one todo. You have as many as the user creates, and you don't know their ids while you're writing the code. You can't write an atom for each one by hand.
 
-A **family** is the fix. Instead of an atom, you write a function that takes an id and returns an atom for it:
+A *family* is the fix. Instead of an atom, you write a function that takes an id and returns an atom for it:
 
 ```ts
 const todoAtom = Atom.family((id: number) => Atom.make({ done: false, id }));
@@ -36,7 +36,7 @@ todoAtom(2); // the atom for todo 2
 
 The family remembers the atoms it has made. The first time you call `todoAtom(1)`, it creates todo 1's atom. Every call after that returns that same atom, for as long as the family keeps it (see [Keeping a family's atoms](#keeping-a-familys-atoms)). So if a list and a details panel both call `todoAtom(1)`, they share one piece of state: tick the todo in one place and it's ticked in the other.
 
-The value you pass in (here, the id) is called the **key**. It can be any value that identifies the thing: an id, a search query, a document name.
+The value you pass in (here, the id) is called the *key*. It can be any value that identifies the thing: an id, a search query, a document name.
 
 Try it below. The list and the details panel are separate components that pass no state between them: each row calls `todoAtom` with its todo's id, and the panel calls it with the id of the todo you opened. When both use the same id, they read the same atom.
 
@@ -46,9 +46,9 @@ Try it below. The list and the details panel are separate components that pass n
 
 You never register keys with a family or create their atoms yourself. The function you pass to `Atom.family` is a recipe: the family runs it the first time it sees a key, and keeps the atom it returns.
 
-So when the user adds a new todo, there's nothing to set up. In the app above, **Add** only pushes a new id onto the list. The new row calls `todoAtom` with it, and the atom exists from then on:
+So when the user adds a new todo, there's nothing to set up. In the app above, *Add* only pushes a new id onto the list. The new row calls `todoAtom` with it, and the atom exists from then on:
 
-**Example** (A todo the family hasn't seen yet)
+*Example* (A todo the family hasn't seen yet)
 
 ```ts
 import { Atom } from "effect/reactivity";
@@ -71,7 +71,7 @@ The recipe receives the key, so each new atom can start from a value based on it
 
 A family isn't an atom, so a hook can't read it directly. Pass the hook a [getter](/reading-and-writing#following-a-different-atom) that calls the family with a key, and the hook follows the atom for whichever key the getter reads. This is how the details panel in the app above follows the todo you open:
 
-**Example** (Following the selected key)
+*Example* (Following the selected key)
 
 ```ts
 // The atom for whichever todo is open.
@@ -103,7 +103,7 @@ A family's atoms follow the usual [lifetimes](/lifetimes): once nothing [holds](
 
 To keep each value, give the atom an idle TTL inside the family, or wrap it in `Atom.keepAlive`:
 
-**Example** (Drafts that outlive their readers)
+*Example* (Drafts that outlive their readers)
 
 ```ts
 const draftAtom = Atom.family(

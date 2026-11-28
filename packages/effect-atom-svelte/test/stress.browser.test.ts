@@ -34,7 +34,8 @@ const setup = async () => {
   const byPrefix = (prefix: string) =>
     Array.from(
       screen.container.querySelectorAll(`[data-testid^="${prefix}-"]`),
-      (element) => element.textContent?.trim()
+      // The markup spreads a reader's values over several lines.
+      (element) => element.textContent?.replaceAll(/\s+/gu, " ").trim()
     );
   const button = screen.container.querySelector("button");
   if (!button) {

@@ -19,9 +19,9 @@ description: Give each part of the page its own atom, without passing it down by
   import orderItemsSource from "./order-items.svelte?highlight";
 </script>
 
-An atom defined at module level is one atom for the whole app. Sometimes each instance of a component needs its own, and the components inside it need to find it without having it passed down. A data table is the classic case: its search box, column headers, rows and footer are separate components that all read and change the same sort, search, page and selection, and a page with two tables needs two of each. A **scoped atom** is created by the component that provides it, and every component below that one reads the same atom.
+An atom defined at module level is one atom for the whole app. Sometimes each instance of a component needs its own, and the components inside it need to find it without having it passed down. A data table is the classic case: its search box, column headers, rows and footer are separate components that all read and change the same sort, search, page and selection, and a page with two tables needs two of each. A *scoped atom* is created by the component that provides it, and every component below that one reads the same atom.
 
-Below, an admin page shows an Orders table and a Customers table. Each `DataTable` provides its own state with `Table.provide()`: its rows, and how the reader is viewing them (search, sort, page and selection). Its toolbar, header, rows and footer take no props: each finds its table's state with `Table.use()`, so sorting, searching or selecting in one table leaves the other alone. Turn on **X-ray** to outline each table that provides its own state:
+Below, an admin page shows an Orders table and a Customers table. Each `DataTable` provides its own state with `Table.provide()`: its rows, and how the reader is viewing them (search, sort, page and selection). Its toolbar, header, rows and footer take no props: each finds its table's state with `Table.use()`, so sorting, searching or selecting in one table leaves the other alone. Turn on *X-ray* to outline each table that provides its own state:
 
 <Example files={[{ html: tableScopeSource, name: "table-scope.ts" }, { html: adminSource, name: "admin.svelte" }, { html: dataTableSource, name: "data-table.svelte" }, { html: tableToolbarSource, name: "table-toolbar.svelte" }, { html: tableHeaderSource, name: "table-header.svelte" }, { html: tableRowsSource, name: "table-rows.svelte" }, { html: tableFooterSource, name: "table-footer.svelte" }]} hint="Sort the orders by total, search for Ada and select an order: the customers table doesn't change. Then turn on X-ray to outline each table that provides its own state."> <Admin /> </Example>
 
@@ -87,8 +87,8 @@ If a component is inside more than one provider, `use` returns the nearest one's
 
 Both turn one definition into many atoms: a family makes one per input, and a scoped atom one per provider. Inside a provider, `use()` gives you that provider's atom. Choose by what the state belongs to:
 
-- **Something your app identifies by an id or name**, such as a user, an order or a todo: use a family.
-- **One copy of a reusable component**, such as this table, this dialog or this mount: use a scoped atom.
+- *Something your app identifies by an id or name*, such as a user, an order or a todo: use a family.
+- *One copy of a reusable component*, such as this table, this dialog or this mount: use a scoped atom.
 
 How the two differ:
 

@@ -436,7 +436,7 @@ html {
   color: var(--foreground);
 }
 
-/* Section headings link to themselves (vite/heading-links.ts); a # shows on hover and focus. The
+/* Section headings link to themselves (markdown-heading.svelte); a # shows on hover and focus. The
    # has empty alternative text, so screen readers read the heading alone. */
 .heading-link {
   color: inherit;
@@ -504,7 +504,7 @@ html {
  * between the sidebar's edge and the table of contents' line (the table of contents keeps to the
  * right edge). Those two are the page's lines: a section's h2, the pager, the footer and the small
  * screens' contents bar rule right across from one to the other, through the empty gutters either
- * side of the column, with a cross at each end. vite/heading-links.ts adds an h2's crosses.
+ * side of the column, with a cross at each end. markdown-heading.svelte adds an h2's crosses.
  *
  * The area is a size container, so the column can work out its gutter (100cqw is the area's width)
  * and how far a rule must reach past its padding: --reach. Where two lines would sit side by side,

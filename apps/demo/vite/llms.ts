@@ -61,6 +61,33 @@ const leftoverTag = (text: string) =>
       .replaceAll(/`[^`\n]*`/gu, "")
   )?.[0];
 
+/**
+ * The pages are written in mdsvex's Markdown, where `*text*` is strong and `_text_` emphasis.
+ * CommonMark reads `*text*` as emphasis, so strong is written `**text**` here. Code is left as is:
+ * fenced blocks, and code spans, which stand in as placeholders while strong is rewritten.
+ */
+const strongAsCommonMark = (markdown: string) =>
+  markdown
+    .split(/(?<fence>^[> \t]*```[\s\S]*?^[> \t]*```[ \t]*$)/mu)
+    .map((block, index) => {
+      // split's odd parts are the fenced blocks it split on.
+      if (index % 2 === 1) {
+        return block;
+      }
+      const spans: string[] = [];
+      return block
+        .replaceAll(/`+[^`]*?`+/gu, (span) => `\0${spans.push(span) - 1}\0`)
+        .replaceAll(
+          /(?<![\\*\w])\*(?=[^\s*])(?<text>[^*\n]*?[^\s*\\])\*(?![*\w])/gu,
+          "**$<text>**"
+        )
+        .replaceAll(
+          /\0(?<index>\d+)\0/gu,
+          (_match, at: string) => spans[Number(at)] ?? ""
+        );
+    })
+    .join("");
+
 interface PluginContext {
   readonly resolve: (
     source: string,
@@ -155,8 +182,9 @@ const readPage = async (
       .join("\n");
   };
 
-  const body = afterFrontmatter
-    .replace(/<script>[\s\S]*?<\/script>\n*/u, "")
+  const body = strongAsCommonMark(
+    afterFrontmatter.replace(/<script>[\s\S]*?<\/script>\n*/u, "")
+  )
     .replaceAll(
       // A `graph={…}` attribute (example.svelte) only changes how the page draws the example.
       /<Example(?: graph=\{\w+\})? files=\{\[(?<files>.*?)\]\}(?: hint="(?<hint>[^"]*)")?(?: graph=\{\w+\})?\s*(?<end>\/>|>.*?<\/Example>)/gsu,

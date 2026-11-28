@@ -14,7 +14,7 @@ description: Give atoms' effects the services they need, with Atom.runtime and a
   import poolReaderSource from "./pool-reader.svelte?highlight";
 </script>
 
-An effect that needs a service, such as an HTTP client or a repository, says so in its type, and can't run until something provides it. For atoms, that something is a **runtime**: an atom that builds a `Layer` and runs other atoms' effects with its services.
+An effect that needs a service, such as an HTTP client or a repository, says so in its type, and can't run until something provides it. For atoms, that something is a *runtime*: an atom that builds a `Layer` and runs other atoms' effects with its services.
 
 [Effect basics](/effect-basics#services-and-layers) introduces services and layers. In the example below, a runtime's layer builds a pretend connection pool with `Effect.acquireRelease`, and two atoms made from the runtime say which pool they got.
 
@@ -24,7 +24,7 @@ An effect that needs a service, such as an HTTP client or a repository, says so 
 
 `Atom.runtime` takes a layer and returns a runtime. Its methods make atoms whose effects can use the layer's services. With the `Todos` service and `TodosLayer` from [Effect basics](/effect-basics#services-and-layers):
 
-**Example** (An atom backed by a service)
+*Example* (An atom backed by a service)
 
 ```ts
 import { Atom } from "effect/reactivity";
@@ -70,7 +70,7 @@ The example at the top shows this: the pool is built when the first atom is read
 
 `Atom.runtime` also takes a function that receives `get` and returns the layer. When an atom it read changes, the runtime builds the new layer, and its atoms run their effects again with the new services.
 
-The example below uses a `Dice` service with two layers, a fair die and a loaded one. Turn on **Loaded dice** to switch layers.
+The example below uses a `Dice` service with two layers, a fair die and a loaded one. Turn on *Loaded dice* to switch layers.
 
 <Example files={[{ html: diceSource, name: "dice.svelte" }]} hint="Turn on Loaded dice: the runtime builds the other layer, and dieAtom rolls again with it. Then roll a few times."> <Dice /> </Example>
 

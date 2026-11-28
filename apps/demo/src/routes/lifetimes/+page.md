@@ -22,7 +22,7 @@ description: When an atom's value is kept, when it is disposed, and how to clean
 
 A registry keeps an atom's value only while something needs it. When nothing does, it disposes of the value and runs the atom's finalizers. This keeps memory, timers and open connections in check without you releasing anything by hand. It also means an atom nobody is reading forgets its value, unless you ask the registry to keep it.
 
-Each box below is an atom, with the number of `<Reader>` components reading it in its corner. **+ Reader** mounts one more and **− Reader** unmounts one:
+Each box below is an atom, with the number of `<Reader>` components reading it in its corner. *+ Reader* mounts one more and *− Reader* unmounts one:
 
 <Example files={[{ html: lifetimesSource, name: "lifetimes.svelte" }, { html: readerSource, name: "reader.svelte" }]} hint="Add two readers to plain, then remove them one at a time: plain is disposed only when its count reaches 0. Keeping atoms alive, below, explains the other two."> <Lifetimes /> </Example>
 
@@ -53,7 +53,7 @@ Choose how long an atom outlives its readers:
 | For a while, for every atom in the registry | `defaultIdleTTL` on `RegistryProvider`, in milliseconds |
 | For as long as a component is mounted, even if nothing reads it | `useAtomMount(atom)` in that component: see [Holding an atom from a component](#holding-an-atom-from-a-component) |
 
-**Example** (State that survives navigation)
+*Example* (State that survives navigation)
 
 ```ts
 import { Atom } from "effect/reactivity";
@@ -71,7 +71,7 @@ An idle TTL is not exact. The registry groups disposals into time buckets of `ti
 
 `useAtomMount(atom)` keeps an atom alive for as long as the component that calls it is mounted, even when no component reads the atom. Call it in a component that outlives the readers, such as a layout, and the atom keeps its value while the pages that read it come and go.
 
-**Example** (Keeping a chat's messages while the visitor moves between pages)
+*Example* (Keeping a chat's messages while the visitor moves between pages)
 
 ```svelte
 <!-- +layout.svelte -->
@@ -96,7 +96,7 @@ Atoms that run an `Effect` follow the same rules, so `keepAlive` and an idle TTL
 
 To release something when an atom's value is thrown away, register a finalizer with `get.addFinalizer` in the read function:
 
-**Example** (Stopping an interval)
+*Example* (Stopping an interval)
 
 ```ts
 const nowAtom = Atom.make((get) => {

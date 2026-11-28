@@ -12,7 +12,7 @@ Setting up takes three steps: install the packages, turn on Svelte's experimenta
 
 ## Install the packages
 
-effect-atom-svelte needs `effect` 4.0.x alongside it. Atoms come from `effect/reactivity`, which is part of `effect` itself. The commands pin `effect@~4.0.0`, as the bindings use parts of the atom registry that aren't public API, and a minor release such as 4.1 can change them.
+effect-atom-svelte needs `effect` 4.1.x alongside it. Atoms come from `effect/reactivity`, which is part of `effect` itself. The commands pin `effect@~4.1.0`, as the bindings use parts of the atom registry that aren't public API, and a minor release such as 4.2 can change them.
 
 <InstallCommand />
 
@@ -22,7 +22,7 @@ The app must load one copy of `effect`. See [Two copies of effect](/troubleshoot
 
 The async hooks (`useAtomSuspense`, `useAtomResult`) and server rendering depend on Svelte's experimental async support. The other hooks, such as `useAtom` and `useAtomValue`, work without it, so an app that only renders in the browser and doesn't use those two can skip this step. SvelteKit 3 reads Svelte's options from `vite.config.ts`, so add `compilerOptions` to the options you already pass to `sveltekit()`:
 
-**Example** (Turning on experimental async in SvelteKit 3)
+*Example* (Turning on experimental async in SvelteKit 3)
 
 ```ts
 // vite.config.ts
@@ -44,9 +44,9 @@ SvelteKit 2 reads them from `svelte.config.js` instead: put the same `compilerOp
 
 ## Add a registry
 
-An atom doesn't hold a value itself. It describes how to compute one, and an **atom registry** stores the values. Every hook reads from the nearest registry above it, so put a `RegistryProvider` around your whole app:
+An atom doesn't hold a value itself. It describes how to compute one, and an *atom registry* stores the values. Every hook reads from the nearest registry above it, so put a `RegistryProvider` around your whole app:
 
-**Example** (Providing a registry from the root layout)
+*Example* (Providing a registry from the root layout)
 
 ```svelte
 <!-- src/routes/+layout.svelte -->
@@ -84,8 +84,8 @@ To provide a registry from a component's script instead of its markup, call `pro
 
 effect-atom-svelte doesn't depend on SvelteKit. Only `effect-atom-svelte/sveltekit`, which formats errors for SvelteKit's `handleError` hook, is specific to it, and you can leave it out. Without SvelteKit:
 
-- **Async mode.** Pass `compilerOptions: { experimental: { async: true } }` to `svelte()` from `@sveltejs/vite-plugin-svelte`.
-- **The registry.** Wrap your root component's markup in `RegistryProvider`, as you would the root layout.
-- **Server rendering.** Await `render` from `svelte/server`: it waits for the async work in your components, then returns the page's `head` and `body`. The results for [hydration](/hydration) are written into `head`, so put it in the page's `<head>`. In the browser, start the app with `hydrate` from `svelte` instead of `mount`.
+- *Async mode.* Pass `compilerOptions: { experimental: { async: true } }` to `svelte()` from `@sveltejs/vite-plugin-svelte`.
+- *The registry.* Wrap your root component's markup in `RegistryProvider`, as you would the root layout.
+- *Server rendering.* Await `render` from `svelte/server`: it waits for the async work in your components, then returns the page's `head` and `body`. The results for [hydration](/hydration) are written into `head`, so put it in the page's `<head>`. In the browser, start the app with `hydrate` from `svelte` instead of `mount`.
 
 A client-only app needs none of the server rendering setup. It still needs async mode for `useAtomSuspense` and `useAtomResult`.

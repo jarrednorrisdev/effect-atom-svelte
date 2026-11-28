@@ -19,7 +19,7 @@ description: Name your atoms after their variables, and watch your registry live
 
 <Aside type="note" title="This site runs the panel">
 
-On a wide screen, the **Atoms** button at the bottom right of the window, or **Alt+Shift+A**, opens the panel on this site's own registry. Open it while you use the examples on any page.
+On a wide screen, the *Atoms* button at the bottom right of the window, or *Alt+Shift+A*, opens the panel on this site's own registry. Open it while you use the examples on any page.
 
 </Aside>
 
@@ -88,9 +88,9 @@ Render `<AtomDevtools />` inside your `RegistryProvider`, behind `import.meta.en
 
 Vite replaces `import.meta.env.DEV` with `false` in a build, so the import is left out of production. SvelteKit's `dev` would leave the panel's code in the build, unused.
 
-Closed, the panel is an **Atoms** button in the corner with the registry's count of atoms. Open, it docks along the bottom of the window, and the page gets room below it. Drag its top line to resize it, or enlarge it to most of the window. Its bar counts the registry's atoms, readers, updates and interruptions.
+Closed, the panel is an *Atoms* button in the corner with the registry's count of atoms. Open, it docks along the bottom of the window, and the page gets room below it. Drag its top line to resize it, or enlarge it to most of the window. Its bar counts the registry's atoms, readers, updates and interruptions.
 
-**Alt+Shift+A** opens and closes it from anywhere on the page. Pass `shortcut` to give your app another default:
+*Alt+Shift+A* opens and closes it from anywhere on the page. Pass `shortcut` to give your app another default:
 
 ```svelte
 <AtomDevtools shortcut="ctrl+shift+f2" />
@@ -107,7 +107,7 @@ The atoms and what reads what, sources on the left and components on the right.
 - A family's atoms share a row of dots.
 - Click an atom to open its sheet.
 
-**Plumbing** shows the atoms that runtimes, mutations and stores make for themselves, which are hidden by default.
+*Plumbing* shows the atoms that runtimes, mutations and stores make for themselves, which are hidden by default.
 
 ### Sheets
 
@@ -119,9 +119,9 @@ Every computation, update, interruption and finalizer, newest first. A computati
 
 ### Settings
 
-- **Shortcut**: click **Change** and press a new one. It needs Ctrl, Alt or ⌘ (or a function key), so it can't catch typing.
-- **Button**: the corner the button sits in. You can also drag the button: it settles in the nearest corner.
-- **Opacity** and **Size**: how faint and how big the button is. A faded button is opaque again while you point at it or focus it.
+- *Shortcut*: click *Change* and press a new one. It needs Ctrl, Alt or ⌘ (or a function key), so it can't catch typing.
+- *Button*: the corner the button sits in. You can also drag the button: it settles in the nearest corner.
+- *Opacity* and *Size*: how faint and how big the button is. A faded button is opaque again while you point at it or focus it.
 
 The panel keeps its settings in `localStorage`, with its height and the view you left it on.
 
@@ -157,7 +157,7 @@ The graph under each example's result on this site is the panel's graph, drawn f
 
 This component draws the atoms that the components inside it use:
 
-**Example** (A graph of one part of the page)
+*Example* (A graph of one part of the page)
 
 ```svelte
 <!-- scoped-graph.svelte -->
@@ -224,7 +224,7 @@ The panel is built on `effect-atom-svelte/inspector`, which you can use too:
 
 Events arrive while the registry is still updating, so a listener mustn't read or write atoms, or write Svelte state. Queue them and handle them later:
 
-**Example** (Logging why each atom computed)
+*Example* (Logging why each atom computed)
 
 ```svelte
 <script lang="ts">

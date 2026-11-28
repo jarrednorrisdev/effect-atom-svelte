@@ -29,7 +29,7 @@ The examples on this page call the [demo API](/introduction#how-these-docs-work)
 
 `AtomRpc.Service` takes your `RpcGroup` and a protocol layer that says how to reach the server. Define it once and import it wherever you need it:
 
-**Example** (An RPC client over HTTP)
+*Example* (An RPC client over HTTP)
 
 ```ts
 import { Layer } from "effect";
@@ -98,17 +98,17 @@ A procedure's errors arrive typed. In `promiseExit` mode, the `Exit`'s cause hol
 
 ## Streaming procedures
 
-A procedure declared with `stream: true` becomes a **pull atom**. It reads the first chunk of the stream, then the next chunk each time you write to it, and its `value` holds every item so far and whether the stream is `done`:
+A procedure declared with `stream: true` becomes a *pull atom*. It reads the first chunk of the stream, then the next chunk each time you write to it, and its `value` holds every item so far and whether the stream is `done`:
 
 <Example files={[{ html: ticksSource, name: "ticks.svelte" }]} hint="Click Start over, then Pull next, quickly and then slowly. Each pull brings every number that has arrived since the last one, so a slow pull brings several."> <Ticks /> </Example>
 
 <Aside type="note" title="A pull can bring more than one item">
 
-Over HTTP, the server doesn't wait for the client to ask: it sends items as they are ready, and they queue up in the browser. A pull takes everything that has arrived since the last pull, so wait a second before clicking **Pull next** and several numbers appear at once.
+Over HTTP, the server doesn't wait for the client to ask: it sends items as they are ready, and they queue up in the browser. A pull takes everything that has arrived since the last pull, so wait a second before clicking *Pull next* and several numbers appear at once.
 
 </Aside>
 
-**Start over** refreshes the atom with `useAtomRefresh`, which calls the procedure again and starts a new stream. Until its first item arrives, the atom keeps the old items, `waiting`.
+*Start over* refreshes the atom with `useAtomRefresh`, which calls the procedure again and starts a new stream. Until its first item arrives, the atom keeps the old items, `waiting`.
 
 A streaming procedure can only be a query: `mutation` types the atom for one as `never`, which isn't a usable mutation. [Streams](/streams) covers pull atoms in general.
 
@@ -124,9 +124,9 @@ The effect's error type is the union of both procedures' errors, plus `RpcClient
 
 When a page renders on the server, its queries run there too, and two things differ from the browser.
 
-**The URL must be absolute.** See [Relative URLs on the server](/troubleshooting#relative-urls-on-the-server).
+*The URL must be absolute.* See [Relative URLs on the server](/troubleshooting#relative-urls-on-the-server).
 
-**The visitor's cookies stay behind.** In the browser, `fetch` sends the page's cookies to its own origin. On the server, the client sends nothing from the visitor's request: no cookies and no `Authorization` header. So the server calls your API as a visitor who isn't logged in, and a query that needs a session fails there, for example with a 401.
+*The visitor's cookies stay behind.* In the browser, `fetch` sends the page's cookies to its own origin. On the server, the client sends nothing from the visitor's request: no cookies and no `Authorization` header. So the server calls your API as a visitor who isn't logged in, and a query that needs a session fails there, for example with a 401.
 
 <Aside type="danger" title="A logged-out result can stick">
 
