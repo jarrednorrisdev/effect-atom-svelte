@@ -213,7 +213,7 @@ describe(inspect, () => {
 
   test("doesn't report a runtime released while its layer builds as interrupted, as its build goes on", async () => {
     const registry = AtomRegistry.make();
-    const runtime = Atom.runtime(Effect.sleep(50).pipe(Layer.effectDiscard));
+    const runtime = Atom.runtime(Layer.effectDiscard(Effect.sleep(50)));
     const query = runtime.atom(Effect.succeed(1));
     const release = registry.mount(query);
     const events: Event[] = [];

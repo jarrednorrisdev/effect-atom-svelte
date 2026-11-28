@@ -98,9 +98,7 @@ describe(useAtomSuspense, () => {
   });
 
   test("a failure reaches the boundary's failed snippet", async () => {
-    const atom = Atom.make(
-      new TestError({ message: "boom" }).pipe(Effect.fail)
-    );
+    const atom = Atom.make(Effect.fail(new TestError({ message: "boom" })));
     const screen = await render(Harness, {
       async: true,
       setup: () => {

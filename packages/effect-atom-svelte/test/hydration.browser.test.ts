@@ -296,7 +296,7 @@ describe("HydrationBoundary destroyed before a promise-encoded value lands", () 
       {
         dehydratedAt: 0,
         key: "count",
-        resultPromise: late.pipe(Deferred.await, Effect.runPromise),
+        resultPromise: Effect.runPromise(Deferred.await(late)),
         value: 0,
         "~effect/reactivity/Hydration/DehydratedAtom": true,
       },
@@ -322,7 +322,7 @@ describe("HydrationBoundary destroyed before a promise-encoded value lands", () 
       {
         dehydratedAt: 0,
         key: "count",
-        resultPromise: late.pipe(Deferred.await, Effect.runPromise),
+        resultPromise: Effect.runPromise(Deferred.await(late)),
         value: 0,
         "~effect/reactivity/Hydration/DehydratedAtom": true,
       },
@@ -351,7 +351,7 @@ describe("HydrationBoundary destroyed before a promise-encoded value lands", () 
       {
         dehydratedAt: 0,
         key: "count",
-        resultPromise: late.pipe(Deferred.await, Effect.runPromise),
+        resultPromise: Effect.runPromise(Deferred.await(late)),
         value: 0,
         "~effect/reactivity/Hydration/DehydratedAtom": true,
       },
@@ -371,7 +371,7 @@ describe("HydrationBoundary destroyed before a promise-encoded value lands", () 
   test("doesn't hand the late value to a reader that came after the boundary's own reader was swept", async () => {
     const registry = AtomRegistry.make();
     const late = Deferred.makeUnsafe<unknown>();
-    const resultPromise = late.pipe(Deferred.await, Effect.runPromise);
+    const resultPromise = Effect.runPromise(Deferred.await(late));
     const state = [
       {
         dehydratedAt: 0,
@@ -409,7 +409,7 @@ describe("HydrationBoundary destroyed before a promise-encoded value lands", () 
       {
         dehydratedAt: 0,
         key: "slow-above",
-        resultPromise: late.pipe(Deferred.await, Effect.runPromise),
+        resultPromise: Effect.runPromise(Deferred.await(late)),
         value: encode(AsyncResult.initial(true)),
         "~effect/reactivity/Hydration/DehydratedAtom": true,
       },
@@ -429,7 +429,7 @@ describe("HydrationBoundary destroyed before a promise-encoded value lands", () 
     await screen.rerender({ show: false });
     Deferred.doneUnsafe(
       late,
-      AsyncResult.success("from server").pipe(encode, Effect.succeed)
+      Effect.succeed(encode(AsyncResult.success("from server")))
     );
     // Dropped, the late value would leave the layout's reader waiting forever.
     await expect.poll(text(screen)).toContain("Success");
@@ -628,10 +628,7 @@ describe("hydrating server output", () => {
       () => {
         const store = hydratables();
         value = store.get("seeded-list-a");
-        store.set(
-          "seeded-list-a",
-          seed.pipe(Deferred.await, Effect.runPromise)
-        );
+        store.set("seeded-list-a", Effect.runPromise(Deferred.await(seed)));
       }
     );
     click(target, "hide");
@@ -776,10 +773,7 @@ describe("hydrating server output", () => {
       const target = await hydrateFromServer(path, SsrSharedSeed, () => {
         const store = hydratables();
         value = store.get("seeded-list-a");
-        store.set(
-          "seeded-list-a",
-          seed.pipe(Deferred.await, Effect.runPromise)
-        );
+        store.set("seeded-list-a", Effect.runPromise(Deferred.await(seed)));
       });
       click(target, "hide first");
       await expect.poll(outputs(target)).toStrictEqual([]);
@@ -810,10 +804,7 @@ describe("hydrating server output", () => {
       const target = await hydrateFromServer(path, SsrSharedSeed, () => {
         const store = hydratables();
         value = store.get("seeded-list-a");
-        store.set(
-          "seeded-list-a",
-          seed.pipe(Deferred.await, Effect.runPromise)
-        );
+        store.set("seeded-list-a", Effect.runPromise(Deferred.await(seed)));
       });
       click(target, "hide first");
       click(target, "remove second");
@@ -833,10 +824,7 @@ describe("hydrating server output", () => {
       const target = await hydrateFromServer(path, SsrSharedSeed, () => {
         const store = hydratables();
         value = store.get("seeded-list-a");
-        store.set(
-          "seeded-list-a",
-          seed.pipe(Deferred.await, Effect.runPromise)
-        );
+        store.set("seeded-list-a", Effect.runPromise(Deferred.await(seed)));
       });
       // The first read the atom before its seed landed, then went away.
       click(target, "hide first");
@@ -858,10 +846,7 @@ describe("hydrating server output", () => {
         () => {
           const store = hydratables();
           value = store.get("seeded-list-a");
-          store.set(
-            "seeded-list-a",
-            seed.pipe(Deferred.await, Effect.runPromise)
-          );
+          store.set("seeded-list-a", Effect.runPromise(Deferred.await(seed)));
         },
         { registry }
       );
@@ -926,10 +911,7 @@ describe("hydrating server output", () => {
       const target = await hydrateFromServer(path, SsrMixedRevalidate, () => {
         const store = hydratables();
         value = store.get("seeded-list-a");
-        store.set(
-          "seeded-list-a",
-          seed.pipe(Deferred.await, Effect.runPromise)
-        );
+        store.set("seeded-list-a", Effect.runPromise(Deferred.await(seed)));
       });
       click(target, "hide first");
       Deferred.doneUnsafe(seed, Effect.succeed(value));

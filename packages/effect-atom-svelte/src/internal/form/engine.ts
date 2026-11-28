@@ -661,7 +661,7 @@ export class Engine {
     const waiter = Deferred.makeUnsafe<undefined>();
     this.#waiters.push(waiter);
     this.#flush();
-    return waiter.pipe(Deferred.await, Effect.runPromise);
+    return Effect.runPromise(Deferred.await(waiter));
   }
 
   #release(): void {
@@ -782,7 +782,7 @@ export class Engine {
       if (state.failure !== undefined) {
         // Not the user's input, and nothing claims it: a defect, as the error a runtime failed with
         // isn't in the submit's error type. The app shows it, as for any defect.
-        const cause = state.failure.pipe(Cause.squash, Cause.die);
+        const cause = Cause.die(Cause.squash(state.failure));
         this.#update((latest) => ({
           ...latest,
           submitResult: AsyncResult.failure(cause),

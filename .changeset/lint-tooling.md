@@ -1,4 +1,4 @@
 ---
 ---
 
-Lint tooling only: two internal calls in the form engine move to pipe form, with no change in behaviour.
+Lint tooling only: oxfmt reflows two types in `Form.ts`, with no change in behaviour.

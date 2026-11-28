@@ -6,13 +6,14 @@ import { EventLogState } from "#lib/docs/kit/event-log.svelte.ts";
 // For the log under the example.
 export const streamLog = new EventLogState({ limit: 8, separate: true });
 
+// spaced emits 0, 1, 2, …, each a second after the last.
+const seconds = Stream.fromSchedule(Schedule.spaced("1 second"));
+
 // Counts the seconds since the stream started: 1 after a second, then 2, 3, …
 // withServerValueInitial keeps it off the server, which would otherwise run it
 // until the render ended.
 export const clockAtom = Atom.make(
-  // spaced emits 0, 1, 2, …, each a second after the last.
-  Schedule.spaced("1 second").pipe(
-    Stream.fromSchedule,
+  seconds.pipe(
     Stream.map((n) => n + 1),
     Stream.onStart(
       Effect.sync(() => {
