@@ -65,6 +65,7 @@ A third argument takes options:
 | --- | --- |
 | `reactivityKeys` | Fetch again when a mutation invalidates one of these keys. See [Refreshing what changed](/mutations#refreshing-what-changed). |
 | `serializationKey` | When the query is read with `useAtomResult` or `useAtomSuspense`, send the server's result to the browser, which uses it when it hydrates instead of fetching again. See [Hydration](/hydration). Ignored for [streaming procedures](#streaming-procedures). |
+| `staleTime` | How long a result counts as fresh, as with [`Atom.swr`](/async-atoms#showing-a-kept-result-then-refreshing-it). A component that starts reading the query uses a fresh result as it is, and shows a stale one while fetching it again in the background. Pair it with `timeToLive`, so a result is kept between readers. With a `serializationKey`, the server's result counts from when the server fetched it, so the browser fetches again straight after hydrating only once it is stale. Ignored for [streaming procedures](#streaming-procedures). |
 | `timeToLive` | Keep the result for this long after the last reader goes away, as an [idle TTL](/lifetimes#keeping-atoms-alive) does. An infinite duration keeps it for good. |
 | `headers` | Extra headers for the request. |
 

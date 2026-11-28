@@ -198,6 +198,25 @@ const initialValueTarget = <A>(atom: Atom.Atom<A>): Atom.Atom<A> => {
 };
 
 /**
+ * The atom whose serialization key carries `atom`'s result between server and browser: `atom`
+ * itself, or the source of a wrapper that passes its value on, as `Atom.swr` does. `AtomRpc` and
+ * `AtomHttpApi` build a query with a `serializationKey` and a `staleTime` that way: the wrapper
+ * isn't serializable, its source is.
+ */
+const serializableOf = <A>(
+  atom: Atom.Atom<A>
+): (Atom.Atom<A> & Atom.Serializable<Schema.Constraint>) | undefined => {
+  let current: Atom.Atom<A> | undefined = atom;
+  while (current) {
+    if (Atom.isSerializable(current)) {
+      return current;
+    }
+    current = current.initialValueTarget;
+  }
+  return undefined;
+};
+
+/**
  * Keeps an atom's node in the registry without computing it, as a mount would but without the read.
  * The registry sweeps a node without listeners, so a listener holds it; letting go schedules the
  * sweep, as an unsubscribe does. Each hold has its own listener: the node keeps its listeners in a
@@ -411,13 +430,11 @@ const warnUnsent = (
   value: unknown,
   hook: PlainRead
 ): void => {
-  if (
-    !(DEV && Atom.isSerializable(atom) && AsyncResult.isAsyncResult(value)) ||
-    !value.waiting
-  ) {
+  const source = DEV ? serializableOf(atom) : undefined;
+  if (!(source && AsyncResult.isAsyncResult(value)) || !value.waiting) {
     return;
   }
-  const { key } = atom[Atom.SerializableTypeId];
+  const { key } = source[Atom.SerializableTypeId];
   if (
     warnedUnsent.has(key) ||
     queuedByBoundary(registry, key) ||
@@ -1270,6 +1287,9 @@ const seedOnServer = (
   encode: (value: AsyncResult.AsyncResult<unknown, unknown>) => unknown,
   suspendOnWaiting = false
 ): Promise<void> => {
+  // The atom whose key and schema carry the result: `atom`, or the source a wrapper such as
+  // Atom.swr passes its value to. Its own value is sent, as the browser applies the seed to it.
+  const owner = serializableOf(atom) ?? atom;
   // Mounted until the render ends, so the settled node is what the render reads.
   const release = serverMount(registry, atom);
   // A render ends before its seeds settle only when it fails, as when a later reader throws during
@@ -1310,7 +1330,7 @@ const seedOnServer = (
       if (ended) {
         return noSeed;
       }
-      return encodeSeed(key, encode, serverGet(registry, atom));
+      return encodeSeed(key, encode, serverGet(registry, owner));
     })();
     return claim.own;
   });
@@ -1318,13 +1338,14 @@ const seedOnServer = (
   if (suspendOnWaiting) {
     settledSeeds.add(encoded);
   }
+  // Wrappers of one serializable atom, such as two Atom.swr of one query, send the same result.
   const claimed = serverSeeds.get(encoded);
-  if (claimed && claimed !== atom) {
+  if (claimed && claimed !== owner) {
     throw new Error(
       `Two different atoms share the serialization key "${key}", so the server can't tell whose result to send. Put what tells the copies apart into the key, such as an id, and define atoms at module level. ${troubleshooting("two-different-atoms-share-the-serialization-key")}`
     );
   }
-  serverSeeds.set(encoded, atom);
+  serverSeeds.set(encoded, owner);
   return (async () => {
     await encoded;
   })();
@@ -1428,10 +1449,11 @@ const seedFromServer = (
   const atom = getAtom();
   // The server never computes an atom with a server value, so it has no value to pass on, and the
   // browser must not ask for one: hydratable throws for a key the server didn't write (JND-58).
-  if (!Atom.isSerializable(atom) || hasServerValue(atom)) {
+  const source = serializableOf(atom);
+  if (!source || hasServerValue(atom)) {
     return undefined;
   }
-  const { decode, encode, key } = atom[Atom.SerializableTypeId];
+  const { decode, encode, key } = source[Atom.SerializableTypeId];
   if (!BROWSER) {
     return {
       done: seedOnServer(registry, atom, key, encode, suspendOnWaiting),
