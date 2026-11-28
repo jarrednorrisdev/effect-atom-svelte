@@ -1285,6 +1285,9 @@ const seedOnServer = (
   encode: (value: AsyncResult.AsyncResult<unknown, unknown>) => unknown,
   suspendOnWaiting = false
 ): Promise<void> => {
+  // The atom whose key and schema carry the result: `atom`, or the source a wrapper such as
+  // Atom.swr passes its value to. Its own value is sent, as the browser applies the seed to it.
+  const owner = serializableOf(atom) ?? atom;
   // Mounted until the render ends, so the settled node is what the render reads.
   const release = serverMount(registry, atom);
   // A render ends before its seeds settle only when it fails, as when a later reader throws during
@@ -1325,7 +1328,7 @@ const seedOnServer = (
       if (ended) {
         return noSeed;
       }
-      return encodeSeed(key, encode, serverGet(registry, atom));
+      return encodeSeed(key, encode, serverGet(registry, owner));
     })();
     return claim.own;
   });
@@ -1334,7 +1337,6 @@ const seedOnServer = (
     settledSeeds.add(encoded);
   }
   // Wrappers of one serializable atom, such as two Atom.swr of one query, send the same result.
-  const owner = serializableOf(atom) ?? atom;
   const claimed = serverSeeds.get(encoded);
   if (claimed && claimed !== owner) {
     throw new Error(

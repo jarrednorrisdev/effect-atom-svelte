@@ -1234,6 +1234,34 @@ describe("server rendering", () => {
     expect(output.head + output.body).toContain("seeded");
   });
 
+  test("a serializable atom and Atom.swr wrappers of it share its key, and send its result once", async () => {
+    const source = Atom.make(stillRunning("todos")).pipe(
+      Atom.serializable({
+        key: "swr-shared",
+        schema: AsyncResult.Schema({ success: Schema.String }),
+      })
+    );
+    const output = await renderSetup(() => {
+      // As when the wrapper is built in a component's script, and that component renders twice.
+      const readers = [
+        source,
+        Atom.swr(source, { staleTime: "1 minute" }),
+        Atom.swr(source, { staleTime: "1 minute" }),
+      ].map((atom) => useAtomResult(atom));
+      return (async () => {
+        const results = await Promise.all(readers);
+        return () =>
+          results
+            .map((result) =>
+              result.current._tag === "Success" ? result.current.value : ""
+            )
+            .join(" ");
+      })();
+    });
+    expect(output.body).toContain("todos todos todos");
+    expect((output.head + output.body).split('"swr-shared"')).toHaveLength(2);
+  });
+
   test("two different atoms with the same serialization key are rejected", async () => {
     const { Rpc } = makeClients();
     const first = Rpc.query("listTodos", undefined, {
