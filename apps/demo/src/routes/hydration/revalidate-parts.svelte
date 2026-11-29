@@ -53,7 +53,15 @@
         of="revalidate-fresh-where"
       />
     </p>
-    <ResultHistory data-testid="revalidate-fresh-history" result={fresh} />
+    <!-- Room for both states from the start: the browser's result arrives about a second after
+         the page loads, as a reader who clicked the saved filter's Reload the page is looking
+         just below, and a row added then moved the saved filter down. -->
+    <ResultHistory
+      data-testid="revalidate-fresh-history"
+      max={2}
+      reserve
+      result={fresh}
+    />
   </Part>
 </Parts>
 

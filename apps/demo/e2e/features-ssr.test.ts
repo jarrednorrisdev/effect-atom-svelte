@@ -196,6 +196,58 @@ test.describe("Hydration page", () => {
     await expect(fresh.last()).toContainText("Success browser");
   });
 
+  test("the browser's result in the revalidateOnHydrate example doesn't move the saved filter below it", async ({
+    page,
+  }) => {
+    // Reads the saved filter's "done" button's place on the page at every frame, from when the
+    // example above it shows what was in the HTML, until its history has the browser's result
+    // (800 ms after the atom starts). A click aimed at the button just before that result
+    // arrived landed beside it (#88).
+    await page.addInitScript(() => {
+      const places: { readonly rows: number; readonly top: number }[] = [];
+      Object.assign(window, { savedFilterPlaces: places });
+      const read = () => {
+        const done = [
+          ...document.querySelectorAll('[aria-label="Saved filter"] button'),
+        ].find((button) => button.textContent?.trim() === "done");
+        const html = document.querySelector(
+          '[data-testid="revalidate-fresh-html"]'
+        );
+        const rows = document.querySelectorAll(
+          '[data-testid="revalidate-fresh-history"] li'
+        ).length;
+        if (done && rows > 0 && html && html.textContent !== "…") {
+          places.push({
+            rows,
+            top: done.getBoundingClientRect().top + window.scrollY,
+          });
+        }
+        if (rows < 2) {
+          requestAnimationFrame(read);
+        }
+      };
+      requestAnimationFrame(read);
+    });
+    await page.goto("/hydration");
+    await expect(
+      page.getByTestId("revalidate-fresh-history").getByRole("listitem").last()
+    ).toContainText("Success browser");
+    const places = await page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            savedFilterPlaces: {
+              readonly rows: number;
+              readonly top: number;
+            }[];
+          }
+        ).savedFilterPlaces
+    );
+    // Read both before and after the browser's result.
+    expect(new Set(places.map(({ rows }) => rows))).toEqual(new Set([1, 2]));
+    expect(new Set(places.map(({ top }) => top)).size).toBe(1);
+  });
+
   test("a saved filter applies after mounting, without a hydration warning", async ({
     page,
   }) => {
