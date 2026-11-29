@@ -55,5 +55,6 @@
   data-testid="polled-history"
   format={(todos) => (Array.isArray(todos) ? `${todos.length} todos` : "")}
   label="Checks"
+  reserve
   result={polled.current}
 />

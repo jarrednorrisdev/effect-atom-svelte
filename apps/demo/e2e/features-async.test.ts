@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 
+import { ready } from "./ready.ts";
 import { expect, test } from "./servers.ts";
 import { setPressed } from "./toggle.ts";
 
@@ -23,7 +24,7 @@ test.describe("Async atoms page", () => {
     // "waiting" runs, so the page's clock is paused while one is in flight.
     await page.clock.install();
     await page.goto("/async-atoms");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const match = page.getByTestId("sensor-match");
     const last = page.getByTestId("sensor-last");
     const state = page.getByTestId("sensor-state");
@@ -61,7 +62,7 @@ test.describe("Async atoms page", () => {
   }) => {
     const errors = pageErrors(page);
     await page.goto("/async-atoms");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const log = logEntries(page, "Socket server");
     await expect(page.getByTestId("feed-gone")).toBeVisible();
     // Under load, Firefox has taken this click before hydration and ignored it; setPressed
@@ -100,7 +101,7 @@ test.describe("Effect basics page", () => {
   }) => {
     const errors = pageErrors(page);
     await page.goto("/effect-basics");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const promiseRolls = page.getByTestId("promise-rolls");
     const effectRolls = page.getByTestId("effect-rolls");
     // Each click adds what it got back to the list under its button.
@@ -135,7 +136,7 @@ test.describe("Effect basics page", () => {
   }) => {
     const errors = pageErrors(page);
     await page.goto("/effect-basics");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     // The success's text, or the CauseView of a failure.
     const todo = page.getByTestId("catch-tag");
     // The atom's type, Effect<string, NotFound | Forbidden>: one element per error member, and
@@ -188,7 +189,7 @@ test.describe("Services page", () => {
   }) => {
     const errors = pageErrors(page);
     await page.goto("/services");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const log = logEntries(page, "PoolLayer");
     const inUse = page.getByLabel("runtime atoms in use");
     const status = page.getByTestId("pool-status");
@@ -232,7 +233,7 @@ test.describe("Suspense page", () => {
   }) => {
     const errors = pageErrors(page);
     await page.goto("/suspense");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     // The page has settled: the other examples' first loads are done.
     await expect(page.getByTestId("weather")).toHaveText("18 °C, cloudy");
     const steps = page.getByTestId("script-steps").getByRole("listitem");
@@ -293,7 +294,7 @@ test.describe("Suspense page", () => {
   }) => {
     const errors = pageErrors(page);
     await page.goto("/suspense");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const weather = page.getByTestId("weather");
     const log = logEntries(page, "Loads");
     const city = (name: string) =>
@@ -381,7 +382,7 @@ test.describe("Streams page", () => {
   }) => {
     const errors = pageErrors(page);
     await page.goto("/streams");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const latest = page.getByTestId("countdown");
     const state = page.getByTestId("countdown-state");
     const reasons = page.getByTestId("countdown-cause").getByRole("listitem");

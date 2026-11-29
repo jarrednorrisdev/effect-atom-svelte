@@ -3,6 +3,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import type { Page } from "@playwright/test";
 
 import { pages as navPages } from "../src/lib/docs/nav.ts";
+import { ready } from "./ready.ts";
 import { expect, test } from "./servers.ts";
 import { setPressed } from "./toggle.ts";
 
@@ -61,7 +62,7 @@ for (const path of pages) {
     const { errors } = watch(page);
     const response = await page.goto(path);
     expect(response?.status(), path).toBe(200);
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     // The suspense page fails one atom on purpose, and the handleError hook logs it.
     const all = await errors();
     const unexpected = all.filter(
@@ -142,8 +143,7 @@ test.describe("RPC page", () => {
     await draft.fill("Early todo");
     await expect(page.locator("html[data-hydrated]")).not.toBeAttached();
     held.resolve(undefined);
-    await expect(page.locator("html[data-hydrated]")).toBeAttached();
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     // Svelte's bind:value keeps text typed before hydration (JND-92).
     await expect(draft).toHaveValue("Early todo");
     expect(await errors()).toEqual([]);
@@ -153,7 +153,7 @@ test.describe("RPC page", () => {
     page,
   }) => {
     await page.goto("/rpc");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const state = page.getByTestId("rpc-todos-state");
     await expect(state).toHaveText("Success");
     // Hold the list's refetch, so its waiting state stays on screen.
@@ -181,7 +181,7 @@ test.describe("RPC page", () => {
   test("add, typed error, toggle and the query family", async ({ page }) => {
     const { errors } = watch(page);
     await page.goto("/rpc");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const list = page.getByTestId("rpc-todos");
     const before = await list.locator("li").count();
 
@@ -222,7 +222,7 @@ test.describe("RPC page", () => {
 
   test("a streaming RPC pulls to the end", async ({ page }) => {
     await page.goto("/rpc");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const ticks = page.getByTestId("ticks");
     // One list item per pull, with an <output> for each number that pull brought.
     const pulls = ticks.getByRole("listitem");
@@ -271,7 +271,7 @@ test.describe("HTTP API page", () => {
 
   test("filters switch the query through a getter", async ({ page }) => {
     await page.goto("/http");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const list = page.getByTestId("http-todos");
     // Check what each filter means rather than which titles show.
     // Wait for the filtered items before asserting what is absent: an empty list mid-update would
@@ -289,7 +289,7 @@ test.describe("HTTP API page", () => {
 
   test("a missing todo is a typed 404", async ({ page }) => {
     await page.goto("/http");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     await page.getByTestId("http-id").fill("999");
     await expect(page.getByTestId("http-found")).toHaveText(
       "TodoNotFound: there is no todo 999"
@@ -305,7 +305,7 @@ test("hydration: the browser uses the server's result until it computes again", 
   page,
 }) => {
   await page.goto("/hydration");
-  await page.waitForLoadState("networkidle");
+  await ready(page);
   const browserPart = page.getByTestId("where-browser");
   const history = page.getByTestId("where-history").getByRole("listitem");
   await expect(page.getByTestId("where-server")).toContainText(
@@ -335,7 +335,7 @@ test("introduction: a count, its double and an Effect's greeting", async ({
   await page.goto("/introduction");
   const greeting = page.getByTestId("taste-greeting");
   await expect(greeting).toHaveText(/^Hello from an Effect at /u);
-  await page.waitForLoadState("networkidle");
+  await ready(page);
   const add = page.getByRole("button", { name: "Add one" });
   await add.click();
   await add.click();
@@ -353,7 +353,7 @@ test("introduction: a count, its double and an Effect's greeting", async ({
 
 test("first atom: two counters share one atom", async ({ page }) => {
   await page.goto("/first-atom");
-  await page.waitForLoadState("networkidle");
+  await ready(page);
   await page.getByRole("button", { name: "First counter: increment" }).click();
   await page.getByRole("button", { name: "Second counter: increment" }).click();
   await expect(page.locator("[data-example] output")).toHaveText(["2", "2"]);
@@ -370,7 +370,7 @@ test("reading and writing: read, write, transform, update and bind", async ({
   page,
 }) => {
   await page.goto("/reading-and-writing");
-  await page.waitForLoadState("networkidle");
+  await ready(page);
   await page.getByRole("button", { name: "+" }).click();
   await expect(page.getByTestId("count")).toHaveText("1");
   await expect(page.getByTestId("parity")).toHaveText("odd");
@@ -419,7 +419,7 @@ test("families: a list and a details panel share each todo's atom", async ({
   page,
 }) => {
   await page.goto("/families");
-  await page.waitForLoadState("networkidle");
+  await ready(page);
   const title = page.getByTestId("details-title");
   const status = page.getByTestId("details-status");
   await expect(title).toHaveText("Buy milk");
@@ -455,7 +455,7 @@ test("effect basics: tryPromise hashes the text, and a rejection is a typed erro
   page,
 }) => {
   await page.goto("/effect-basics");
-  await page.waitForLoadState("networkidle");
+  await ready(page);
   const hash = page.getByTestId("hash");
   const algorithm = page.getByRole("group", { name: "Algorithm" });
   // The first 16 hex digits of the SHA-256 of "Hello, Effect".
@@ -486,7 +486,7 @@ test("effect basics: removing the reader aborts the request's signal", async ({
   // adding and removing the reader, so stop the page's clock while the request is in flight.
   await page.clock.install();
   await page.goto("/effect-basics");
-  await page.waitForLoadState("networkidle");
+  await ready(page);
   const state = page.getByTestId("request-state");
   const server = page
     .getByRole("list", { name: "Server" })
@@ -521,7 +521,7 @@ test("errors: typed errors match on _tag, and a defect is told apart", async ({
   page,
 }) => {
   await page.goto("/errors");
-  await page.waitForLoadState("networkidle");
+  await ready(page);
   const message = page.getByTestId("outcome-message");
   const outcome = page.getByTestId("outcome");
   const state = page.getByTestId("outcome-state");
@@ -571,7 +571,7 @@ test("async atoms: initial, success and a refresh that keeps the value", async (
   page,
 }) => {
   await page.goto("/async-atoms");
-  await page.waitForLoadState("networkidle");
+  await ready(page);
   const state = page.getByTestId("die-state");
   // Every state the atom has been through, in order, with its time.
   const history = page
@@ -625,7 +625,7 @@ test("services: a runtime's atoms use its layer, and run again when the layer ch
   // page's clock is paused while one is in flight.
   await page.clock.install();
   await page.goto("/services");
-  await page.waitForLoadState("networkidle");
+  await ready(page);
   const die = page.getByTestId("service-die");
   // The chip's text keeps the whitespace around the value, so the pattern allows it.
   await expect(die).toHaveText(/^\s*[1-6]\s*$/u);
@@ -659,7 +659,7 @@ const dotTime = async (dot: ReturnType<Page["getByRole"]>) => {
 
 test("suspense: pending, value, refresh and failure", async ({ page }) => {
   await page.goto("/suspense");
-  await page.waitForLoadState("networkidle");
+  await ready(page);
 
   // The opener: the boundary shows its pending snippet until the forecast arrives.
   const forecast = page.getByTestId("forecast");
@@ -751,7 +751,7 @@ test.describe("Mutations page", () => {
     // run, so the page's clock is paused while it is in flight.
     await page.clock.install();
     await page.goto("/mutations");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const state = page.getByTestId("add-state");
     await expect(state).toHaveText("Initial");
 
@@ -772,7 +772,7 @@ test.describe("Mutations page", () => {
 
   test("a typed failure shows inline and keeps the input", async ({ page }) => {
     await page.goto("/mutations");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     await page
       .getByTestId("add-example")
       .getByRole("button", { name: "Paste a long title" })
@@ -791,7 +791,7 @@ test.describe("Mutations page", () => {
     // The pretend API's save takes a second; the page's clock is paused while it is in flight.
     await page.clock.install();
     await page.goto("/mutations");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const example = page.getByTestId("refresh-example");
     const todos = page.getByTestId("refresh-todos").getByRole("listitem");
     const log = page.getByTestId("invalidation-log").getByRole("listitem");
@@ -841,7 +841,7 @@ test.describe("Mutations page", () => {
   }) => {
     await page.clock.install();
     await page.goto("/mutations");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const example = page.getByTestId("modes-example");
     const state = page.getByTestId("modes-state");
     const results = (mode: "exit" | "promise" | "value") =>
@@ -913,7 +913,7 @@ test.describe("Mutations page", () => {
     // in flight, so the provisional value is all the page can show.
     await page.clock.install();
     await page.goto("/mutations");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const example = page.getByTestId("optimistic-example");
     const list = page.getByTestId("optimistic-todos");
     const server = page.getByTestId("server-todos").getByRole("listitem");
@@ -1087,7 +1087,7 @@ test("AtomRef: each field edits a slice, and the card reads the whole", async ({
   page,
 }) => {
   await page.goto("/refs");
-  await page.waitForLoadState("networkidle");
+  await ready(page);
   const card = page.getByTestId("profile-card");
   await page
     .getByRole("textbox", { name: "Name" })
@@ -1106,7 +1106,7 @@ test("AtomRef: an autosave stops when the server's copy equals the draft", async
   page,
 }) => {
   await page.goto("/refs");
-  await page.waitForLoadState("networkidle");
+  await ready(page);
   const requests = page
     .getByRole("list", { name: "Requests" })
     .getByRole("listitem");
@@ -1131,7 +1131,7 @@ test("AtomRef: an autosave stops when the server's copy equals the draft", async
 
 test("scoped atoms: each table provides its own state", async ({ page }) => {
   await page.goto("/scoped-atoms");
-  await page.waitForLoadState("networkidle");
+  await ready(page);
   const example = page.locator("[data-example]").first();
   const table = (name: string) =>
     example.getByRole("group", { exact: true, name });
@@ -1168,14 +1168,14 @@ test("browser atoms: localStorage kvs survives a reload, the server renders its 
 }) => {
   const { errors } = watch(page);
   await page.goto("/browser");
-  await page.waitForLoadState("networkidle");
+  await ready(page);
   await page.getByTestId("draft").fill("hello");
   await expect(page.getByTestId("draft-saved")).toHaveText("hello");
   // The example's own Reload button reloads the whole page.
   const reloaded = page.waitForEvent("load");
   await page.getByRole("button", { name: "Reload the page" }).first().click();
   await reloaded;
-  await page.waitForLoadState("networkidle");
+  await ready(page);
   await expect(page.getByTestId("draft")).toHaveValue("hello");
   await expect(page.getByTestId("draft-saved")).toHaveText("hello");
 
@@ -1190,7 +1190,7 @@ test("browser atoms: a cookie-backed theme is right in the server's markup", asy
 }) => {
   const { errors } = watch(page);
   await page.goto("/browser");
-  await page.waitForLoadState("networkidle");
+  await ready(page);
   const themed = page.getByTestId("themed");
   const theme = (name: string) =>
     themed
@@ -1208,7 +1208,7 @@ test("browser atoms: a cookie-backed theme is right in the server's markup", asy
     .getByRole("button", { name: "Reload the page" })
     .click();
   await reloaded;
-  await page.waitForLoadState("networkidle");
+  await ready(page);
   await expect(theme("dark")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("theme-name")).toHaveText("dark");
   await expect(page.getByTestId("themed")).toContainText(
@@ -1229,7 +1229,7 @@ test("browser atoms: refreshOnWindowFocus computes again when the tab is shown",
   const html = await serverHtml(page, "/browser");
   expect(html).toContain('data-testid="last-seen">not yet</output>');
   await page.goto("/browser");
-  await page.waitForLoadState("networkidle");
+  await ready(page);
   const lastSeen = page.getByTestId("last-seen");
   await expect(lastSeen).not.toHaveText("not yet");
   const first = await lastSeen.textContent();
@@ -1245,7 +1245,7 @@ test("lifetimes: an atom is disposed when its last reader goes, unless it is kep
   page,
 }) => {
   await page.goto("/lifetimes");
-  await page.waitForLoadState("networkidle");
+  await ready(page);
   const log = page.getByTestId("lifetimes-log");
   const entries = page
     .getByRole("list", { name: "Registry" })

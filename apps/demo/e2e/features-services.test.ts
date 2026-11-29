@@ -1,3 +1,4 @@
+import { ready } from "./ready.ts";
 import { expect, test } from "./servers.ts";
 
 test.describe("Errors page", () => {
@@ -5,7 +6,7 @@ test.describe("Errors page", () => {
     page,
   }) => {
     await page.goto("/errors");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const example = page
       .locator("[data-example]")
       .filter({ has: page.getByTestId("places-boundary") });
@@ -51,7 +52,7 @@ test("RPC: one effect creates a todo, then reads it back with the client", async
   page,
 }) => {
   await page.goto("/rpc");
-  await page.waitForLoadState("networkidle");
+  await ready(page);
   const result = page.getByTestId("create-read");
   const calls = page.getByTestId("create-read-log").getByRole("listitem");
   await page.getByTestId("create-read-title").fill("Feed the cat");
@@ -88,7 +89,7 @@ test("HTTP API: transformClient adds a header to every request and sees each sta
   page,
 }) => {
   await page.goto("/http");
-  await page.waitForLoadState("networkidle");
+  await ready(page);
   const log = page.getByTestId("signed-log").getByRole("listitem");
   const sent = page.waitForRequest("**/api/todos/1");
   await page.getByRole("button", { name: "Get todo 1" }).click();
@@ -115,7 +116,7 @@ test("browser atoms: searchParam writes the URL once typing stops, and follows B
   page,
 }) => {
   await page.goto("/browser");
-  await page.waitForLoadState("networkidle");
+  await ready(page);
   const filter = page.getByTestId("filter");
   const url = page.getByTestId("filter-url");
   await expect(url).toHaveText("(no query string)");
@@ -147,7 +148,7 @@ test("browser atoms: searchParam reads the URL in the browser, and an empty stri
   expect(html).toContain('value="" data-testid="filter"');
   expect(html).not.toContain('value="red"');
   await page.goto("/browser?filter=red");
-  await page.waitForLoadState("networkidle");
+  await ready(page);
   await expect(page.getByTestId("filter")).toHaveValue("red");
   await expect(page.getByTestId("filter-url")).toHaveText("?filter=red");
 });

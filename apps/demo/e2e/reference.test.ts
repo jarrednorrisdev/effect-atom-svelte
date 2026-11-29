@@ -1,6 +1,7 @@
 import path from "node:path";
 
 import { readApiReference } from "../vite/api-reference.ts";
+import { ready } from "./ready.ts";
 import { expect, test } from "./servers.ts";
 
 // Read the same way the build reads it, so a new export needs no change here.
@@ -51,7 +52,7 @@ test.describe("API reference", () => {
 
   test("search finds an export in the reference", async ({ page }) => {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     await page.keyboard.press("Control+k");
     const dialog = page.getByRole("dialog");
     // Only the reference mentions it, so the match does not depend on ranking.

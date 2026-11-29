@@ -1,5 +1,6 @@
 import type { Dialog, Page } from "@playwright/test";
 
+import { ready } from "./ready.ts";
 import { expect, test } from "./servers.ts";
 
 /** Records uncaught page errors, so a test can check an example raised none. */
@@ -14,8 +15,7 @@ const openForms = async (page: Page) => {
   await page.goto("/forms");
   // Typed before hydration, a title can be lost (WebKit on CI): wait
   // for the layout's mark, as the other e2e tests do.
-  await expect(page.locator("html[data-hydrated]")).toBeAttached();
-  await page.waitForLoadState("networkidle");
+  await ready(page);
 };
 
 /** Answers every dialog with `accept`, recording each one's type and message. */
@@ -198,14 +198,13 @@ test.describe("Forms page", () => {
       let accept = false;
       const dialogs = answerDialogs(page, () => accept);
       await page.goto("/mutations");
-      await expect(page.locator("html[data-hydrated]")).toBeAttached();
-      await page.waitForLoadState("networkidle");
+      await ready(page);
       await page
         .getByRole("navigation", { name: "Docs" })
         .getByRole("link", { exact: true, name: "Forms" })
         .click();
       await expect(page).toHaveURL(/\/forms$/u);
-      await page.waitForLoadState("networkidle");
+      await ready(page);
       await editTitle(page);
       await page.evaluate(() => {
         history.back();

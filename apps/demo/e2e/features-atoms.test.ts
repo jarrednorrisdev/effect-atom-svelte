@@ -1,3 +1,4 @@
+import { ready } from "./ready.ts";
 import { expect, test } from "./servers.ts";
 import { setPressed } from "./toggle.ts";
 
@@ -8,7 +9,7 @@ test.describe("Atoms pages: an example for every feature", () => {
     page,
   }) => {
     await page.goto("/reading-and-writing");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const saves = page
       .getByRole("list", { name: "Saves" })
       .getByRole("listitem");
@@ -29,7 +30,7 @@ test.describe("Atoms pages: an example for every feature", () => {
     page,
   }) => {
     await page.goto("/reading-and-writing");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const followed = page.getByTestId("followed");
     await expect(followed).toHaveValue("Half a thought");
     await followed.fill("Draft text");
@@ -55,7 +56,7 @@ test.describe("Atoms pages: an example for every feature", () => {
     page,
   }) => {
     await page.goto("/derived-atoms");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const atomRuns = page.getByLabel("doubledAtom runs", { exact: true });
     const transformRuns = page.getByLabel("transform runs", { exact: true });
     await expect(atomRuns).toHaveText("1");
@@ -167,7 +168,7 @@ test.describe("Atoms pages: an example for every feature", () => {
     page,
   }) => {
     await page.goto("/families");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const family = page.getByRole("textbox", { name: "Atom.family draft" });
     const map = page.getByRole("textbox", { name: "new Map() draft" });
     // The same-key example's language pickers.
@@ -195,7 +196,7 @@ test.describe("Atoms pages: an example for every feature", () => {
     page,
   }) => {
     await page.goto("/refs");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const listCount = page.getByLabel("todos notifications", { exact: true });
     const itemCount = (title: string) =>
       page.getByLabel(`${title} notifications`, { exact: true });
@@ -223,7 +224,7 @@ test.describe("Atoms pages: an example for every feature", () => {
 
   test("scoped atoms: use finds the nearest provider", async ({ page }) => {
     await page.goto("/scoped-atoms");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const example = page.locator("[data-example]").nth(1);
     const orders = example.getByRole("group", { exact: true, name: "Orders" });
     const items = example.getByRole("group", {

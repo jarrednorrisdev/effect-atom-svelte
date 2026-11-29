@@ -1,3 +1,4 @@
+import { ready } from "./ready.ts";
 // The live examples on the server rendering pages: Server rendering, SvelteKit and Hydration
 // (JND-82). Every page here is prerendered, so "the server" is the build.
 import { expect, test } from "./servers.ts";
@@ -7,7 +8,7 @@ test.describe("Server rendering page", () => {
     page,
   }) => {
     await page.goto("/server-rendering");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const first = page.getByTestId("request-1");
     const second = page.getByTestId("request-2");
     const added = page.getByLabel("Added in all requests");
@@ -66,7 +67,7 @@ test.describe("SvelteKit page", () => {
     page,
   }) => {
     await page.goto("/sveltekit");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const todo = page.getByTestId("boundary-todo");
     const failed = page.getByTestId("boundary-failed");
     const body = page.getByTestId("error-body");
@@ -145,7 +146,7 @@ test.describe("Hydration page", () => {
       }
     });
     await page.goto("/hydration");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const list = page.getByTestId("filtered-todos").getByRole("listitem");
     await expect(list).toHaveCount(3);
     await expect(page.getByTestId("filtered-where")).toHaveText(
@@ -170,7 +171,7 @@ test.describe("Hydration page", () => {
     const reloaded = page.waitForEvent("load");
     await example.getByRole("button", { name: "Reload the page" }).click();
     await reloaded;
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     await expect(filter("done")).toHaveAttribute("aria-pressed", "true");
     await expect(list).toHaveText(["Write the docs"]);
     await expect(page.getByTestId("filtered-where")).toHaveText(

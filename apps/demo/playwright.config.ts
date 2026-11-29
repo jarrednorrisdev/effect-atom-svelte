@@ -15,6 +15,13 @@ export default defineConfig({
     { name: "webkit", use: devices["Desktop Safari"] },
   ],
   testDir: "e2e",
-  // A failing test keeps a full trace (DOM, network, console). No retries, so a failure stays visible.
-  use: { trace: "retain-on-failure" },
+  use: {
+    // The site's motion follows prefers-reduced-motion, so under it nothing slides or pops. A
+    // click is aimed before it lands, and Playwright's own scroll to a landing page section
+    // starts that section's fade-up, which moved the button out from under a click (#88).
+    reducedMotion: "reduce",
+    // A failing test keeps a full trace (DOM, network, console). No retries, so a failure stays
+    // visible.
+    trace: "retain-on-failure",
+  },
 });
