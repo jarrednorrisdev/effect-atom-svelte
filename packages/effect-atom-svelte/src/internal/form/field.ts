@@ -1,7 +1,7 @@
 // One field of a form. Internal: not exported from the package.
 import type { Constraints } from "./constraints.ts";
 import type { Engine } from "./engine.ts";
-import { equals, getIn, nameOf, pathId } from "./paths.ts";
+import { equals, getIn, nameOf, pathId, toIndexPath } from "./paths.ts";
 import type { IndexPath, KeyPath } from "./paths.ts";
 
 export class FieldImpl {
@@ -46,12 +46,19 @@ export class FieldImpl {
   }
 
   get dirty(): boolean {
-    const index = this.#engine.indexPath(this.keyPath);
+    const { state } = this.#engine;
+    const index = toIndexPath(state.keys, this.keyPath);
+    if (index === undefined) {
+      return false;
+    }
+    // Under an array item, the initial value is that item's, wherever it was: by key, not index.
+    const initialIndex = toIndexPath(state.initialKeys, this.keyPath);
+    // An item added since (by append or replace) has no initial value.
     return (
-      index !== undefined &&
+      initialIndex === undefined ||
       !equals(
         getIn(this.#engine.values, index),
-        getIn(this.#engine.state.initial, index)
+        getIn(state.initial, initialIndex)
       )
     );
   }

@@ -70,12 +70,18 @@ type RunResult =
       }[];
     };
 
-const freshState = (initial: unknown, keys: Keys): State => ({
+const freshState = (
+  initial: unknown,
+  keys: Keys,
+  initialKeys: Keys = keys
+): State => ({
   checked: notChecked,
+  checkedKeys: new Map(),
   decoded: Option.none(),
   external: new Map(),
   failure: undefined,
   initial,
+  initialKeys,
   issues: new Map(),
   keys,
   lastSubmitted: Option.none(),
@@ -168,8 +174,12 @@ export class Engine {
       );
     const values = registry.get(this.valuesAtom);
     const keys = reconcileKeys(values, new Map(), () => this.#key());
+    // Paired with the values' items by position: the same keys when they are the initial values.
+    const initialKeys = reconcileKeys(options.initialValues, keys, () =>
+      this.#key()
+    );
     this.stateAtom = Atom.make<State>(
-      freshState(options.initialValues, keys)
+      freshState(options.initialValues, keys, initialKeys)
     ).pipe(Atom.withLabel(`${name}.state`));
     this.#seen = { keys, values };
 
@@ -383,10 +393,28 @@ export class Engine {
     }
     const clean = equals(this.#currentValues(), state.initial);
     this.#original = initial;
-    this.#update((latest) => ({ ...latest, initial }));
     if (clean) {
+      // The values become the new initial values, item for item: both take the current keys,
+      // set before the values as `updateArray` does, so the write keeps them.
+      const keys = reconcileKeys(initial, state.keys, () => this.#key());
+      this.#update((latest) => ({
+        ...latest,
+        initial,
+        initialKeys: keys,
+        keys,
+      }));
       this.registry.set(this.valuesAtom, initial);
+      return;
     }
+    // The edits stay: each new initial item replaces the old one at its position, so an item the
+    // user moved or kept compares with its new initial value.
+    this.#update((latest) => ({
+      ...latest,
+      initial,
+      initialKeys: reconcileKeys(initial, latest.initialKeys, () =>
+        this.#key()
+      ),
+    }));
   }
 
   reset(values?: unknown): void {
@@ -554,6 +582,7 @@ export class Engine {
     this.#update((state) => ({
       ...state,
       checked: run.input.values,
+      checkedKeys: run.input.keys,
       decoded: run._tag === "Valid" ? Option.some(run.decoded) : Option.none(),
       failure: undefined,
       issues,
@@ -776,6 +805,7 @@ export class Engine {
     const encoded = this.options.validates
       ? state.checked
       : this.#currentValues();
+    const encodedKeys = this.options.validates ? state.checkedKeys : state.keys;
     let decoded: unknown;
     if (this.options.validates) {
       // The decode couldn't run at all: there is nothing to send.
@@ -808,7 +838,7 @@ export class Engine {
 
     const target = this.options.submit;
     if (target === undefined) {
-      this.#succeeded(session, encoded, decoded, decoded);
+      this.#succeeded(session, { encoded, encodedKeys }, decoded, decoded);
       return Exit.succeed(decoded);
     }
     const atom = target.atom();
@@ -837,7 +867,7 @@ export class Engine {
       return exit;
     }
     if (Exit.isSuccess(exit)) {
-      this.#succeeded(session, encoded, decoded, exit.value);
+      this.#succeeded(session, { encoded, encodedKeys }, decoded, exit.value);
       return exit;
     }
     const error = Cause.findErrorOption(exit.cause);
@@ -868,17 +898,22 @@ export class Engine {
 
   #succeeded(
     session: number,
-    encoded: unknown,
+    submitted: { readonly encoded: unknown; readonly encodedKeys: Keys },
     decoded: unknown,
     value: unknown
   ): void {
     if (session !== this.#session) {
       return;
     }
+    const { encoded, encodedKeys } = submitted;
     const lastSubmitted = Option.some({ decoded, encoded });
+    const adopt = this.options.resetOnSuccess !== true;
     this.#update((latest) => ({
       ...latest,
-      initial: this.options.resetOnSuccess === true ? latest.initial : encoded,
+      // The submitted values become the initial ones, with the keys their items had: the items
+      // may have moved since.
+      initial: adopt ? encoded : latest.initial,
+      initialKeys: adopt ? encodedKeys : latest.initialKeys,
       lastSubmitted,
       submitResult: AsyncResult.success(value),
       submitting: false,

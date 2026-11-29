@@ -73,6 +73,11 @@ export interface ExternalError {
 export interface State {
   readonly initial: unknown;
   readonly keys: Keys;
+  /**
+   * Item keys for `initial`'s arrays, shared with `keys` for the items that are still there: a
+   * field compares with its own item's initial value, wherever the item has moved.
+   */
+  readonly initialKeys: Keys;
   readonly touched: ReadonlySet<string>;
   /** Schema errors on show, by path. A path drops out once its check passes. */
   readonly revealed: ReadonlySet<string>;
@@ -82,6 +87,8 @@ export interface State {
   readonly issues: ReadonlyMap<string, string>;
   /** The values that run decoded, to tell whether its result is current. */
   readonly checked: unknown;
+  /** The item keys of `checked`. */
+  readonly checkedKeys: Keys;
   readonly decoded: Option.Option<unknown>;
   /** Why the latest run couldn't decode at all (a defect, a runtime that failed), if it couldn't. */
   readonly failure: Cause.Cause<unknown> | undefined;

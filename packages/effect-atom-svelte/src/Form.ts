@@ -345,7 +345,12 @@ export interface Field<V> {
   readonly issue: string | undefined;
   /** Whether the user has left the field. `useForm`'s `attrs.onblur` sets it. */
   touched: boolean;
-  /** Whether the value differs from the initial value. */
+  /**
+   * Whether the value differs from the initial value. A field in an array item compares with that
+   * item's initial value, wherever the item has moved, so removing or moving items leaves the
+   * others clean. An item added since (by `append` or `replace`) has no initial value: its fields
+   * are dirty.
+   */
   readonly dirty: boolean;
   /**
    * Whether the form's validation is running or waiting for its debounce: the whole form's flag,
