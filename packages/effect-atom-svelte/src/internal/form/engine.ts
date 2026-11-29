@@ -876,6 +876,15 @@ export class Engine {
       this.#succeeded(session, { encoded, encodedKeys }, decoded, exit.value);
       return exit;
     }
+    return this.#saveFailed(session, exit);
+  }
+
+  // A failed save: mapError may claim its error onto fields or the form; otherwise it shows in
+  // submitResult.
+  #saveFailed(
+    session: number,
+    exit: Exit.Failure<unknown, unknown>
+  ): Exit.Exit<unknown, unknown> {
     const failure = Cause.findErrorOption(exit.cause);
     let claimed: ErrorsInput | undefined;
     try {
