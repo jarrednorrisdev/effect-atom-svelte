@@ -1848,14 +1848,23 @@ const suspend = async <A, E>(
   options: SuspenseOptions,
   signal: AbortSignal
 ): Promise<unknown> => {
-  if (isPending(current, options)) {
+  // On the server, an initial value is what the render shows, as for useAtomResult: a waiting one
+  // isn't waited for, even with suspendOnWaiting. Waiting would build the atom, running its read,
+  // and the build keeps the initial value, so a synchronous result would be dropped and the wait
+  // would never end (#106). A HydrationBoundary's waiting value isn't an initial value here (see
+  // initialNodeOnServer).
+  const waits =
+    !BROWSER && initialOnServer(registry, atom, options.suspendOnWaiting)
+      ? { ...options, suspendOnWaiting: false }
+      : options;
+  if (isPending(current, waits)) {
     if (!BROWSER && notStarted(current)) {
       throw notStartedError("useAtomSuspense");
     }
     const exit = await awaitSettled(
       registry,
       atom,
-      { suspendOnWaiting: options.suspendOnWaiting },
+      { suspendOnWaiting: waits.suspendOnWaiting },
       signal
     );
     // Abandoned: rejects with the reason its last reader's signal was aborted with. For a re-run
