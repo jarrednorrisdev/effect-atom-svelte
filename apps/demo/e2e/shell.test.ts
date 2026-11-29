@@ -1,4 +1,7 @@
+import { setTimeout as delay } from "node:timers/promises";
+
 import { pages as navPages } from "../src/lib/docs/nav.ts";
+import { ready } from "./ready.ts";
 import { expect, test } from "./servers.ts";
 
 test.describe("docs shell", () => {
@@ -6,7 +9,7 @@ test.describe("docs shell", () => {
     page,
   }) => {
     await page.goto("/reading-and-writing");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     await expect(page).toHaveTitle("Reading and writing · effect-atom-svelte");
     const sidebar = page.locator("[data-slot=sidebar]");
     await expect(
@@ -58,7 +61,7 @@ test.describe("docs shell", () => {
   }) => {
     await page.setViewportSize({ height: 800, width: 1400 });
     await page.goto("/rpc");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const toc = page.getByRole("navigation", { name: "On this page" });
     await expect(toc.getByRole("link")).toHaveText([
       "Defining the client",
@@ -87,7 +90,7 @@ test.describe("docs shell", () => {
   }) => {
     await page.setViewportSize({ height: 844, width: 390 });
     await page.goto("/rpc");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const menu = page.locator(".toc-menu");
     await menu.getByText("On this page").click();
     const toc = page.getByRole("navigation", { name: "On this page" });
@@ -110,7 +113,7 @@ test.describe("docs shell", () => {
       };
     });
     await page.goto("/installation");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     await page.getByRole("button", { name: "Copy code" }).first().click();
     await expect
       .poll(() =>
@@ -156,7 +159,7 @@ test.describe("docs shell", () => {
         .first()
         .evaluate((line) => window.getComputedStyle(line, "::before").display);
     await page.goto("/installation");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     await expect.poll(() => gutter(".shiki.single-line .line")).toBe("none");
     await expect
       .poll(() => gutter(".shiki:not(.single-line) .line"))
@@ -172,7 +175,7 @@ test.describe("docs shell", () => {
   }) => {
     await page.setViewportSize({ height: 700, width: 1280 });
     await page.goto("/reference/SvelteKit");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     await expect(
       page
         .locator("[data-slot=sidebar]")
@@ -200,7 +203,7 @@ test.describe("docs shell", () => {
     );
 
     // Client-side navigation swaps the description rather than adding one.
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     await page
       .locator("[data-slot=sidebar]")
       .locator('a[href="/reference/Hooks"]')
@@ -225,7 +228,7 @@ test.describe("docs shell", () => {
     await expect(page.getByTestId("comparison")).toContainText(
       "A mutation atom with reactivity keys"
     );
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     await page.getByRole("tab", { name: "Code" }).click();
     await expect(page.getByTestId("hero-code")).toBeVisible();
     await expect(page.getByTestId("comparison")).toBeHidden();
@@ -243,7 +246,7 @@ test.describe("docs shell", () => {
       "not made or endorsed by the Effect team"
     );
 
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     await page.getByRole("link", { name: "Get started" }).first().click();
     await expect(page).toHaveURL(/\/introduction$/u);
     await expect(
@@ -257,7 +260,7 @@ test.describe("docs shell", () => {
     page,
   }) => {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
 
     // 01: two components read rateAtom and share one run; a refresh runs it once, for both.
     const log = page.getByTestId("rate-log");
@@ -315,7 +318,7 @@ test.describe("docs shell", () => {
   }) => {
     await page.setViewportSize({ height: 800, width: 390 });
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     await page.getByRole("button", { name: "Docs menu" }).click();
     const drawer = page.getByRole("dialog");
     await drawer.getByRole("link", { name: "Installation" }).click();
@@ -412,7 +415,7 @@ test.describe("docs shell", () => {
   }) => {
     await page.setViewportSize({ height: 844, width: 390 });
     await page.goto("/scoped-atoms");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const widths = await page.evaluate(() => [
       document.documentElement.scrollWidth,
       document.documentElement.clientWidth,
@@ -424,7 +427,7 @@ test.describe("docs shell", () => {
     page,
   }) => {
     await page.goto("/reading-and-writing");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     // The page's first example; later sections have their own.
     const example = page.locator("[data-example]").first();
     await expect(
@@ -442,7 +445,7 @@ test.describe("docs shell", () => {
     page,
   }) => {
     await page.goto("/first-atom");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const example = page.locator("[data-example]");
     const code = example.locator("pre code");
     await expect(code).toContainText("const countAtom = Atom.make(0);");
@@ -456,7 +459,7 @@ test.describe("docs shell", () => {
   }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/first-atom");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const html = page.locator("html");
     await expect(html).toHaveClass(/dark/u);
     await page.getByRole("button", { name: "Theme" }).click();
@@ -480,7 +483,7 @@ test.describe("docs shell", () => {
   test("System follows the system setting as it changes", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/first-atom");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const html = page.locator("html");
     await page.getByRole("button", { name: "Theme" }).click();
     await page.getByRole("menuitemradio", { name: "System" }).click();
@@ -528,7 +531,7 @@ test.describe("docs shell", () => {
       }
     });
     await page.goto("/first-atom");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     // Playwright's WebKit on Windows is built without Web Audio, so the examples stay silent there.
     // Safari and Linux WebKit (CI) have it.
     test.skip(
@@ -560,14 +563,14 @@ test.describe("docs shell", () => {
     await expect.poll(notes).toBeGreaterThan(before);
     expect(toneLoads).toBe(1);
     await page.reload();
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
 
     // Turning it off again silences the examples, and that is remembered too.
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
     await page.reload();
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
     await increment.click();
     await expect(output).toHaveText("1");
@@ -581,7 +584,7 @@ test.describe("docs shell", () => {
     page,
   }) => {
     await page.goto("/first-atom");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const toggle = page.getByRole("button", { name: "Sound effects" });
     await expect(toggle.locator(".sound-off-icon")).toBeVisible();
     await toggle.click();
@@ -599,7 +602,7 @@ test.describe("docs shell", () => {
   }) => {
     await page.setViewportSize({ height: 844, width: 390 });
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const search = page.getByRole("button", { name: "Search" });
     await expect(search).toBeVisible();
     await expect(search).not.toContainText("Search", { useInnerText: true });
@@ -616,7 +619,7 @@ test.describe("docs shell", () => {
   }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     await expect(page.locator("html")).toHaveClass(/dark/u);
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   });
@@ -625,7 +628,7 @@ test.describe("docs shell", () => {
     page,
   }) => {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     await page.keyboard.press("Control+k");
     const dialog = page.getByRole("dialog");
     // A word only one page uses, so the match does not depend on ranking or excerpts.
@@ -637,11 +640,47 @@ test.describe("docs shell", () => {
     await expect(dialog).toBeHidden();
   });
 
+  test("the atom devtools load once the page is idle", async ({ page }) => {
+    await page.goto("/first-atom");
+    // Or after 4 s at the latest.
+    await expect(
+      page.getByRole("button", { name: "Open the atom devtools" })
+    ).toBeVisible({ timeout: 10_000 });
+  });
+
+  test("a failed download of the atom devtools is no error", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    // A reload while the devtools download is in flight cancels it in WebKit (#88), which fails
+    // the import as a lost connection would. The chunk is found by its export.
+    const aborted = Promise.withResolvers<undefined>();
+    await page.route("**/_app/immutable/chunks/*.js", async (route) => {
+      const response = await route.fetch();
+      const body = await response.text();
+      if (body.includes("as AtomDevtools}")) {
+        aborted.resolve(undefined);
+        await route.abort();
+      } else {
+        await route.fulfill({ body, response });
+      }
+    });
+    await page.goto("/first-atom");
+    await aborted.promise;
+    // The import's rejection is handled, or not, within a few tasks of the failure.
+    await delay(100);
+    expect(errors).toEqual([]);
+    await expect(
+      page.getByRole("button", { name: "Open the atom devtools" })
+    ).toHaveCount(0);
+  });
+
   test("the search button loads and opens the search dialog", async ({
     page,
   }) => {
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     // The dialog loads on first use, so it isn't on the page until then.
     await expect(page.getByPlaceholder("Search the docs")).toHaveCount(0);
     await page.getByRole("button", { name: "Search" }).click();
@@ -659,7 +698,7 @@ test.describe("docs shell", () => {
   }) => {
     await page.setViewportSize({ height: 800, width: 390 });
     await page.goto("/scoped-atoms");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     await page.getByRole("button", { name: "Docs menu" }).click();
     const drawer = page.getByRole("dialog");
     await drawer.getByRole("link", { name: "Lifetimes" }).click();

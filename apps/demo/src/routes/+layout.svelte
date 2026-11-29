@@ -192,6 +192,10 @@
       <div class="hidden md:contents">
         <AtomDevtools production />
       </div>
+    {:catch}
+      <!-- A failed download leaves the page without them: a lost connection, or a reload while
+           it is in flight, which WebKit cancels. Without this block, Svelte rethrows the
+           rejection as an uncaught error. -->
     {/await}
   {/if}
 </RegistryProvider>

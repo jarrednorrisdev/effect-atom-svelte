@@ -24,6 +24,8 @@
     readonly label?: string;
     /** How many recent states to show; 6 by default. */
     readonly max?: number;
+    /** Keeps room for `max` states from the first one on, as `EventLog`'s `reserve` does. */
+    readonly reserve?: boolean;
     readonly result: AsyncResult.AsyncResult<A, unknown>;
   }
 
@@ -31,6 +33,7 @@
     format = String,
     label = "History",
     max = 6,
+    reserve = false,
     result,
     ...rest
   }: Props = $props();
@@ -52,4 +55,4 @@
   });
 </script>
 
-<EventLog entries={log.entries} {label} {max} {...rest} />
+<EventLog entries={log.entries} {label} {max} {reserve} {...rest} />

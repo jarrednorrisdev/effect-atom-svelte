@@ -1,3 +1,4 @@
+import { ready } from "./ready.ts";
 import { expect, test } from "./servers.ts";
 import { setPressed } from "./toggle.ts";
 
@@ -14,7 +15,7 @@ test.describe("Cookbook page", () => {
       await route.continue();
     });
     await page.goto("/cookbook");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const firstOpen = page.getByTestId("first-open");
     const state = page.getByTestId("first-open-state");
     // The demo store starts with todo 1 open and todo 2 done.
@@ -33,7 +34,7 @@ test.describe("Cookbook page", () => {
     page,
   }) => {
     await page.goto("/cookbook");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const feed = page.getByTestId("feed");
     const count = page.getByTestId("feed-count");
     await expect(feed).toContainText("Entry 10");
@@ -71,11 +72,32 @@ test.describe("Cookbook page", () => {
     await expect(page.getByTestId("polled-state")).toHaveText("Success");
   });
 
+  test("polling: a check doesn't move the examples below it", async ({
+    page,
+  }) => {
+    await page.goto("/cookbook");
+    await ready(page);
+    // Measured from the top of the page, so scrolling doesn't change it.
+    const top = () =>
+      page
+        .getByRole("button", { name: "GET /api/me" })
+        .evaluate(
+          (button) => button.getBoundingClientRect().top + window.scrollY
+        );
+    const checks = page.getByTestId("polled-history").getByRole("listitem");
+    await expect(checks).toHaveCount(2);
+    const before = await top();
+    // The first check adds two rows: waiting, then the count. A click below landing while the
+    // rows pushed the page down went to whatever moved under the pointer (#88).
+    await expect(checks).toHaveCount(4, { timeout: 5000 });
+    expect(await top()).toBe(before);
+  });
+
   test("debounced search: the search follows the debounced query", async ({
     page,
   }) => {
     await page.goto("/cookbook");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     await page.getByTestId("search").fill("str");
     await expect(page.getByTestId("debounced")).toHaveText("str");
     await expect(page.getByTestId("search-results").locator("li")).toHaveText([
@@ -91,7 +113,7 @@ test.describe("Cookbook page", () => {
     // fired between them. The page's clock is paused while typing, then let run.
     await page.clock.install();
     await page.goto("/cookbook");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     // The page's clock follows the real one until paused, so a second ahead is never in its past.
     await page.clock.pauseAt(Date.now() + 1000);
     await page.getByTestId("search").pressSequentially("sch", { delay: 50 });
@@ -118,7 +140,7 @@ test.describe("Cookbook page", () => {
     page,
   }) => {
     await page.goto("/cookbook");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const closed: string[] = [];
     page.on("requestfailed", (request) => {
       if (request.url().endsWith("/api/events")) {
@@ -156,7 +178,7 @@ test.describe("Cookbook page", () => {
     page,
   }) => {
     await page.goto("/cookbook");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const send = page.getByRole("button", { name: "GET /api/me" });
     const state = page.getByTestId("auth-state");
     const result = page.getByTestId("auth-result");
@@ -194,7 +216,7 @@ test.describe("Cookbook page", () => {
     page,
   }) => {
     await page.goto("/cookbook");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const count = page.getByTestId("class-count");
     await expect(count).toHaveText("2");
     await page.getByTestId("class-title").fill("Saved by a class");
@@ -213,7 +235,7 @@ test.describe("Cookbook page", () => {
     page,
   }) => {
     await page.goto("/cookbook");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const draft = page.getByTestId("registry-draft");
     const history = page.getByTestId("registry-history").locator("li");
     await draft.fill("First draft");
@@ -235,7 +257,7 @@ test.describe("Cookbook page", () => {
     expect(html).toMatch(/data-testid="load-count"[^>]*>2</u);
 
     await page.goto("/cookbook");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const loaded = page.getByTestId("load-count");
     const live = page.getByTestId("load-live-count");
     await expect(loaded).toHaveText("2");
@@ -253,7 +275,7 @@ test.describe("Cookbook page", () => {
 test.describe("Testing page", () => {
   test("the component under test runs on the page", async ({ page }) => {
     await page.goto("/testing");
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     const counter = page.getByRole("button", { name: "Count: 0" });
     await counter.click();
     await expect(page.getByRole("button", { name: "Count: 1" })).toBeVisible();

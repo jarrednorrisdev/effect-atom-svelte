@@ -29,6 +29,13 @@
     readonly label: string;
     /** How many of the most recent entries to show; 6 by default. */
     readonly max?: number;
+    /**
+     * Keeps room for `max` entries from the first entry on, so a log that fills on its own (a
+     * timer, a poll) doesn't push the content below it down as it grows. A reader's click can
+     * land on whatever moved under the pointer. The empty state isn't reserved: a log that the
+     * page fills at hydration moves once then, before anyone can click.
+     */
+    readonly reserve?: boolean;
   }
 
   const {
@@ -37,6 +44,7 @@
     entries,
     label,
     max = 6,
+    reserve = false,
     ...rest
   }: Props = $props();
 
@@ -49,7 +57,12 @@
   {#if shown.length === 0}
     <p class="empty">{empty}</p>
   {:else}
-    <ol aria-labelledby="{id}-label">
+    <ol
+      aria-labelledby="{id}-label"
+      style:grid-template-rows={reserve
+        ? `repeat(${max}, minmax(1lh, auto))`
+        : undefined}
+    >
       {#each shown as entry (entry.id)}
         <li
           data-tone={entry.tone}
