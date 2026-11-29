@@ -49,6 +49,10 @@ const history = (page: Page) =>
     () => (globalThis as { todosHistory?: string[] }).todosHistory ?? []
   );
 
+/**
+ * Waits for the layout's hydration mark. Not ready.ts's `ready`, which also waits for
+ * `networkidle`: a page with a live query keeps its stream open, so the network never idles.
+ */
 const hydrated = (page: Page) =>
   expect(page.locator("html[data-hydrated]")).toBeAttached();
 

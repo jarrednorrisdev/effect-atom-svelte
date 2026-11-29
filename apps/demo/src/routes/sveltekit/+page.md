@@ -149,7 +149,7 @@ Once nothing reads the atom, it stops following the query. SvelteKit itself keep
 
 <Aside type="note" title="Without remoteQueryAtom">
 
-A remote query that returns a dehydrated registry also reaches atoms, through [`HydrationBoundary`](/hydration#hydrationboundary), and a command can refresh it. That takes a serializable atom, a schema and a boundary per query, and the atom doesn't follow a `.set()`, an override or a live query. An atom made with `Atom.make(Effect.promise(() => getTodos()))` starts from the server's result too, but never hears of a refresh or a command.
+An atom that only awaits the query, as in `Atom.make(Effect.promise(() => getTodos()))`, starts from the server's result too, but never hears of a refresh or a command: see [An atom that calls a remote query goes stale](/hydration#hydrationboundary). A query that returns a dehydrated registry, passed to a `HydrationBoundary`, follows a command's refresh, but needs a serializable atom, a schema and a boundary per query, and doesn't follow a `.set()`, an override or a live query.
 
 </Aside>
 
