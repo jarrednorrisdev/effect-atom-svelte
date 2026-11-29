@@ -66,7 +66,7 @@ In development, the browser warns when a result the server sent doesn't decode w
 
 ### "only useAtomResult and useAtomSuspense send an atom's result to the browser"
 
-In development, the server warns when `useAtomValue` or `useAtom` reads a serializable atom that is still running, such as an atom made with `Atom.serializable`, or an `AtomRpc` or `AtomHttpApi` query with a `serializationKey`. Those two hooks render what the atom holds at that moment, without waiting, so its result isn't sent with the page, and the browser runs the atom again. The server warns once per key, and not when the page sends the result anyway: another component reads the atom with `useAtomResult` or `useAtomSuspense`, or a `HydrationBoundary` has its value.
+In development, the server warns when `useAtomValue` or `useAtom` reads a serializable atom that is still running, such as an atom made with `Atom.serializable`, or an `AtomRpc` or `AtomHttpApi` query with a `serializationKey`. Those two hooks render what the atom holds at that moment, without waiting, so its result isn't sent with the page, and the browser runs the atom again. The server warns once per key, and not when the page sends the result anyway: a `HydrationBoundary` above has its value, or a component rendered earlier, such as a parent, reads the atom with `useAtomResult` or `useAtomSuspense`. A component that does so later in the page sends the result, but the earlier plain read still warns.
 
 If the server should render the result, read the atom with `useAtomResult` or `useAtomSuspense`, which wait for it and send it. See [How the result travels](/hydration#how-the-result-travels). If the browser can load it, the atom doesn't need to be serializable.
 
