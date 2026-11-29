@@ -60,11 +60,7 @@ Like atoms, runtimes belong in a module, or a component's `<script module>`. `At
 
 ## When the layer is built
 
-The runtime is an atom itself, so it follows the usual [lifetimes](/lifetimes). It builds its layer the first time one of its atoms runs, and every atom made from it shares the services. When none of its atoms is in use any more, the runtime is disposed and the layer's resources are released.
-
-Within a registry, two runtimes given the same layer share one copy of it while either is in use. Once nothing uses the layer, it is released, and the next read builds it again. On the server, each request has its own registry and so its own services.
-
-The example at the top shows this: the pool is built when the first atom is read, shared by the second, and released when neither is read. Reading one again builds pool 2.
+The runtime is an atom itself, so it follows the usual [lifetimes](/lifetimes). It builds its layer the first time one of its atoms runs, shares the services among them, and releases the layer once none of them is held. The next read builds it again, as pool 2 in the example at the top shows. Within a registry, two runtimes given the same layer share one copy of it while either is in use. On the server, each request has its own registry and so its own services.
 
 ## Choosing a layer with `get`
 
@@ -78,12 +74,8 @@ The example below uses a `Dice` service with two layers, a fair die and a loaded
 
 `Atom.runtime.addGlobalLayer(layer)` adds a layer to every runtime, such as a logger or tracing for the whole app. Call it once at startup, before any runtime builds its layer.
 
-<Aside type="tip" title="Testing">
+## Elsewhere in these docs
 
-The runtime keeps its layer in an atom, `runtime.layer`, so a test can give it a different layer through `initialValues`. See [Replacing a runtime's layer](/testing#replacing-a-runtimes-layer).
-
-</Aside>
-
-`AtomRpc` and `AtomHttpApi` clients are services with a runtime of their own, which builds the client's protocol or HTTP client layer. See [RPC](/rpc) and [HTTP API](/http).
-
-A service can also write atoms, such as a toast service that mutations call: see [A service that writes atoms](/effect-code#a-service-that-writes-atoms).
+- *Testing:* the runtime keeps its layer in an atom, `runtime.layer`, so a test can give it a different layer through `initialValues`. See [Replacing a runtime's layer](/testing#replacing-a-runtimes-layer).
+- *RPC and HTTP API clients:* `AtomRpc` and `AtomHttpApi` clients are services with a runtime of their own, which builds the client's protocol or HTTP client layer. See [RPC](/rpc) and [HTTP API](/http).
+- *Services that write atoms:* a toast service that mutations call can write the list of toasts itself. See [A service that writes atoms](/effect-code#a-service-that-writes-atoms).

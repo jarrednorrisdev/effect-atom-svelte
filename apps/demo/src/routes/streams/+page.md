@@ -23,7 +23,7 @@ Some values change over time without anyone asking: a clock, a price feed, messa
 
 Pass `Atom.make` a `Stream` and the atom holds the latest item the stream emitted. The stream starts when something first reads the atom, and every reader shares it. It stops when the last reader goes away:
 
-<Example files={[{ html: clockAtomSource, name: "clock.ts" }, { html: clockSource, name: "clock.svelte" }, { html: readerSource, name: "reader.svelte" }]} hint="Turn on Reader B: it shows the same count, from the same stream. Turn off Reader A: the stream keeps running for B. Turn off B as well, and the log shows the stream stopped. Read again, and a new stream counts from 1."> <Clock /> </Example>
+<Example files={[{ html: clockAtomSource, name: "clock.ts" }, { html: clockSource, name: "clock.svelte" }, { html: readerSource, name: "reader.svelte" }]} hint="Turn on Reader B: it shows the same count, from the same stream. Turn off Reader A: the stream keeps running for B. Turn off B as well, and the log shows the stream stopped. Turn on Read clockAtom again, and a new stream counts from 1."> <Clock /> </Example>
 
 The value is an `AsyncResult`, as with [async atoms](/async-atoms):
 
@@ -54,8 +54,6 @@ A stream hands over its items in *chunks*: groups of items that are ready at the
 
 While a pull runs, the result is that same `Success` with `waiting` set, so the items pulled so far stay on screen.
 
-<Example files={[{ html: fruitSource, name: "fruit.svelte" }]} hint="Click Load more until it says No more fruit. Then turn on disableAccumulation and load again: items holds only the latest page, and the end arrives as a NoSuchElementError."> <Fruit /> </Example>
-
 *Example* (Loading the next page)
 
 ```ts
@@ -73,7 +71,9 @@ const loadMore = useAtomSet(fruitAtom);
 loadMore(); // pulls the next chunk
 ```
 
-So a pull takes a chunk, not one item. `Stream.paginate` emits each page as a chunk, so here each pull loads one page: three fruit, then three, then the last one. When a stream's source sends items faster than you pull, a chunk can hold several, as with a [streaming RPC](/rpc#streaming-procedures) over HTTP.
+<Example files={[{ html: fruitSource, name: "fruit.svelte" }]} hint="Click Load more until it says No more fruit. Then turn on disableAccumulation and load again: items holds only the latest page, and the end arrives as a NoSuchElementError."> <Fruit /> </Example>
+
+`Stream.paginate` emits each page as a chunk, so here each pull loads one page: three fruit, then three, then the last one. When a stream's source sends items faster than you pull, a chunk can hold several, as with a [streaming RPC](/rpc#streaming-procedures) over HTTP.
 
 <Aside type="note" title="The end shows up one pull late">
 

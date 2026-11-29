@@ -16,9 +16,9 @@ description: Read and write atoms from services, streams, tests and load functio
   import todosSource from "./todos.ts?highlight";
 </script>
 
-Components reach atoms through hooks such as `useAtomValue`. Code written as Effects has no component around it: a service, a helper that several mutations share, a test, a `load` function. It reaches atoms through the *registry* instead. The registry, from Effect's `effect/reactivity`, is the store that holds every atom's value. A `RegistryProvider` gives a page its registry, and on the server each request gets one of its own.
+Components reach atoms through hooks such as `useAtomValue`. Code written as Effects has no component around it: a service, a helper that several mutations share, a test, a `load` function. It reaches atoms through the [registry](/lifetimes) instead, as a service.
 
-To Effect code, the registry is a service, `AtomRegistry.AtomRegistry`, and the `Atom` module has functions that return effects needing it. A service that writes atoms asks for the registry the same way it asks for any other service.
+That service is `AtomRegistry.AtomRegistry`, and the `Atom` module has functions that return effects needing it. A service that writes atoms asks for the registry the same way it asks for any other service.
 
 ## The registry as a service
 
@@ -72,17 +72,17 @@ Neither mutation knows about `toastsAtom`. They call `Toasts.show`, and a test c
 
 `show` provides the registry itself so that its type stays `Effect<void>`. Without that, `AtomRegistry` would appear in the type of every effect that calls it. A `runtime.fn` would still run, as atoms provide the registry, but a caller elsewhere would have to provide it.
 
-The dismissal runs in a *fiber*, Effect's unit of work running on its own, like a lightweight thread. `Effect.forkIn(scope)` starts it in the layer's `Scope`, the Effect value that runs finalizers when it closes. So the toast still leaves after the mutation has finished.
+The dismissal runs in a *fiber*, Effect's unit of work running on its own, like a lightweight thread. A fiber forked with `Effect.forkChild` belongs to the mutation and is interrupted when it ends, so the toast would never leave. A `Scope` is Effect's value that runs finalizers when it closes. `Effect.forkIn(scope)` starts the fiber in the layer's `Scope` instead, which lasts as long as the runtime.
 
 <Aside type="caution" title="A background fiber runs only while the runtime is in use">
 
-A layer can also fork a fiber that writes atoms on its own, such as a poll. But a runtime builds its layer only when one of its atoms is read, and releases it when none is. Reading the plain atom the fiber writes doesn't count: the fiber may never start, or stop while the page still shows its last value. For state that background work keeps up to date, have the page read an atom made from the runtime: a [stream atom](/streams#stream-atoms), or `runtime.subscriptionRef` below.
+A layer can also fork a fiber that writes atoms on its own, such as a poll. But a runtime builds its layer only when one of its atoms is read, and releases it when none is. Reading the plain atom the fiber writes doesn't count: the fiber may never start, or stop while the page still shows its last value. For state that background work keeps up to date, have the page read an atom made from the runtime: a [stream atom](/streams#stream-atoms), or `runtime.subscriptionRef`, below.
 
 </Aside>
 
-### State the service owns: `runtime.subscriptionRef`
+## State a service keeps in a SubscriptionRef
 
-A `SubscriptionRef`, from Effect, is a `Ref` (a value that effects read and write) that also gives a stream of its changes. A service that keeps its state in one needs no atoms at all. `runtime.subscriptionRef` takes an effect that returns the ref and makes an atom of it. The atom follows the ref's changes, and writing to the atom sets the ref.
+A `SubscriptionRef`, from Effect, is a `Ref` (a value that effects read and write) that also gives a stream of its changes. A service that keeps its state in one needs no registry. `runtime.subscriptionRef` takes an effect that returns the ref and makes an atom of it. The atom follows the ref's changes, and writing to the atom sets the ref.
 
 *Example* (Presence kept up to date by the service)
 
@@ -119,18 +119,19 @@ Reading `onlineAtom` builds the layer, which starts the fiber. When the last rea
 
 ## Following an atom as a stream
 
+Inside an atom's own function, `get.stream` follows another atom without needing the registry service; in Effect code, `Atom.toStream` follows one through the registry service.
+
 An async atom that reads another atom with `get` runs again when that atom changes, and interrupts the run in progress. For a search box that is what you want, as in [Debounced search](/cookbook#debounced-search). For an autosave it isn't: a save interrupted after the request went out may or may not have reached the server.
 
-`get.stream(atom)` gives an atom's values as a `Stream` instead, and so does `Atom.toStream(atom)` in code without `get`. An atom made from that stream runs once and follows it, so a change doesn't interrupt anything. `Stream.flatMap` finishes the save in progress before it starts the next. Meanwhile `Stream.debounce` keeps only the latest draft, so the drafts in between are skipped.
+`get.stream(atom)` gives an atom's values as a `Stream` instead. An atom made from that stream runs once and follows it, so a change doesn't interrupt anything. `Stream.flatMap` finishes the save in progress before it starts the next. Meanwhile `Stream.debounce` keeps only the latest draft, so the drafts in between are skipped.
 
 <Example files={[{ html: autosaveAtomsSource, name: "autosave.ts" }, { html: autosaveSource, name: "autosave.svelte" }]} hint="Type a word and pause: the save takes 1.5 seconds. Type more while it runs: it finishes, then the next save starts. Turn on Read with get and do the same: your typing interrupts the save."> <Autosave /> </Example>
 
 [Step through the same typing with each version](/diagrams/autosave-get-vs-stream.html): with `get`, the second word interrupts the first save; with the stream, both saves finish.
 
-- `withoutInitialValue` skips the draft the atom holds when the stream starts, so opening the page doesn't save. The `get` version has no such option: it saves the draft it finds as soon as it is read.
+- `withoutInitialValue` skips the draft the atom holds when the stream starts, so opening the page doesn't save. The `get` version has no such option: it saves the draft it finds as soon as it is read. `Atom.toStream` has none either: add `Stream.drop(1)` to skip the current value.
 - `Stream.debounce` waits for a pause in typing, as [`Atom.debounce`](/cookbook#debounced-search) does for an atom. Without it, every draft typed during a save would wait its turn and be saved.
-- Each save is a stream of two items, `saving` and then `saved`, and the atom holds the latest. That is how the example shows a save in progress.
-- The result stays `waiting` for as long as the stream runs, which is as long as the atom is read. So `waiting` can't tell you a save is in progress: emit that from the stream as an item, as `save` does.
+- Each save is a stream of two items, `saving` and then `saved`, and the atom holds the latest. The result stays `waiting` for as long as the stream runs, which is as long as the atom is read, so `waiting` can't show a save in progress: the `saving` item does.
 - For an async atom, `get.streamResult` and `Atom.toStreamResult` give its successes only, and fail when it fails. `Atom.toStreamResult` also drops a success equal to the one before it.
 
 ## Outside an atom: tests and `load`
@@ -174,6 +175,7 @@ const seen = await Effect.gen(function* () {
     Stream.runCollect,
     Effect.forkChild
   );
+  // Lets the forked stream subscribe before the writes.
   yield* Effect.yieldNow;
   yield* Atom.set(countAtom, 1);
   yield* Atom.set(countAtom, 2);
