@@ -119,7 +119,11 @@ export const test = base.extend<
             new URL(web).port,
             "--strictPort",
           ],
-          { cwd: demoDir, env: { ...process.env, DEMO_API_ORIGIN: api } },
+          {
+            cwd: demoDir,
+            // E2E_FIXTURES turns on the fixture routes under /e2e (remote-query.test.ts).
+            env: { ...process.env, DEMO_API_ORIGIN: api, E2E_FIXTURES: "1" },
+          },
           web
         );
       } catch (error) {
