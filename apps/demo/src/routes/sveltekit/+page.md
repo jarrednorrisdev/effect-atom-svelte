@@ -1,6 +1,6 @@
 ---
 title: SvelteKit
-description: Set up a SvelteKit app for atoms, keep typed errors through handleError, and choose between prerendering and rendering per request.
+description: Set up a SvelteKit app for atoms, keep typed errors through handleError, read remote queries as atoms, and choose between prerendering and rendering per request.
 ---
 
 <script>
@@ -9,9 +9,13 @@ description: Set up a SvelteKit app for atoms, keep typed errors through handleE
 
   import BoundaryErrors from "./boundary-errors.svelte";
   import boundaryErrorsSource from "./boundary-errors.svelte?highlight";
+  import RemoteTodos from "./remote-todos-frame.svelte";
+  import remoteTodosSource from "./remote-todos.svelte?highlight";
+  import todoAtomsSource from "./todo-atoms.ts?highlight";
+  import todosRemoteSource from "./todos.remote.ts?highlight";
 </script>
 
-This page covers what a SvelteKit app needs beyond [Installation](/installation): error hooks that keep typed errors through `handleError`, starting atoms from request data, sending the visitor's credentials from the server, and choosing between prerendering and rendering per request. effect-atom-svelte itself doesn't depend on SvelteKit: for an app without it, see [Plain Svelte](/installation#plain-svelte-no-sveltekit).
+This page covers what a SvelteKit app needs beyond [Installation](/installation): error hooks that keep typed errors through `handleError`, remote queries as atoms, starting atoms from request data, sending the visitor's credentials from the server, and choosing between prerendering and rendering per request. effect-atom-svelte itself doesn't depend on SvelteKit: for an app without it, see [Plain Svelte](/installation#plain-svelte-no-sveltekit).
 
 ## Setting up an app
 
@@ -110,7 +114,44 @@ To render a failure on the server without the 500, read the atom with `includeFa
 
 A component can `await` the atoms it needs, and the server render waits for them, so a page needs no `load` function to render its data. After a change, the same component loads its new data in the browser, with the same code. [What the render waits for](/server-rendering#what-the-render-waits-for) shows it.
 
-To hand the results of `load` functions or remote functions to atoms, use [`HydrationBoundary`](/hydration#hydrationboundary).
+To read a remote query as an atom, use [`remoteQueryAtom`](#remote-queries-as-atoms). To hand the results of `load` functions to atoms, use [`HydrationBoundary`](/hydration#hydrationboundary).
+
+## Remote queries as atoms
+
+A *remote query* is SvelteKit's: a function made with `query` in a `.remote.ts` file. It runs on the server, the browser calls it over the network, and SvelteKit keeps its result for every component that calls it with the same argument. `remoteQueryAtom`, from `effect-atom-svelte/sveltekit`, turns one into an atom of an `AsyncResult`, which the hooks and other atoms read like any atom. It needs SvelteKit 3 with `experimental: { remoteFunctions: true }`, and is marked unstable, as remote functions are still experimental in SvelteKit.
+
+Pass it a function that calls the query. Every change SvelteKit makes to the query reaches the atom:
+
+- *A refresh.* `useAtomRefresh` calls the query's `refresh()`, as does calling `refresh()` yourself or SvelteKit's `refreshAll()`. The atom is `waiting` until the new result arrives.
+- *A command's update.* A command that refreshes or sets the query on the server sends its new result back with its own response, which SvelteKit calls a single-flight update, and the atom takes it without a second request. So does an optimistic `withOverride`, and a `.set()` in the browser.
+- *A live query.* For a `query.live`, the atom takes each value the server pushes, and `useAtomRefresh` reconnects it.
+
+In the example, Add runs `addTodo`, a command whose result carries the new list, so the atom never waits. Refresh runs `getTodos` again, and the atom waits for it. `countAtom` is an ordinary atom that reads `todosAtom`.
+
+<Example files={[{ html: remoteTodosSource, name: "remote-todos.svelte" }, { html: todoAtomsSource, name: "todo-atoms.ts" }, { html: todosRemoteSource, name: "todos.remote.ts" }]} hint="Add a todo: the list arrives with the command's response, and the history shows no waiting. Then click Refresh: the atom waits while getTodos runs again."> <RemoteTodos /> </Example>
+
+This page is prerendered, and SvelteKit can't call a query while it prerenders, so the example starts in the browser and fetches the list once. On a page rendered per request, the server's render calls the query and SvelteKit sends its result with the page, so the browser starts from it and fetches nothing. That holds when the render waits for the atom:
+
+- *Read it with `await useAtomResult` or `useAtomSuspense`.* `useAtomValue` doesn't wait, so the server renders `Initial` while the browser starts from SvelteKit's result. It warns about that in development.
+- *A `<svelte:boundary>` with a `pending` snippet* renders that on the server, and the browser then fetches the query.
+
+For a query that takes an argument, make one atom per argument with a family:
+
+```ts
+export const todoAtom = Atom.family((id: string) =>
+  remoteQueryAtom(() => getTodo(id))
+);
+```
+
+A failure holds SvelteKit's `App.Error`. In the browser that is what your `handleError` hook returned. In the server's render the library can't run your hook, so it holds SvelteKit's own: an `error(...)`'s body, or `{ status: 500, message: "Internal Error" }`. A field your hook adds, such as the `tag` that `handleServerError` keeps, is therefore only there in the browser, and markup that reads it changes as the page hydrates.
+
+Once nothing reads the atom, it stops following the query. SvelteKit itself keeps the query's result until the browser's garbage collector frees it, as it does for a query a component reads, and a `query.live` keeps its connection open until then.
+
+<Aside type="note" title="Without remoteQueryAtom">
+
+A remote query that returns a dehydrated registry also reaches atoms, through [`HydrationBoundary`](/hydration#hydrationboundary), and a command can refresh it. That takes a serializable atom, a schema and a boundary per query, and the atom doesn't follow a `.set()`, an override or a live query. An atom made with `Atom.make(Effect.promise(() => getTodos()))` starts from the server's result too, but never hears of a refresh or a command.
+
+</Aside>
 
 ## Starting atoms from request data
 

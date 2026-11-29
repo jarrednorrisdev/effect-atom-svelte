@@ -82,6 +82,18 @@ On the server, `useAtomResult` or `useAtomSuspense` read an atom whose result is
 
 A `useAtomResult` or `useAtomSuspense` call came after a top-level `await` in its component's script, where Svelte has stopped hydrating, so it missed the result the server sent. Call it before the first `await`, and await several hooks together with `Promise.all`. See [Call hooks before the first await](/hydration#call-hooks-before-the-first-await). The warning is shown in development only.
 
+### "read a remoteQueryAtom on the server before its query returned"
+
+In development, the server warns when `useAtomValue` or `useAtom` reads an atom made with [`remoteQueryAtom`](/sveltekit#remote-queries-as-atoms) before its query has returned. Those hooks don't wait, so the server's HTML shows the atom loading, while SvelteKit still sends the query's result with the page and the browser starts from it: the page changes as it hydrates. Read the atom with `await useAtomResult` or `useAtomSuspense`, so the render waits for the query.
+
+### "remoteQueryAtom needs SvelteKit 3"
+
+`remoteQueryAtom` follows the state SvelteKit 3's remote queries keep, and was called in an app with another version. Upgrade to SvelteKit 3 and turn on `experimental: { remoteFunctions: true }`, or hand the query's result to atoms with a [`HydrationBoundary`](/hydration#hydrationboundary).
+
+### "remoteQueryAtom's function must return a remote query"
+
+`remoteQueryAtom` takes a function that calls a remote `query` or `query.live`, as in `remoteQueryAtom(() => getTodos())`, and the function returned something else: a plain promise, say, or the result of a `prerender` function, which can't be refreshed. A prerendered result doesn't change, so read it with an ordinary atom, such as `Atom.make(Effect.promise(() => getPrices()))`.
+
 ### "provideRegistry takes an existing registry or options for a new one, not both"
 
 A `RegistryProvider` or `provideRegistry` got a `registry` along with `initialValues`, `scheduleTask`, `timeoutResolution` or `defaultIdleTTL`. Those options only apply to a registry the provider creates. Pass them to `AtomRegistry.make` when you create the registry instead.
