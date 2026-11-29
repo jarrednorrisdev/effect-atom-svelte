@@ -512,6 +512,9 @@ export type ValidationError = FormValidationError;
  * never compete with the form's errors, and an `onsubmit` that prevents the browser's submit,
  * submits the form, and moves focus to the first field with an error when validation fails.
  *
+ * `attrs.onsubmit` calls `submit()` with no arguments. A form whose `payload` takes arguments needs
+ * its own `onsubmit`.
+ *
  * @stability unstable
  * @since 0.4.0
  * @category models
@@ -580,7 +583,10 @@ export interface Instance<T, D, A, E, Args> extends Group<T> {
   }>;
   /** Whether the values differ from the last successful submit's. */
   readonly dirtySinceSubmit: boolean;
-  /** Attributes to spread on the `<form>` element: see `FormAttrs`. */
+  /**
+   * Attributes to spread on the `<form>` element: see `FormAttrs`. `attrs.onsubmit` calls
+   * `submit()` with no arguments. A form whose `payload` takes arguments needs its own `onsubmit`.
+   */
   readonly attrs: FormAttrs;
   /**
    * Decodes the values and, when they decode, writes the submit atom and waits for its result. A
@@ -588,7 +594,8 @@ export interface Instance<T, D, A, E, Args> extends Group<T> {
    * touch the fresh form. Instances that submit to the same `Atom.fn` share its one result: if
    * another instance writes it while this submit runs, this submit resolves with the other's
    * result, so give each instance its own atom. When the `RegistryProvider` that holds the form
-   * is destroyed mid-submit, the submit resolves as interrupted.
+   * is destroyed mid-submit, the submit resolves as interrupted. `attrs.onsubmit` calls `submit()`
+   * with no arguments. A form whose `payload` takes arguments needs its own `onsubmit`.
    */
   readonly submit: (
     ...args: [Args] extends [undefined] ? [] : [args: Args]
