@@ -140,7 +140,7 @@ class AtomCell<R, W> {
 
 const readOnly = (): never => {
   throw new Error(
-    `This atom value is read-only: useAtomValue and useAtomSuspense only read, as does useAtomRef for a ref without set, such as one from map. Write an atom with useAtom or useAtomSet, and a writable ref by assigning useAtomRef's current. ${troubleshooting("this-atom-value-is-read-only")}`
+    `This atom value is read-only: useAtomValue, useAtomResult and useAtomSuspense only read, as does useAtomRef for a ref without set, such as one from map. Write an atom with useAtom or useAtomSet, and a writable ref by assigning useAtomRef's current. ${troubleshooting("this-atom-value-is-read-only")}`
   );
 };
 
