@@ -73,7 +73,7 @@ Most apps need no options. Two are worth knowing from the start:
 
 | Option | Does |
 | --- | --- |
-| `initialValues` | Starting values, as `[atom, value]` pairs, such as data from a `load` function. An entry made with `Atom.initialValue(atom, value, { skipInitialRun: true })` keeps an effect or stream atom's value instead of running it again. See [Starting atoms from request data](/sveltekit#starting-atoms-from-request-data). |
+| `initialValues` | Starting values, as `[atom, value]` pairs, such as data from a `load` function. An effect or stream atom given one still runs when it is first read in the browser, unless its entry sets [`skipInitialRun`](/hydration#hydrationboundary). See [Starting atoms from request data](/sveltekit#starting-atoms-from-request-data). |
 | `registry` | An existing registry to provide instead of creating one, such as one a test made. You dispose of it yourself, and it can't be combined with the options that shape a new registry. On the server, never pass one that outlives the request: see [One registry per request](/server-rendering#one-registry-per-request). |
 
 The rest come up later: `defaultIdleTTL` in [Lifetimes](/lifetimes#keeping-atoms-alive), and `revalidateOnHydrate` in [Hydration](/hydration#running-again-after-hydration). [RegistryProvider](/reference#RegistryProvider) in the API reference lists them all. The provider reads its props once, when it creates the registry: changing `initialValues` or another prop later doesn't change the registry or create a new one.

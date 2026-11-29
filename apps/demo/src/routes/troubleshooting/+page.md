@@ -76,7 +76,7 @@ On the server, `useAtomSuspense` read an atom whose [server value](/server-rende
 
 ### "read an atom that has not started on the server"
 
-On the server, `useAtomResult` or `useAtomSuspense` read an atom whose result is `Initial` with nothing running it, such as an `Atom.fn` no one has called. Nothing would start it during the render, so instead of waiting forever, the hook rejects. Read the atom with `useAtomValue`, which renders `Initial`, or read it inside a `<svelte:boundary>` with a `pending` snippet, which the server renders instead. See [Server values](/server-rendering#server-values).
+On the server, `useAtomResult` or `useAtomSuspense` read an atom whose result is `Initial` with nothing running it, such as an `Atom.fn` no one has called. Nothing would start it during the render, so instead of waiting forever, the hook rejects. Read the atom with `useAtomValue`, which renders `Initial`, or read it inside a `<svelte:boundary>` with a `pending` snippet, which the server renders instead. See [What the render waits for](/server-rendering#what-the-render-waits-for).
 
 ### "got no value from the server, so it runs again in the browser"
 

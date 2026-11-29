@@ -102,6 +102,8 @@ A server render waits for the promises it awaits, and for nothing else. Whether 
 | `useAtomSuspense` in a component inside a boundary with `pending` | Renders the `pending` snippet, and leaves the content to the browser. |
 | `useAtomValue(atom)` | Doesn't wait, but still starts the atom. Renders whatever result the atom has when the render reaches it. |
 
+An atom nothing has started, such as an `Atom.fn` no one has called, never leaves `Initial`. On the server, `useAtomResult` and `useAtomSuspense` reject for it with an error that says so, rather than holding the response open. In the browser they wait, since something may still write it.
+
 `useAtomValue` starts the atom on the server as soon as the component sets up, so the result it renders depends on timing. Usually that is `Initial`, but if the atom finishes while the render waits on something else, it renders the value. The browser's first render usually starts from `Initial` again, so the two can disagree, and hydration can mismatch. Read data the first paint needs with one of the other hooks.
 
 *Example* (Content that must be in the first paint)
@@ -167,10 +169,6 @@ For an async atom, `Atom.withServerValueInitial` makes the server read it as `In
 
 In the browser, the hook runs the atom and waits for it as usual, so the component hydrates with the browser's result in place of the server's `Initial`.
 
-An atom nothing has started, such as an `Atom.fn` no one has called, never leaves `Initial` either. On the server, `useAtomResult` and `useAtomSuspense` reject for it with an error that says so, rather than holding the response open. In the browser they wait, since something may still write it.
-
-[Browser atoms](/browser) covers browser-only atoms in detail.
-
 <Example files={[{ html: serverValuesSource, name: "server-values.svelte" }]} hint="Compare each value with what the HTML has: the server rendered 1024 and Initial. Then resize the window and watch the width follow."> <ServerValues /> </Example>
 
 <Aside type="caution" title="Server values and getters">
@@ -178,3 +176,5 @@ An atom nothing has started, such as an `Atom.fn` no one has called, never leave
 A server value changes what the server renders, so the browser's first render can differ from the server's. That matters when the value picks which atom a component reads. See [A getter must pick the same atom](/hydration#a-getter-must-pick-the-same-atom).
 
 </Aside>
+
+[Browser atoms](/browser) covers browser-only atoms in detail.
