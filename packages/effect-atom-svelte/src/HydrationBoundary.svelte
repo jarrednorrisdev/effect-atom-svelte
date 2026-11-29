@@ -3,9 +3,8 @@
   Puts the state from `Hydration.dehydrate` (returned by a `load` or remote function) into the
   registry, for the components inside it.
 
-  Unlike the hooks, an effect or stream atom it hydrates runs again once read, in the server's
-  render as well as in the browser; set `skipInitialRun: true` in `Atom.serializable` to keep the
-  hydrated result.
+  Unlike the hooks, an effect or stream atom it hydrates runs again in the browser once read; set
+  `skipInitialRun: true` in `Atom.serializable` to keep the hydrated result.
 
   **Example** (Hydrating the state a load function dehydrated)
 
