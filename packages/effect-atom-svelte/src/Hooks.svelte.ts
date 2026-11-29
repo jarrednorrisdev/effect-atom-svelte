@@ -263,24 +263,33 @@ const dropInitialValueMark = (
   }
 };
 
+/** Whether a hook stops waiting at a result: it has left `Initial`, and isn't refreshing if asked. */
+const settles = (
+  result: AsyncResult.AsyncResult<unknown, unknown>,
+  suspendOnWaiting: boolean
+): boolean =>
+  result._tag !== "Initial" && !(suspendOnWaiting && result.waiting);
+
 /**
- * Whether the atom's own node holds an `Initial` a `HydrationBoundary` brought, which the server
- * builds and waits for rather than rendering. Since Effect 4.1, a value a boundary queued for the
- * atom's own node is applied as an initial value, as it always was for a wrapper's source. A
- * settled one is rendered as is, like any initial value: building the node would run the effect
- * again, after `load` ran it (#103). An `Initial` isn't: the hooks wait for it, as they did when
- * Effect applied it as the node's value (4.0), since it may be promise-encoded, with a result that
- * lands during the render.
+ * Whether the atom's own node holds a value a `HydrationBoundary` brought that the server builds
+ * and waits for rather than rendering. Since Effect 4.1, a value a boundary queued for the atom's
+ * own node is applied as an initial value, as it always was for a wrapper's source. A settled one
+ * is rendered as is, like any initial value: building the node would run the effect again, after
+ * `load` ran it (#103). An `Initial` isn't: the hooks wait for it, as they did when Effect applied
+ * it as the node's value (4.0), since it may be promise-encoded, with a result that lands during
+ * the render. Nor, for a reader with `suspendOnWaiting`, is a `Success` still waiting, as `load`
+ * sends for a running stream: that reader asked to wait for the refresh, so the stream runs again.
  */
-const boundaryInitial = (
+const boundaryWaitedFor = (
   registry: AtomRegistry.AtomRegistry,
   atom: Atom.Atom<unknown>,
-  value: unknown
+  value: unknown,
+  suspendOnWaiting: boolean
 ): boolean =>
   Atom.isSerializable(atom) &&
   queuedByBoundary(registry, atom[Atom.SerializableTypeId].key) &&
   AsyncResult.isAsyncResult(value) &&
-  AsyncResult.isInitial(value);
+  !settles(value, suspendOnWaiting);
 
 /**
  * On the server, the node holding an initial value for an atom, from `useAtomInitialValues` or a
@@ -288,6 +297,7 @@ const boundaryInitial = (
  * the value on and reads as its source. The server renders that value: mounting, reading or waiting
  * for the atom would build it, and a build runs the atom's read, the source's included, even when it
  * keeps the value. That read may be browser-only or start a request the value was there to save.
+ * `suspendOnWaiting` is the reader's option: with it, a boundary's waiting value is waited for.
  *
  * For a wrapper, this assumes it reads as its source, as every wrapper Effect makes with
  * `initialValueTarget` does. A user's `Atom.transform` given `initialValueTarget` that changes the
@@ -295,7 +305,8 @@ const boundaryInitial = (
  */
 const initialNodeOnServer = <A>(
   registry: AtomRegistry.AtomRegistry,
-  atom: Atom.Atom<A>
+  atom: Atom.Atom<A>,
+  suspendOnWaiting = false
 ): RegistryNode<A> | undefined => {
   if (BROWSER) {
     return undefined;
@@ -305,7 +316,8 @@ const initialNodeOnServer = <A>(
   if (!node.preserveInitialValueOnBuild) {
     return undefined;
   }
-  return target === atom && boundaryInitial(registry, atom, node._value)
+  return target === atom &&
+    boundaryWaitedFor(registry, atom, node._value, suspendOnWaiting)
     ? undefined
     : node;
 };
@@ -313,8 +325,10 @@ const initialNodeOnServer = <A>(
 /** Whether, on the server, an atom renders an initial value (see `initialNodeOnServer`). */
 const initialOnServer = (
   registry: AtomRegistry.AtomRegistry,
-  atom: Atom.Atom<unknown>
-): boolean => initialNodeOnServer(registry, atom) !== undefined;
+  atom: Atom.Atom<unknown>,
+  suspendOnWaiting = false
+): boolean =>
+  initialNodeOnServer(registry, atom, suspendOnWaiting) !== undefined;
 
 /** Keeps an atom for the server render: a node with an initial value is held, not mounted. */
 const serverMount = (
@@ -343,13 +357,6 @@ const awaitResult = <A, E>(
   Effect.runPromiseExit(AtomRegistry.getResult(registry, atom, options), {
     signal,
   });
-
-/** Whether a hook stops waiting at a result: it has left `Initial`, and isn't refreshing if asked. */
-const settles = (
-  result: AsyncResult.AsyncResult<unknown, unknown>,
-  suspendOnWaiting: boolean
-): boolean =>
-  result._tag !== "Initial" && !(suspendOnWaiting && result.waiting);
 
 /**
  * Waits for an async atom to settle, as `awaitResult` does, but resolves with the atom's own result
@@ -1369,8 +1376,15 @@ const seedOnServer = (
       // Not waited for if nothing has started it: the hook rejects once seeded. Waited for as the hook
       // waits, so with suspendOnWaiting the seed is the settled result the render shows, not one the
       // browser would run again because it was still waiting.
-      if (!initialOnServer(registry, atom) && !notStarted(registry.get(atom))) {
-        let settled = suspendOnWaiting;
+      // A later reader of the key that has already asked for the settled result counts too: a
+      // HydrationBoundary's waiting value is waited for only then (see initialNodeOnServer).
+      let settled =
+        suspendOnWaiting ||
+        (claim.first !== undefined && settledSeeds.has(claim.first));
+      if (
+        !initialOnServer(registry, atom, settled) &&
+        !notStarted(registry.get(atom))
+      ) {
         await awaitResult(registry, atom, { suspendOnWaiting: settled });
         // A later reader of the key may want the settled result once this one's wait has begun.
         if (!settled && claim.first && settledSeeds.has(claim.first)) {
@@ -1698,7 +1712,7 @@ export const useAtomResult = async <A, E>(
     return value;
   }
   // On the server, an initial value is what the render shows, with nothing to wait for.
-  if (initialOnServer(registry, atom)) {
+  if (initialOnServer(registry, atom, options?.suspendOnWaiting)) {
     release = serverMount(registry, atom);
     return value;
   }

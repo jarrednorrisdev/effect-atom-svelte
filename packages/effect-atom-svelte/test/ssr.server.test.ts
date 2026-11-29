@@ -694,6 +694,74 @@ describe("server rendering", () => {
       }
     );
 
+    test.each<"useAtomResult" | "useAtomSuspense">([
+      "useAtomResult",
+      "useAtomSuspense",
+    ])(
+      "%s with suspendOnWaiting runs the stream and waits for its settled result, which it sends",
+      async (hook) => {
+        const { atom, fetches, state } = await streamLoaded(
+          `boundary-stream-suspend-on-waiting-${hook}`
+        );
+        const registry = AtomRegistry.make();
+        onTestFinished(() => {
+          registry.dispose();
+        });
+        const { body, head } = await render(SsrHydrateAsync, {
+          props: {
+            registry,
+            setup: () => {
+              if (hook === "useAtomSuspense") {
+                const value = useAtomSuspense(atom, { suspendOnWaiting: true });
+                return () => value.current;
+              }
+              const result = useAtomResult(atom, { suspendOnWaiting: true });
+              return (async () => {
+                const live = await result;
+                return () => showFailing(live.current);
+              })();
+            },
+            state,
+          },
+        });
+        expect(body).toContain("<output>from the render</output>");
+        expect(fetches.runs).toBe(1);
+        // A waiting seed would have the browser run the stream again for a result it already has.
+        expect(head).toContain("from the render");
+        expect(head).not.toContain("waiting:true");
+      }
+    );
+
+    test("with a reader with suspendOnWaiting after one without, the settled result is sent", async () => {
+      const { atom, state } = await streamLoaded(
+        "boundary-stream-shared-suspend-on-waiting"
+      );
+      const registry = AtomRegistry.make();
+      onTestFinished(() => {
+        registry.dispose();
+      });
+      const { body, head } = await render(SsrHydrateAsync, {
+        props: {
+          registry,
+          setup: () => {
+            const first = useAtomResult(atom);
+            const second = useAtomResult(atom, { suspendOnWaiting: true });
+            return (async () => {
+              await first;
+              const live = await second;
+              return () =>
+                `${showFailing(live.current)} waiting ${live.current.waiting}`;
+            })();
+          },
+          state,
+        },
+      });
+      expect(body).toContain("<output>from the render waiting false</output>");
+      // The first reader claims the key, but the seed must be what the second one waited for.
+      expect(head).toContain("from the render");
+      expect(head).not.toContain("waiting:true");
+    });
+
     // The render's own run never finishes, so only the promise's result can end the wait. The
     // useAtomResult case goes red if the server renders a boundary's Initial as is; useAtomSuspense
     // computes an atom it waits for in any case, so its case pins only that the wait still ends.
@@ -1137,6 +1205,38 @@ describe("server rendering", () => {
       expect(fetched).toBe(0);
     }
   );
+
+  // Unlike a HydrationBoundary's waiting value, which suspendOnWaiting waits for, one from
+  // useAtomInitialValues is rendered as is.
+  test("useAtomResult with suspendOnWaiting renders a waiting initial value without computing the atom on the server", async () => {
+    let fetched = 0;
+    const atom = Atom.make(
+      Effect.sync(() => {
+        fetched += 1;
+        return "fetched";
+      })
+    ).pipe(
+      Atom.serializable({
+        key: "initial-waiting-suspend-on-waiting",
+        schema: AsyncResult.Schema({ success: Schema.String }),
+      })
+    );
+    const { body } = await renderSetup(() => {
+      useAtomInitialValues([
+        [atom, AsyncResult.success("initial", { waiting: true })],
+      ]);
+      const result = useAtomResult(atom, { suspendOnWaiting: true });
+      return (async () => {
+        const live = await result;
+        return () =>
+          live.current._tag === "Success"
+            ? `${live.current.value} waiting ${live.current.waiting}`
+            : live.current._tag;
+      })();
+    });
+    expect(body).toContain("<output>initial waiting true</output>");
+    expect(fetched).toBe(0);
+  });
 
   test("useAtomValue reading a serializable async atom warns once, in development, that its result isn't sent", async () => {
     const warned = allWarnings();
