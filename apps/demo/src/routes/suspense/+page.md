@@ -169,7 +169,7 @@ The script waits only once. From then on, `todos.current` updates like a `useAto
 
 `useAtomResult` takes two options. `suspendOnWaiting: true` makes the first `await` also wait for a refresh that is already running, instead of resolving with the result it is refreshing. `revalidateOnHydrate` runs a server-rendered atom again in the browser: see [Running again after hydration](/hydration#running-again-after-hydration). `useAtomSuspense` takes both too.
 
-An atom nothing has started, such as an `Atom.fn` no one has called, has no first result to wait for. In the browser, the `await` stays pending until something calls it. On the server, it rejects, so the render doesn't wait forever: see [Server values](/server-rendering#server-values).
+An atom nothing has started, such as an `Atom.fn` no one has called, has no first result to wait for. In the browser, the `await` stays pending until something calls it. On the server, it rejects, so the render doesn't wait forever: see [What the render waits for](/server-rendering#what-the-render-waits-for).
 
 In the example, a `<Notes>` component awaits `useAtomResult` in its script, inside a boundary with a `pending` snippet. Under it, its script's lines show where the script has got to:
 
