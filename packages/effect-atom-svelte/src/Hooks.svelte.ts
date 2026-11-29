@@ -1622,7 +1622,10 @@ const seedFromServer = (
  * @category models
  */
 export interface ResultOptions {
-  /** Treat a refreshing result as pending, so the first await also waits for the refresh. */
+  /**
+   * Treat a refreshing result as pending, so the await waits for the refresh instead of resolving
+   * with the current value.
+   */
   readonly suspendOnWaiting?: boolean | undefined;
   /**
    * Run a server-rendered atom again once the page has hydrated. Overrides `RegistryProvider`'s
@@ -1633,11 +1636,18 @@ export interface ResultOptions {
 
 /**
  * Awaits an async atom's first result, then returns a live handle to its `AsyncResult`. Use it as
- * a top-level `await` in a component script; server rendering waits for it, and with a
- * serialization key the browser starts from the server's result instead of running the atom
- * again. With a getter, only the first atom is awaited: when the getter picks another atom the
- * handle follows it, starting from that atom's current result (often `Initial`), and the
- * component's await does not run again. On the server, an atom with a `withServerValue` override
+ * a top-level `await` in a component script; server rendering waits for it. With a serialization
+ * key the browser starts from the server's result instead of running the atom again, unless
+ * `revalidateOnHydrate` is set, the server's result was still `waiting`, or the atom is a
+ * `staleTime` (`Atom.swr`) query that is stale or failed with no earlier success.
+ *
+ * Call it before the script's first `await` (for several atoms, in one `Promise.all`); an atom
+ * read after that `await` runs again in the browser. See
+ * [Call hooks before the first await](https://atom.jarrednorris.dev/hydration#call-hooks-before-the-first-await).
+ *
+ * With a getter, only the first atom is awaited: when the getter picks another atom the handle
+ * follows it, starting from that atom's current result (often `Initial`), and the component's
+ * await does not run again. On the server, an atom with a `withServerValue` override
  * reads as that value and is never computed. An atom that has not started, whose result is
  * `Initial` with nothing running, as an `Atom.fn` nothing has called, keeps the await pending in the
  * browser until something writes it; on the server, where nothing will during the render, the
@@ -1734,12 +1744,15 @@ export const useAtomResult = async <A, E>(
  */
 export interface SuspenseOptions {
   /**
-   * Treat a refreshing result as pending, so `await` waits for the refreshed value instead of
-   * resolving with the current one. The boundary keeps showing its content meanwhile; use
+   * Treat a refreshing result as pending, so the await waits for the refresh instead of resolving
+   * with the current value. The boundary keeps showing its content meanwhile; use
    * `$effect.pending()` to show progress.
    */
   readonly suspendOnWaiting?: boolean | undefined;
-  /** Resolve with the Success or Failure result instead of the value, rather than rejecting. */
+  /**
+   * Resolve with the whole `Success` or `Failure` result instead of the value, rather than
+   * rejecting when the atom fails.
+   */
   readonly includeFailure?: boolean | undefined;
   /**
    * Run a server-rendered atom again once the page has hydrated. Overrides `RegistryProvider`'s
@@ -1930,14 +1943,26 @@ const sharedWait = (
 /**
  * Exposes an async atom as a promise for `await` in markup or `$derived(await ...)`. The promise is
  * stable while the result is unchanged, and a new one is issued when the result changes, so Svelte
- * re-runs dependents only on real updates. Unchanged means the same atom and the same result
- * object: a refresh issues a new promise even if its value is equal, and so does a read after
- * every reader of a pending promise went away, as that wait was interrupted. Failures reject with the squashed cause, or resolve with
- * the `Failure` when `includeFailure` is set. On the server, an atom with a `withServerValue`
- * override resolves from that value and is never computed; if the value is `Initial`, the promise
- * rejects, so read it inside a `<svelte:boundary>` with a `pending` snippet. An atom that has not
- * started, whose result is `Initial` with nothing running, as an `Atom.fn` nothing has called,
- * stays pending in the browser until something writes it, and rejects on the server.
+ * re-runs dependents only on real updates. With a serialization key the browser starts from the
+ * server's result instead of running the atom again, unless `revalidateOnHydrate` is set, the
+ * server's result was still `waiting`, or the atom is a `staleTime` (`Atom.swr`) query that is
+ * stale or failed with no earlier success.
+ *
+ * Call it before the script's first `await` (for several atoms, in one `Promise.all`); an atom
+ * read after that `await` runs again in the browser. See
+ * [Call hooks before the first await](https://atom.jarrednorris.dev/hydration#call-hooks-before-the-first-await).
+ *
+ * - **A new promise.** Unchanged means the same atom and the same result object: a refresh issues
+ *   a new promise even if its value is equal, and so does a read after every reader of a pending
+ *   promise went away, as that wait was interrupted.
+ * - **Failures.** The promise rejects with `Cause.squash` of the cause, or resolves with the
+ *   `Failure` when `includeFailure` is set.
+ * - **On the server.** An atom with a `withServerValue` override resolves from that value and is
+ *   never computed; if the value is `Initial`, the promise rejects, so read it inside a
+ *   `<svelte:boundary>` with a `pending` snippet.
+ * - **An atom nothing has started.** One whose result is `Initial` with nothing running, as an
+ *   `Atom.fn` nothing has called, stays pending in the browser until something writes it, and
+ *   rejects on the server.
  *
  * **Example** (Awaiting an atom in the markup)
  *
