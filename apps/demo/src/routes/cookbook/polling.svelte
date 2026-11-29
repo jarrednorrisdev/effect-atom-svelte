@@ -3,21 +3,22 @@
 
   import { TodosRpc } from "#lib/clients.ts";
 
-  // Changes every three seconds while something reads it.
-  const everyThreeSeconds = Atom.readable((get) => {
-    let ticks = 0;
-    const interval = setInterval(() => {
-      ticks += 1;
-      get.setSelf(ticks);
-    }, 3000);
-    get.addFinalizer(() => clearInterval(interval));
-    return ticks;
-  });
-
-  // Fetches the list again on every tick. withServerValueInitial keeps the timer off
-  // the server, which would otherwise run it until the render ended.
+  // Fetches the list again on every tick of the signal below.
+  // withServerValueInitial keeps the timer off the server, which would
+  // otherwise run it until the render ended.
   const polledTodosAtom = TodosRpc.query("listTodos", undefined).pipe(
-    Atom.makeRefreshOnSignal(everyThreeSeconds),
+    Atom.makeRefreshOnSignal(
+      // Changes every three seconds while something reads it.
+      Atom.readable((get) => {
+        let ticks = 0;
+        const interval = setInterval(() => {
+          ticks += 1;
+          get.setSelf(ticks);
+        }, 3000);
+        get.addFinalizer(() => clearInterval(interval));
+        return ticks;
+      })
+    ),
     Atom.withServerValueInitial
   );
 </script>

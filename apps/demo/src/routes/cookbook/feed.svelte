@@ -5,16 +5,21 @@
   const pageSize = 10;
   const total = 50;
 
-  // Pages of ten entries, each taking a moment to arrive, as from a paginated API.
-  const entries = Stream.paginate(1, (first) =>
-    Effect.succeed([
-      Array.from({ length: pageSize }, (_, index) => `Entry ${first + index}`),
-      first + pageSize <= total ? Option.some(first + pageSize) : Option.none(),
-    ] as const).pipe(Effect.delay("300 millis"))
+  // Reads the first page, then the next one each time it is written to. The
+  // pages hold ten entries and each takes a moment, as from a paginated API.
+  const feedAtom = Atom.pull(
+    Stream.paginate(1, (first) =>
+      Effect.succeed([
+        Array.from(
+          { length: pageSize },
+          (_, index) => `Entry ${first + index}`
+        ),
+        first + pageSize <= total
+          ? Option.some(first + pageSize)
+          : Option.none(),
+      ] as const).pipe(Effect.delay("300 millis"))
+    )
   );
-
-  // Reads the first page, then the next one each time it is written to.
-  const feedAtom = Atom.pull(entries);
 </script>
 
 <script lang="ts">
