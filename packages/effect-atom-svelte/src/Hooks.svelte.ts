@@ -264,11 +264,30 @@ const dropInitialValueMark = (
 };
 
 /**
- * On the server, the node holding a value from `useAtomInitialValues` for an atom: its own, or its
- * source's for a wrapper such as `withRefresh`, which passes the value on and reads as its source.
- * The server renders that value: mounting, reading or waiting for the atom would build it, and a
- * build runs the atom's read, the source's included, even when it keeps the value. That read may be
- * browser-only or start a request the value was there to save.
+ * Whether the atom's own node holds an `Initial` a `HydrationBoundary` brought, which the server
+ * builds and waits for rather than rendering. Since Effect 4.1, a value a boundary queued for the
+ * atom's own node is applied as an initial value, as it always was for a wrapper's source. A
+ * settled one is rendered as is, like any initial value: building the node would run the effect
+ * again, after `load` ran it (#103). An `Initial` isn't: the hooks wait for it, as they did when
+ * Effect applied it as the node's value (4.0), since it may be promise-encoded, with a result that
+ * lands during the render.
+ */
+const boundaryInitial = (
+  registry: AtomRegistry.AtomRegistry,
+  atom: Atom.Atom<unknown>,
+  value: unknown
+): boolean =>
+  Atom.isSerializable(atom) &&
+  queuedByBoundary(registry, atom[Atom.SerializableTypeId].key) &&
+  AsyncResult.isAsyncResult(value) &&
+  AsyncResult.isInitial(value);
+
+/**
+ * On the server, the node holding an initial value for an atom, from `useAtomInitialValues` or a
+ * `HydrationBoundary`: its own, or its source's for a wrapper such as `withRefresh`, which passes
+ * the value on and reads as its source. The server renders that value: mounting, reading or waiting
+ * for the atom would build it, and a build runs the atom's read, the source's included, even when it
+ * keeps the value. That read may be browser-only or start a request the value was there to save.
  *
  * For a wrapper, this assumes it reads as its source, as every wrapper Effect makes with
  * `initialValueTarget` does. A user's `Atom.transform` given `initialValueTarget` that changes the
@@ -286,21 +305,12 @@ const initialNodeOnServer = <A>(
   if (!node.preserveInitialValueOnBuild) {
     return undefined;
   }
-  // Since Effect 4.1, a value a HydrationBoundary queued for the atom's own node is applied as an
-  // initial value too. It isn't one of these: it may be a promise-encoded Initial whose result lands
-  // during the render, which the hooks wait for, as they did when Effect applied it as the node's
-  // value (4.0). Only a wrapper's source received it as an initial value then, and still does.
-  if (
-    target === atom &&
-    Atom.isSerializable(atom) &&
-    queuedByBoundary(registry, atom[Atom.SerializableTypeId].key)
-  ) {
-    return undefined;
-  }
-  return node;
+  return target === atom && boundaryInitial(registry, atom, node._value)
+    ? undefined
+    : node;
 };
 
-/** Whether, on the server, an atom renders a value from `useAtomInitialValues`. */
+/** Whether, on the server, an atom renders an initial value (see `initialNodeOnServer`). */
 const initialOnServer = (
   registry: AtomRegistry.AtomRegistry,
   atom: Atom.Atom<unknown>
@@ -493,8 +503,9 @@ const subscribedReader = <A>(
     // await, keeps it for the request. The mounts are released when the server render ends,
     // because a registry passed in by the caller outlives the request (JND-17).
     // An atom with a withServerValue override is never computed on the server, so it is not mounted:
-    // mounting would run its real read, which is often browser-only. One with a value from
-    // useAtomInitialValues is held and read without building it (see initialNodeOnServer).
+    // mounting would run its real read, which is often browser-only. One with an initial value, from
+    // useAtomInitialValues or a HydrationBoundary, is held and read without building it (see
+    // initialNodeOnServer).
     // Once the render has ended, a read that switches atoms, as from a reader kept past the render,
     // takes no mount: nothing would release it.
     let ended = false;
