@@ -50,8 +50,8 @@ const history = (page: Page) =>
   );
 
 /**
- * Waits for the layout's hydration mark. Not ready.ts's `ready`, which also waits for
- * `networkidle`: a page with a live query keeps its stream open, so the network never idles.
+ * Waits for the layout's hydration mark. Not ready.ts's `ready`, which also waits until no request
+ * has been open for 500 ms: a page with a live query keeps its stream open, so that never comes.
  */
 const hydrated = (page: Page) =>
   expect(page.locator("html[data-hydrated]")).toBeAttached();

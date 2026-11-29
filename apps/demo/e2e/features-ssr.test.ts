@@ -196,6 +196,39 @@ test.describe("Hydration page", () => {
     await expect(fresh.last()).toContainText("Success browser");
   });
 
+  test("the browser's result in the revalidateOnHydrate example doesn't move the saved filter below it", async ({
+    page,
+  }) => {
+    // The example's history, right above the saved filter, starts with the server's result and
+    // adds the browser's 800 ms after the atom starts. A row added then pushed the saved filter's
+    // done button down as a click on it landed (#88). Its height is read at each change to the
+    // page, so the one-row state is always seen, however fast the second row follows.
+    await page.addInitScript(() => {
+      const heights: Record<number, number> = {};
+      Object.assign(window, { freshHistoryHeights: heights });
+      new MutationObserver(() => {
+        const history = document.querySelector(
+          '[data-testid="revalidate-fresh-history"]'
+        );
+        const rows = history?.querySelectorAll("li").length ?? 0;
+        if (history && rows > 0 && !(rows in heights)) {
+          heights[rows] = history.getBoundingClientRect().height;
+        }
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.goto("/hydration");
+    await expect(
+      page.getByTestId("revalidate-fresh-history").getByRole("listitem").last()
+    ).toContainText("Success browser");
+    const heights = await page.evaluate(
+      () =>
+        (window as unknown as { freshHistoryHeights: Record<number, number> })
+          .freshHistoryHeights
+    );
+    expect(Object.keys(heights)).toEqual(["1", "2"]);
+    expect(heights[2]).toBe(heights[1]);
+  });
+
   test("a saved filter applies after mounting, without a hydration warning", async ({
     page,
   }) => {
