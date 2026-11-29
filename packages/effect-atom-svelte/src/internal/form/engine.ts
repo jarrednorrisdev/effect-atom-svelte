@@ -1065,7 +1065,6 @@ export class Engine {
   // run stops waiting. There is nothing left to release.
   #registryDisposed(): void {
     this.#disposed = true;
-    this.#disposeAfterSubmit = false;
     clearTimeout(this.#timer);
     this.#releases = [];
     this.#release();
