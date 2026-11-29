@@ -15,6 +15,7 @@ description: Recipes for common tasks, from route params and infinite scroll to 
   import LoadCount from "./load-count.svelte";
   import loadCountSource from "./load-count.svelte?highlight";
   import loadSource from "./+page.server.ts?highlight";
+  import eventsSource from "./events.ts?highlight";
   import messagesSource from "./messages.svelte?highlight";
   import Socket from "./socket.svelte";
   import socketSource from "./socket.svelte?highlight";
@@ -194,7 +195,7 @@ With an API that takes a cursor, build the stream with `Stream.paginate` around 
 
 A socket pushes messages whenever it likes. `Stream.callback` turns that into a stream: it hands you a queue, and you offer each message to it. An atom made from the stream holds the latest value. This one listens to server-sent events from the demo server with an `EventSource`:
 
-<Example files={[{ html: messagesSource, name: "messages.svelte" }, { html: socketSource, name: "socket.svelte" }]} hint="Click Connect: a message arrives every 600 milliseconds. Disconnect, then connect again: a new connection counts from 1."> <Socket /> </Example>
+<Example files={[{ html: messagesSource, name: "messages.svelte" }, { html: eventsSource, name: "events.ts" }, { html: socketSource, name: "socket.svelte" }]} hint="Click Connect: a message arrives every 600 milliseconds. Disconnect, then connect again: a new connection counts from 1."> <Socket /> </Example>
 
 The connection opens when something first reads `messagesAtom`. When the last reader goes, the registry stops the stream, which closes the scope, and the release closes the `EventSource`. `Stream.scan` keeps a count and the last five messages rather than only the latest. Keep such a list capped: a connection left open would otherwise grow it forever. `Atom.withServerValueInitial` keeps the connection closed on the server, where it has nothing to show.
 

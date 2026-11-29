@@ -15,6 +15,7 @@ description: Follow a Stream's latest value, or pull its items when you want the
   import readerSource from "./reader.svelte?highlight";
   import Fruit from "./fruit.svelte";
   import fruitSource from "./fruit.svelte?highlight";
+  import fruitStreamSource from "./fruit-stream.ts?highlight";
 </script>
 
 Some values change over time without anyone asking: a clock, a price feed, messages arriving on a socket. An atom backed by an Effect `Stream` follows the stream and always holds its latest value. A *pull atom* works the other way round: it reads the stream only when you ask, which suits paginated data.
@@ -71,7 +72,7 @@ const loadMore = useAtomSet(fruitAtom);
 loadMore(); // pulls the next chunk
 ```
 
-<Example files={[{ html: fruitSource, name: "fruit.svelte" }]} hint="Click Load more until it says No more fruit. Then turn on disableAccumulation and load again: items holds only the latest page, and the end arrives as a NoSuchElementError."> <Fruit /> </Example>
+<Example files={[{ html: fruitSource, name: "fruit.svelte" }, { html: fruitStreamSource, name: "fruit-stream.ts" }]} hint="Click Load more until it says No more fruit. Then turn on disableAccumulation and load again: items holds only the latest page, and the end arrives as a NoSuchElementError."> <Fruit /> </Example>
 
 `Stream.paginate` emits each page as a chunk, so here each pull loads one page: three fruit, then three, then the last one. When a stream's source sends items faster than you pull, a chunk can hold several, as with a [streaming RPC](/rpc#streaming-procedures) over HTTP.
 
