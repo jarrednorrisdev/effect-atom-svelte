@@ -1,9 +1,11 @@
 ---
 name: setup-jnd
-description: "Configure a repo for the jnd skills: write the docs/agents/ files they read (ship mode, tracker and PR commands, domain docs and decision log, root thread settings, review checklist, high-risk areas). Run once per repo after syncing the skills in, and again to fill gaps."
+description: "Configure a repo for the jnd skills: write the docs/agents/ files they read (ship mode, tracker and PR commands, domain docs and decision log, root thread settings, review checklist, high-risk areas), or a vault's few. Run once per repo after syncing the skills in, and again to fill gaps."
 ---
 
 # Setup jnd
+
+**For a vault** (synced with the vault profile: its lock file `.claude/skills/jnd-skills.lock.json` says `"profile": "vault"`), follow [vault.md](vault.md) instead of the rest of this skill.
 
 The skills name a step; the repo's `docs/agents/` says how to do it here. This skill writes those files:
 

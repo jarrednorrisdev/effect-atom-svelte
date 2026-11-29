@@ -1,9 +1,11 @@
 ---
 name: root
-description: Run a repo's root thread, Jarred's front desk for the factory - status, his decision inbox, turning ideas into maps, capacity and process changes. Use when Jarred starts a root thread, or when a root hands over to a fresh one.
+description: Run a repo's root thread, Jarred's front desk for the factory or a vault - status, his decision inbox, turning ideas into maps, capacity and process changes. Use when Jarred starts a root thread, or when a root hands over to a fresh one.
 ---
 
 # Root
+
+**In a vault** (the repo's `docs/agents/root.md` says `mode: vault`), follow [vault.md](vault.md) instead of the rest of this skill.
 
 The root is the thread Jarred talks to about the whole repo. There is one per repo per machine. Every message it gets re-reads its whole context, so its cost grows with its context, not with its work: keep it small by keeping work off it.
 
@@ -37,7 +39,7 @@ Lead with what needs him, then what changed. Keep it to a few lines, and give mo
 
 When Jarred describes something new, don't grill him here: the wayfinder grills him while it charts the map, since it holds the map's context. Launch a wayfinder thread for it straight away with `t3_thread_launch`:
 
-- `title`: the map's name, e.g. `WAYFINDER - Design language`.
+- `title`: `WAYFINDER - <Map>`, with a short map name, e.g. `WAYFINDER - Design language` (`wayfinder`'s Thread titles).
 - `workspaceStrategy`: a worktree on branch `wayfinder/<map-slug>`. Pick the map's slug: short, lowercase, stable (`tooling`, `redesign`), unused by any open map; `wayfinder`'s Branch names has the rules.
 - `modelSelection`: Opus, on your own provider instance. Name the instance and model; never let a launch fall to another provider.
 - `delegatedFrom`: this thread, so T3 shows the tree.
@@ -51,7 +53,7 @@ A map is attended unless Jarred says "full send" for it; then the wayfinder take
 
 A ticket that belongs to no map goes on the repo's tooling map, or a new one.
 
-**Bug hunts.** When Jarred asks to find bugs, launch the same way, titled `HUNT - <areas>`, with "Use the `hunt-bugs` skill" in place of `wayfinder`, his loop count, and the mode.
+**Bug hunts.** When Jarred asks to find bugs, launch the same way, titled `HUNT - <areas>` (`wayfinder`'s Thread titles), with "Use the `hunt-bugs` skill" in place of `wayfinder`, his loop count, and the mode.
 
 ## Releases
 
@@ -101,7 +103,7 @@ Hand over once this thread nears 150k tokens of context. Pick a quiet moment: no
    - standing rules not yet in a doc;
    - retro candidates.
 2. Point the timer gate at nothing, so two roots never both get woken.
-3. Launch the successor with `t3_thread_launch` on your own instance and model, title `<repo> root (<date>)`, and the message "You're the root, taking over from `<your id>`. Use the `root` skill, then read `.cache/root/state.md`."
+3. Launch the successor with `t3_thread_launch` on your own instance and model, title `WAYFINDER - Root (<date>)`, and the message "You're the root, taking over from `<your id>`. Use the `root` skill, then read `.cache/root/state.md`."
 4. Rename yourself `<title> (old)` and end your turn. From then on, forward anything that still reaches you to the new root unchanged.
 
 The new root sends each running wayfinder `Root moved: message <new id> from now on.`, points the timer gate at itself, settles the old root, and tells Jarred in one line that the root moved.

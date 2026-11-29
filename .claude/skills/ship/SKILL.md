@@ -23,7 +23,7 @@ The repo supplies the commands: its tracker doc and `docs/agents/` say how to re
 - **Deferred tools.** Preload the T3 tools you'll use in one `ToolSearch` call before the first one: `select:mcp__t3-code__link_pull_request,mcp__t3-code__t3_thread_send,mcp__t3-code__t3_thread_launch,mcp__t3-code__delegate_task,mcp__t3-code__t3_thread_organize,mcp__t3-code__t3_background_wait`. A direct call fails until then.
 - **Edit scripts go through the Write tool.** Write any script that edits files with the Write tool and run it by path; never pass one through a heredoc, `sed` or an inline `-e`, which drop backslashes on Git Bash (#223 lost them twice despite `gotchas.md`). Use Edit for a change whose text holds a backslash.
 - **Read the ticket** and its comments with the commands in the repo's tracker doc, not a guessed subcommand (on Forgejo, `forgejo.ts issue <n>` reads a ticket and `comments <n>` its thread; `forgejo.ts view` does not exist).
-- **Tier check.** Check the ticket against `wayfinder`'s `tiers.md` and the repo's high-risk areas before opening any source file. If the ticket is bigger than the model this thread runs on, stop before changing more: move it up a tier, comment on the ticket why, and report, so the parent relaunches it. Don't carry on under-powered. A ticket already on Opus that's too big is too big for one ticket: report that, and the parent splits it. If the tier was more than the work needed, finish, and suggest a lower tier for similar tickets in the report.
+- **Tier check.** Check the ticket against `wayfinder`'s `tiers.md` and the repo's high-risk areas before opening any source file. If the ticket is bigger than the model this thread runs on, stop before changing more: move it up a tier, comment on the ticket why (marker `tier-up`, `wayfinder`'s Tracker writes), and report, so the parent relaunches it. Don't carry on under-powered. A ticket already on Opus that's too big is too big for one ticket: report that, and the parent splits it. If the tier was more than the work needed, finish, and suggest a lower tier for similar tickets in the report.
 - **Branch.** A launched thread already runs in its own worktree on its branch; don't create another. On the default branch in a one-off thread, create a branch first, named per `wayfinder`'s Branch names when the work is a map's ticket.
 - **Set up the worktree** before reading or running anything in it: a worktree T3 creates has no installed dependencies and no build. Run the repo's setup from its AGENTS.md, which the launch message also names.
 
@@ -41,7 +41,7 @@ Record each answer where it belongs (the ticket's comment, the review comment's 
 
 In a full send or full stop there is no parent. Ask only when you cannot continue alone, and use `AskUserQuestion` so the thread shows it's waiting. Put all the context in the question: the PR link, what blocks you, and the options with your recommendation first. Decide everything else yourself with sensible defaults, and list those decisions in the report.
 
-**A ticket that ends in a decision, not a PR** (grilling, prototype, research): follow the skill its handoff names. A grilling or prototype ticket is worked with Jarred: in an attended map, put each round to him here, in this thread, and end your turn until he answers (the one exception to asking only your parent); in a full-send map, follow `grilling`'s "Full send". Record the resolution as the ticket's comment, close it, and go straight to step 7. Steps 1 to 6 are for changes.
+**A ticket that ends in a decision, not a PR** (grilling, prototype, research): follow the skill its handoff names. A grilling or prototype ticket is worked with Jarred: in an attended map, put each round to him here, in this thread, and end your turn until he answers (the one exception to asking only your parent); in a full-send map, follow `grilling`'s "Full send". Record the resolution as the ticket's comment (marker `resolution`, `wayfinder`'s Tracker writes), close it, and go straight to step 7. Steps 1 to 6 are for changes.
 
 ## 1. Make the change
 
@@ -71,7 +71,7 @@ Re-read the ticket's comments first: the ticket may have grown since you started
 
 Review fixes and landing run in a fresh, small thread, so they don't pay for this thread's context. Hand over only when this thread has used more than about 80k tokens of context; below that, go on to step 5 here. Launch it with `t3_thread_launch`:
 
-- `title`: your own title with ` · land` added.
+- `title`: your own title with `TICKET` (or `TASK`) swapped for `LAND`, as `wayfinder`'s Thread titles says.
 - `workspaceStrategy`: `{type: "existing_worktree", worktreePath: "<this worktree>"}`. Commit and push first.
 - `modelSelection`: Opus at medium effort (`wayfinder`'s `tiers.md`); it reviews and fixes.
 - `delegatedFrom`: your parent, when you have one.
@@ -85,7 +85,9 @@ On a ticket built in slices, each landed slice is such a break: if this thread h
 
 ## 5. Review
 
-Run `review-pr`. Send each **decide** to the parent as in "Asking for a decision", and apply the answer as `review-pr` says.
+Run `review-pr`, unless the repo's `docs/agents/review.md` has a **Review skip** setting and you are confident this change doesn't need a review: then skip it, and name the skip and its reason in the PR body and in your report. A repo without the setting reviews every PR.
+
+Send each **decide** to the parent as in "Asking for a decision", and apply the answer as `review-pr` says.
 
 Settle each reviewer (its `childThreadId`) as `wayfinder`'s Settling says, once you have read its report file.
 
@@ -95,7 +97,7 @@ Before landing, file any follow-up work as tickets. Then:
 
 - **`human:verify` on the ticket, or a full stop:** don't land. Report the PR as ready for Jarred and wait. A full stop also turns off any auto-merge and takes the PR out of any merge queue.
 - **Ship fast:** push into the release branch as [fast.md](fast.md) says, unless it's a small fix.
-- **Otherwise:** land with `land-pr` once `review-pr` ends mergeable. A review that stops short of mergeable doesn't land: report the PR and its open items.
+- **Otherwise:** land with `land-pr` once `review-pr` ends mergeable, or once you skipped it under the repo's **Review skip**. A review that stops short of mergeable doesn't land: report the PR and its open items.
 
 Make the landing this Bash call, with `<Land command>` the repo's whole **Land** entry from its `docs/agents/`. That entry already carries any memory watch and `land-lock.mjs`, so add neither again. Give `land-lock.mjs` a `--max-wait 5400` when the entry has none, wrap an entry that has no lock as `land-pr` says, and make `.cache/` first when the repo has none:
 

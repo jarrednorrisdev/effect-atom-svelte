@@ -60,6 +60,6 @@ Do NOT propose interfaces yet. After the file is written, ask the user: "Which o
 
 ### 3. Hand the pick to the root
 
-Once the user picks a candidate, it becomes a map, not a session here: send it to the repo's root thread (`t3_thread_list`, titled `<repo> root`) with `t3_thread_send`, as a new idea: the card's Files, Problem, Solution and Benefits, and the report's path. The root launches a wayfinder, which grills the user on it with `grilling`, `domain-modeling` and `codebase-design`. Tell the user the idea went to the root.
+Once the user picks a candidate, it becomes a map, not a session here: send it to the repo's root thread (`t3_thread_list`, titled `WAYFINDER - Root`) with `t3_thread_send`, as a new idea: the card's Files, Problem, Solution and Benefits, and the report's path. The root launches a wayfinder, which grills the user on it with `grilling`, `domain-modeling` and `codebase-design`. Tell the user the idea went to the root.
 
 **User rejects a candidate with a load-bearing reason?** Offer an ADR, framed as: _"Want me to record this as an ADR so future architecture reviews don't re-suggest it?"_ Only offer when the reason would actually be needed by a future explorer to avoid re-suggesting the same thing; skip ephemeral reasons ("not worth it right now") and self-evident ones.

@@ -58,7 +58,7 @@ Milestone: <vX.Y.Z, in ship fast>
 
 ## Tickets
 
-Each ticket carries one `wayfinder:<type>` label, one `model:<tier>` label (see [tiers.md](tiers.md)), and `human:verify` only when Jarred must see or play with the result himself before it lands. That should be rare: landing on its own is the default. A click-through after landing needs no label: it goes in the PR's "How to verify by hand". Those, plus what the tracker doc adds (such as a map label), are the only labels.
+Each ticket carries one `wayfinder:<type>` label, one `model:<tier>` label (see [tiers.md](tiers.md)), and `human:verify` only when Jarred must see or play with the result himself before it lands. That should be rare: landing on its own is the default. A click-through after landing needs no label: it goes in the PR's "How to verify by hand". Each **build** ticket also carries a pool label, `pool:build` when its thread runs `cargo` (or the repo's equivalent build or test command) while it works, `pool:code-only` when it doesn't; set it when you launch the ticket. The root's status command and the timer gate count pool use from it, and a build ticket with no pool label counts as build. Grilling, research and prototype tickets carry none and count toward no pool. Those, plus what the tracker doc adds (such as a map label), are the only labels.
 
 - **Research** (AFK): reading docs, third-party APIs or local sources to surface a fact a decision waits on. Resolved by a subagent with `research`.
 - **Prototype** (HITL): a cheap, rough artifact to react to, with `prototype`, when "how should it look" or "how should it behave" is the question.
@@ -126,8 +126,31 @@ No branch is ever named a bare map slug, nor `wayfinder/<map-slug>/...`: git can
 - **Your parent** is the thread whose message started you, usually the root. Its threadId is in your first message. Record your own `threadId` once from `t3_thread_list` (`currentThreadId`), verbatim, including any `mcp:` prefix.
 - **Launch with `t3_thread_launch`**, never `delegate_task`, so every thread shows in Jarred's thread list. Pass `delegatedFrom` (this thread), so T3 draws the tree, and an explicit worktree: `workspaceStrategy: {type: "worktree", baseRef: "main", branch: "<map-slug>/<type>/<slug>-<n>", startFromOrigin: true}` (see Branch names). In ship fast a build ticket's `baseRef` is its milestone's release branch, or a small fix's `main`.
 - **Launch on the ticket's tier**, per [tiers.md](tiers.md).
-- **Title each child under the map's subject**, e.g. `Design language: Type scale (#n)`, so the list reads as a tree.
-- **Hand over** to a fresh coordinator at a quiet moment once this thread nears 200k tokens of context: write the map's open state (running children, open questions, retro list) as a comment on the map ticket, launch the successor with the same message you were started with plus "Read the latest state comment on the map", tell each running child and your parent the new threadId, and end your turn.
+- **Title each child** as Thread titles says, e.g. `TICKET - Design language - Type scale - #42`.
+- **Hand over** to a fresh coordinator at a quiet moment once this thread nears 200k tokens of context: write the map's open state (running children, open questions, retro list) as a comment on the map ticket (marker `map-state-<k>`, Tracker writes), launch the successor with the same message you were started with plus "Read the latest state comment on the map", tell each running child and your parent the new threadId, and end your turn.
+
+## Thread titles
+
+Every thread you launch or delegate (`t3_thread_launch`'s `title`, `delegate_task`'s `title`) is titled `KIND - Map - Subject - IDs`, its parts joined by ` - `, so Jarred's list reads by kind first and the map's threads read as one family:
+
+- **KIND**, in capitals, one of: `WAYFINDER` (the root and each map's coordinator), `TICKET` (one ticket's work), `TASK` (work with no ticket: a fix-up, an audit, an ops job), `REVIEW` (a `review-pr` round), `LAND` (a landing thread), `HUNT` (a bug hunt), `RESEARCH`, `RELEASE` (release prep), or `CHAT` (a thread Jarred started himself). No other kinds.
+- **Map**: the map's short name, one to three words (`Minigame module`, `Logging`), the same words in every thread of the map. The coordinator is `WAYFINDER - <Map>`; whoever launches it picks the name, as short as the slug. The root is `WAYFINDER - Root`. A thread on no map leaves the part out.
+- **Subject**: what the thread does, in sentence case, a few words. A review is the work's subject plus the round (`… - S5 rule gates r1 - …`); a landing thread is the work's subject.
+- **IDs**, last: the ticket, then the PR as `PR #<n>`, e.g. `HUB-281 PR #129` or `#5099 PR #5122`; several tickets in a row (`#5078 #5077`). Leave out what doesn't exist yet: once a ticket thread files its PR, add it with `t3_thread_update` (`action: "rename"`).
+
+No version, mode or status in a title (`(v0.25.0)`, `(full send)`): the milestone and the map's Notes hold those.
+
+```
+WAYFINDER - Minigame module
+TICKET - Minigame module - S5 rule gates on ActiveMinigame - HUB-281 PR #129
+REVIEW - Minigame module - S5 rule gates r1 - HUB-281 PR #129
+LAND - Minigame module - S5 rule gates - HUB-281 PR #129
+TASK - Fix test-drive UI findings - PR #3442
+```
+
+## Tracker writes
+
+A step can rerun (a compacted context, a retried turn), so every step that comments on a ticket or changes its state checks first. Each comment ends with its **marker line**, `jnd: <kind> <ticket>` (plain text, so every tracker keeps it). Before posting, read the ticket's comments with the repo's tracker doc and skip the post when a comment already carries that marker; before a state change, read the ticket and skip it when the ticket is already in that state. A kind that can repeat on one ticket is numbered, `jnd: map-state-2 <ticket>`. Each step below names its kind.
 
 ## Message ids
 
@@ -148,7 +171,7 @@ T3's auto-settle is off and must never be relied on: it caused problems. A paren
 3. **Check the breakdown.** The last round shows Jarred the tickets you'd create: title, type, tier, and what blocks what. In ship fast it also asks which milestone they go into, once for the whole map, with your recommendation; he moves single tickets later, through the root or here. In full send, take your own list and milestone, the milestone tagged `to review`.
 4. **Create the map**: Destination and Notes filled in (with the mode, the map slug from your coordinator branch, and the cross-cutting questions every ticket grills, such as in-flight work on each state change, failure past retries, migrating old data), Decisions so far empty, the fog sketched into Not yet specified. Or adopt an existing map ticket.
 5. **Create the tickets**, each with its type, tier and, in ship fast, milestone, then wire blocking edges in a **second pass** (issues need ids before they can reference each other). Write cross-references in that pass too, with real ids: a placeholder `#<n>` links to an unrelated issue.
-6. **Run the research tickets** as parallel subagents (the Agent tool with worktree isolation, on the ticket's tier) that use `research`. Each works on a throwaway `<map-slug>/research/<name>-<n>` branch with its findings in one Markdown file, pushes the branch, opens no PR, posts a pointer comment on its ticket and closes it. Remove each one's worktree as Settling says once you hold its result. Then add every finding to Decisions so far yourself, in one edit, so parallel writers don't race on the map body.
+6. **Run the research tickets** as parallel subagents (the Agent tool with worktree isolation, on the ticket's tier) that use `research`. Each works on a throwaway `<map-slug>/research/<name>-<n>` branch with its findings in one Markdown file, pushes the branch, opens no PR, posts a pointer comment on its ticket (marker `research-pointer`, Tracker writes) and closes it. Remove each one's worktree as Settling says once you hold its result. Then add every finding to Decisions so far yourself, in one edit, so parallel writers don't race on the map body.
 
 Done when the map body is written, every ticket exists with its tier and blockers wired, and the research tickets are resolved.
 
@@ -206,7 +229,7 @@ Answer as soon as a question arrives: the child is stopped until you do.
 
 ## 4. On each report
 
-1. **Record a resolved decision ticket**: append a context pointer (gist and link) to Decisions so far. Graduate any fog the answer made specifiable into new tickets (create, then wire), clearing it from Not yet specified. Rule out of scope anything the answer shows sits past the destination. Update or close tickets the decision invalidates; `domain-modeling` says how to fix the open ones it overrides.
+1. **Record a resolved decision ticket**: append a context pointer (gist and link) to Decisions so far. Graduate any fog the answer made specifiable into new tickets (create, then wire), clearing it from Not yet specified. Rule out of scope anything the answer shows sits past the destination. Update or close tickets the decision invalidates, each with a comment naming the decision (marker `verdict`, Tracker writes: a rerun on a ticket that already has its comment posts nothing and leaves its state alone); `domain-modeling` says how to fix the open ones it overrides.
 2. **Forward** to running threads what they now need (a sibling's decision, a merged PR) with `t3_thread_send`, a new `clientRequestId` per message (Message ids).
 3. **Retro candidates:** add them to a running list, merging each into any earlier match and noting which children hit it.
 4. **Relaunch or split.** A child that stopped because its ticket outgrew its tier has already moved it up: relaunch it on the new tier, with the stopped thread's findings in the message. A ticket too big for Opus gets split. Note any lower tier a child suggests for similar tickets, and use it when charting the next ones.
@@ -220,6 +243,6 @@ Boundaries with other maps: message that map's thread to agree the line, ask it 
 
 ## 5. Destination
 
-When the last ticket closes, check the map: Not yet specified is empty or moved to Out of scope. Then close the map ticket, launch the next work its decisions call for (the next map, if any), and report to your parent: what the map decided and landed, what it launched, any `to review` decisions, and your retro list. End it with your own `Ready to settle` (Settling), once every child is settled.
+When the last ticket closes, check the map: Not yet specified is empty or moved to Out of scope. Then close the map ticket (marker `destination`, Tracker writes), launch the next work its decisions call for (the next map, if any), and report to your parent: what the map decided and landed, what it launched, any `to review` decisions, and your retro list. End it with your own `Ready to settle` (Settling), once every child is settled.
 
 Done when every launch has a `threadId`, reported as `[title](t3-thread://v1/<threadId>)`.

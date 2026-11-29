@@ -47,7 +47,7 @@ Call `orchestrator_capabilities` once per session: its `inheritedProviderInstanc
 A child that finds its ticket bigger than its tier doesn't carry on under-powered:
 
 1. It stops before making changes it can't finish well.
-2. It moves the ticket one tier up (sonnet → opus-low → opus) and comments on the ticket why, in a line or two.
+2. It moves the ticket one tier up (sonnet → opus-low → opus) and comments on the ticket why, in a line or two (marker `tier-up`, Tracker writes in `SKILL.md`).
 3. It reports to its parent, which relaunches the ticket on the new tier.
 
 Opus at medium is the top tier: a ticket too big for it is too big for one ticket, so the child reports that and the coordinator splits it.

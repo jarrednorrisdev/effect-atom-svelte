@@ -1,9 +1,9 @@
 ---
 name: land-pr
-description: Land a mergeable PR on main, one landing at a time per repo, and log how long it waited. Use from `ship` once `review-pr` ends mergeable, for a ship-fast release or small fix, or when Jarred says to land or merge a PR.
+description: Land a mergeable PR on main, one landing at a time per repo, and log how long it waited. Use from `ship` once `review-pr` ends mergeable (or was skipped under the repo's Review skip), for a ship-fast release or small fix, or when Jarred says to land or merge a PR.
 ---
 
-Land only a PR `review-pr` left mergeable, or one Jarred told you to land. The repo's `docs/agents/` names its **Land** command: it merges `origin/main` into the branch, runs the landing check on that tree, and puts the result on `main` (Taverncraft: `bun scripts/forgejo.ts pr merge <n>`; a GitHub or Forgejo repo: `node <this skill's folder>/land-github.mjs` or `land-forgejo.mjs` `<n> -- "<check>"...`, which also refuse a draft, uncommitted changes to tracked files, or the wrong branch). Merge the way the repo does; never use `--admin` or another bypass.
+Land only a PR `review-pr` left mergeable, one whose review `ship` skipped under the repo's **Review skip** setting (`docs/agents/review.md`; the PR body names the skip), or one Jarred told you to land. The repo's `docs/agents/` names its **Land** command: it merges `origin/main` into the branch, runs the landing check on that tree, and puts the result on `main` (Taverncraft: `bun scripts/forgejo.ts pr merge <n>`; a GitHub or Forgejo repo: `node <this skill's folder>/land-github.mjs` or `land-forgejo.mjs` `<n> -- "<check>"...`, which also refuse a draft, uncommitted changes to tracked files, or the wrong branch). Merge the way the repo does; never use `--admin` or another bypass.
 
 In ship fast (`ship`'s `fast.md`), a ticket goes into its release branch, not through here. This skill then lands two things: a release PR, prepared first by [release.md](release.md), and a small fix, with `ship-mode.md`'s **Small-fix land** in place of the Land entry.
 

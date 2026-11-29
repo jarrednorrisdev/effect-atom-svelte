@@ -68,7 +68,7 @@ Check docs an agent reads against the `writing-for-agents` skill, when the repo 
 
 <!-- fast -->
 
-**Ship fast**: nothing compiles, lints or tests this branch before its release, so this review is the gate. Check what a compiler would, even where the rest of this brief says to skip what lint and typecheck enforce: every signature, type, import and call the diff adds or changes must line up with its definition, both in this PR and in the code it builds on from earlier tickets in `{{base}}`, which has never compiled either. Read the definitions rather than trusting a ticket's description of them, and run nothing heavier than the tests this PR adds. A mismatch is a **fix**.
+**Ship fast**: nothing compiles, lints or tests this branch before its release, so this review is the gate. Check what a compiler would, even where the rest of this brief says to skip what lint and typecheck enforce: every signature, type, import and call the diff adds or changes must line up with its definition, both in this PR and in the code it builds on from earlier tickets in `{{base}}`, which has never compiled either. Read the definitions rather than trusting a ticket's description of them. Run nothing heavier than the tests this PR adds, and those only when their build is already warm; never start a cold build. A mismatch is a **fix**. Tests the PR lists under "Checks run" as "written, not run" are allowed in ship fast (release prep runs them): don't mark the PR down for them, but read each one closely, since nothing has run it.
 
 <!-- /fast -->
 
