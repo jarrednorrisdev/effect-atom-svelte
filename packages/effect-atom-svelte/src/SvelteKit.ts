@@ -10,11 +10,21 @@
  *
  * `useUnsavedChangesGuard` asks before leaving a page with a dirty form.
  *
+ * `remoteQueryAtom` turns a SvelteKit remote `query` or `query.live` into an atom that follows it.
+ *
  * @since 0.1.0
  */
-/// <reference types="@sveltejs/kit" />
 import { beforeNavigate, goto } from "$app/navigation";
-import { Effect } from "effect";
+import { isHttpError, VERSION } from "@sveltejs/kit";
+import { Cause, Effect, Option } from "effect";
+import { AsyncResult, Atom } from "effect/reactivity";
+import { BROWSER } from "esm-env";
+import { untrack } from "svelte";
+
+import { follow } from "./internal/follow.svelte.ts";
+import { assertSupportedKit } from "./internal/kitVersion.ts";
+import { markRemoteQueryAtom } from "./internal/remoteQueries.ts";
+import { troubleshooting } from "./internal/troubleshooting.ts";
 
 /**
  * The part of SvelteKit's `handleError` input that the hooks read. In SvelteKit 3, `kind` is
@@ -320,4 +330,230 @@ export const useUnsavedChangesGuard = (
       }
     })();
   });
+};
+
+/**
+ * The state SvelteKit keeps for a remote query in the browser: `current` holds the value once
+ * `ready` is `true`, `loading` is `true` while a fetch is in flight, and `error` is what the last
+ * fetch failed with.
+ *
+ * @stability unstable
+ * @since 0.5.0
+ * @category models
+ */
+export type RemoteQueryState<A> = {
+  readonly error: App.Error | undefined;
+  readonly loading: boolean;
+} & (
+  | { readonly current: undefined; readonly ready: false }
+  | { readonly current: A; readonly ready: true }
+);
+
+/**
+ * What `remoteQueryAtom` reads from a remote `query`: SvelteKit's `RemoteQuery` from `$app/server`
+ * has these, and more.
+ *
+ * @stability unstable
+ * @since 0.5.0
+ * @category models
+ */
+export type RemoteQueryLike<A> = PromiseLike<A> &
+  RemoteQueryState<A> & { readonly refresh: () => Promise<void> };
+
+/**
+ * What `remoteQueryAtom` reads from a remote `query.live`: SvelteKit's `RemoteLiveQuery` from
+ * `$app/server` has these, and more.
+ *
+ * @stability unstable
+ * @since 0.5.0
+ * @category models
+ */
+export type RemoteLiveQueryLike<A> = PromiseLike<A> &
+  RemoteQueryState<A> & { readonly reconnect: () => Promise<void> };
+
+type RemoteResource<A> = RemoteQueryLike<A> | RemoteLiveQueryLike<A>;
+
+const notAQuery = (value: unknown): Error => {
+  const returned =
+    typeof value === "object" && value !== null && "ready" in value
+      ? "a resource without refresh or reconnect, as from a prerender function"
+      : Object.prototype.toString.call(value);
+  return new Error(
+    `remoteQueryAtom's function must return a remote query or query.live, as in remoteQueryAtom(() => getTodos()), and it returned ${returned}. ${troubleshooting("remotequeryatoms-function-must-return-a-remote-query")}`
+  );
+};
+
+// A remote query or query.live has its state fields and a way to fetch again; a prerender
+// function's result has no refresh.
+const isRemoteResource = (value: unknown): boolean => {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  return "ready" in value && ("refresh" in value || "reconnect" in value);
+};
+
+const checked = <A>(value: RemoteResource<A>): RemoteResource<A> => {
+  if (!isRemoteResource(value)) {
+    throw notAQuery(value);
+  }
+  return value;
+};
+
+// SvelteKit's own body for an error, when its `handleError` hook adds nothing: an `error(...)`'s
+// body, or a 500. The hook can't be run from here, so this is what the server render holds.
+const defaultBody = (error: unknown): App.Error =>
+  isHttpError(error) ? error.body : { message: "Internal Error", status: 500 };
+
+// The query's state, as a result. An error wins over a value: SvelteKit keeps the last value when a
+// refresh fails, and that value becomes the failure's previous success.
+const toResult = <A>(
+  resource: RemoteResource<A>
+): AsyncResult.AsyncResult<A, App.Error> => {
+  const { error, loading } = resource;
+  if (error !== undefined) {
+    return AsyncResult.fail(error, {
+      previousSuccess: resource.ready
+        ? Option.some(AsyncResult.success(resource.current))
+        : Option.none(),
+      waiting: loading,
+    });
+  }
+  if (!resource.ready) {
+    return AsyncResult.initial(loading);
+  }
+  return AsyncResult.success(resource.current, { waiting: loading });
+};
+
+// Whether two results show the same state, so a run of the effect that changed nothing the atom
+// holds doesn't notify its readers.
+const sameResult = <A>(
+  a: AsyncResult.AsyncResult<A, App.Error>,
+  b: AsyncResult.AsyncResult<A, App.Error>
+): boolean => {
+  if (a._tag !== b._tag || a.waiting !== b.waiting) {
+    return false;
+  }
+  if (a._tag === "Success" && b._tag === "Success") {
+    return a.value === b.value;
+  }
+  if (a._tag === "Failure" && b._tag === "Failure") {
+    return (
+      Cause.squash(a.cause) === Cause.squash(b.cause) &&
+      Option.getOrUndefined(a.previousSuccess)?.value ===
+        Option.getOrUndefined(b.previousSuccess)?.value
+    );
+  }
+  return true;
+};
+
+const refreshQuery = (resource: RemoteResource<unknown>): void => {
+  if ("refresh" in resource) {
+    void resource.refresh();
+  } else {
+    void resource.reconnect();
+  }
+};
+
+/**
+ * Turns a SvelteKit remote `query` or `query.live` into an atom of its result, which follows every
+ * change SvelteKit makes to the query: a refresh, a `.set()`, a command's single-flight update, an
+ * optimistic `withOverride` and a live push. Pass a function that calls the query, so the atom calls
+ * it in each server render and in the browser. Needs SvelteKit 3 with
+ * `experimental.remoteFunctions`.
+ *
+ * - *Server.* The render calls the query, so SvelteKit sends its result with the page and the
+ *   browser starts from it without fetching again. Read the atom with `await useAtomResult` or
+ *   `useAtomSuspense`: `useAtomValue` renders `Initial` on the server, and warns in development.
+ *   Under a `<svelte:boundary>` with a `pending` snippet, the server renders that, and the browser
+ *   fetches the query.
+ * - *Refresh.* `useAtomRefresh` and `registry.refresh` call the query's `refresh()`, or
+ *   `reconnect()` for a live query, and the atom is `waiting` until the new value arrives.
+ * - *Failure.* A failure holds SvelteKit's `App.Error`, as `handleError` returned it in the
+ *   browser. On the server it holds SvelteKit's default body, as the library can't run your hook,
+ *   so a hook that adds fields to it changes the failure between the server's HTML and the browser.
+ * - *Arguments.* For a query that takes one, make a family:
+ *   `Atom.family((id: string) => remoteQueryAtom(() => getTodo(id)))`.
+ *
+ * **Example** (A todo list from a remote query)
+ *
+ * ```ts
+ * // src/routes/todos/atoms.ts
+ * import { remoteQueryAtom } from "effect-atom-svelte/sveltekit";
+ * import { getTodos } from "./todos.remote.ts";
+ *
+ * export const todosAtom = remoteQueryAtom(() => getTodos());
+ * ```
+ *
+ * ```svelte
+ * <script lang="ts">
+ *   import { useAtomRefresh, useAtomResult } from "effect-atom-svelte";
+ *   import { todosAtom } from "./atoms.ts";
+ *
+ *   const todos = await useAtomResult(todosAtom);
+ *   const refresh = useAtomRefresh(todosAtom);
+ * </script>
+ * ```
+ *
+ * @see {@link https://atom.jarrednorris.dev/sveltekit#remote-queries-as-atoms | Remote queries as atoms}
+ * @stability unstable
+ * @since 0.5.0
+ * @category remote functions
+ */
+export const remoteQueryAtom = <A>(
+  query: () => RemoteQueryLike<A> | RemoteLiveQueryLike<A>
+): Atom.Atom<AsyncResult.AsyncResult<A, App.Error>> => {
+  assertSupportedKit(VERSION);
+  const atom: Atom.Atom<AsyncResult.AsyncResult<A, App.Error>> = BROWSER
+    ? Atom.readable(
+        (get) => {
+          const resource = checked(query());
+          // Read untracked, so a reactive context the registry reads this in doesn't follow the query.
+          let last = untrack(() => toResult(resource));
+          let live = true;
+          const sync = () => {
+            if (!live) {
+              return;
+            }
+            const next = untrack(() => toResult(resource));
+            if (!sameResult(last, next)) {
+              last = next;
+              get.setSelf(next);
+            }
+          };
+          const stop = follow(() => toResult(resource), sync);
+          // A navigation renders the next page in a fork, whose effects wait for it to commit, while
+          // the fork waits for this atom: settle a pending first result through the query's promise.
+          if (last._tag === "Initial" || last.waiting) {
+            // A failed fetch is in the query's state too, so either way sync reads it from there.
+            Effect.runFork(
+              Effect.promise(() => Promise.resolve(resource)).pipe(
+                Effect.exit,
+                Effect.andThen(Effect.sync(sync))
+              )
+            );
+          }
+          get.addFinalizer(() => {
+            live = false;
+            stop();
+          });
+          return last;
+        },
+        // Asks SvelteKit to fetch again, rather than building the atom again.
+        () => {
+          refreshQuery(checked(query()));
+        }
+      )
+    : Atom.make(
+        // Called as the render reads the atom, so SvelteKit sends the result with the page. A
+        // function that returns no query is a defect, not the query's failure.
+        Effect.suspend(() => {
+          const resource = checked(query());
+          return Effect.tryPromise({
+            catch: defaultBody,
+            try: () => Promise.resolve(resource),
+          });
+        })
+      );
+  markRemoteQueryAtom(atom);
+  return atom;
 };

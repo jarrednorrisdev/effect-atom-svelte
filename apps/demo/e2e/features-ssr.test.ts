@@ -95,6 +95,66 @@ test.describe("SvelteKit page", () => {
     await page.getByRole("button", { name: "Todo 1" }).click();
     await expect(todo).toHaveText("Write the docs");
   });
+
+  test("remoteQueryAtom: a command's update arrives without waiting, a refresh waits", async ({
+    browserName,
+    page,
+  }) => {
+    // The example keeps the list in a cookie, which SvelteKit marks Secure on a production build
+    // served anywhere but localhost. WebKit on Linux drops a Secure cookie over plain http to
+    // 127.0.0.1, where the e2e servers listen, so there the list is gone at the next request.
+    const keepsCookie = browserName !== "webkit";
+    const remote: string[] = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.pathname.includes("/_app/remote/")) {
+        remote.push(`${request.method()} ${url.pathname.split("/").at(-1)}`);
+      }
+    });
+    await page.goto("/sveltekit");
+    const todos = page.getByTestId("remote-todos");
+    const count = page.getByTestId("remote-todos-count");
+    // The page is prerendered, so the example fetches the list once in the browser.
+    await expect(todos.getByRole("listitem")).toHaveText([
+      "Try remoteQueryAtom",
+    ]);
+    await expect(count).toHaveText("1 todo");
+    expect(remote).toStrictEqual(["GET getTodos"]);
+
+    await page.getByLabel("New todo").fill("Buy milk");
+    await page.getByRole("button", { exact: true, name: "Add" }).click();
+    await expect(todos.getByRole("listitem")).toHaveText([
+      "Try remoteQueryAtom",
+      "Buy milk",
+    ]);
+    await expect(count).toHaveText("2 todos");
+    // The command's response carried the list: no second GET, and no waiting.
+    expect(remote).toStrictEqual(["GET getTodos", "POST addTodo"]);
+    const history = page.getByTestId("remote-todos-history");
+    await expect(history).not.toContainText("waiting");
+
+    await page.getByRole("button", { exact: true, name: "Refresh" }).click();
+    await expect(history).toContainText("Success 2 todos, waiting");
+    await expect(page.getByTestId("remote-todos-state")).toHaveText("Success");
+    if (keepsCookie) {
+      await expect(count).toHaveText("2 todos");
+    }
+    expect(remote).toStrictEqual([
+      "GET getTodos",
+      "POST addTodo",
+      "GET getTodos",
+    ]);
+
+    if (!keepsCookie) {
+      return;
+    }
+    // The list is in the visitor's cookie, so it is still there after a reload.
+    await page.reload();
+    await expect(todos.getByRole("listitem")).toHaveText([
+      "Try remoteQueryAtom",
+      "Buy milk",
+    ]);
+  });
 });
 
 test.describe("Hydration page", () => {

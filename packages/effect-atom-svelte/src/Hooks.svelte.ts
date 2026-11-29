@@ -23,6 +23,7 @@ import {
   noSeed,
   revalidatesOnHydrate,
 } from "./internal/hydration.ts";
+import { isRemoteQueryAtom } from "./internal/remoteQueries.ts";
 import { onRenderEnd } from "./internal/renderEnd.ts";
 import { reportReads } from "./internal/scope.svelte.ts";
 import type { ReadKind } from "./internal/scope.svelte.ts";
@@ -417,6 +418,31 @@ const warnedUnsent = new Set<string>();
 /** The hooks that read an atom plainly, without sending its result to the browser. */
 type PlainRead = "useAtomValue" | "useAtom";
 
+const warnedRemoteQuery = new WeakSet<Atom.Atom<unknown>>();
+
+/**
+ * In development, warns once per atom that a plain read on the server met a remoteQueryAtom still
+ * waiting for its query. SvelteKit sends the query's result with the page anyway, so the browser
+ * starts from the value while the server's HTML shows the loading state.
+ */
+const warnRemoteQueryRead = (
+  atom: Atom.Atom<unknown>,
+  value: unknown,
+  hook: PlainRead
+): void => {
+  if (
+    !AsyncResult.isAsyncResult(value) ||
+    !value.waiting ||
+    warnedRemoteQuery.has(atom)
+  ) {
+    return;
+  }
+  warnedRemoteQuery.add(atom);
+  console.warn(
+    `effect-atom-svelte: ${hook} read a remoteQueryAtom on the server before its query returned, so the server's HTML shows it loading while the browser starts from SvelteKit's result. Read it with await useAtomResult or useAtomSuspense, so the render waits for the query. ${troubleshooting("read-a-remotequeryatom-on-the-server-before-its-query-returned")}`
+  );
+};
+
 /**
  * In development, warns once per key that a plain read on the server met a serializable async atom
  * still running: only useAtomResult and useAtomSuspense send an atom's result to the browser, so
@@ -430,6 +456,10 @@ const warnUnsent = (
   value: unknown,
   hook: PlainRead
 ): void => {
+  if (DEV && isRemoteQueryAtom(atom)) {
+    warnRemoteQueryRead(atom, value, hook);
+    return;
+  }
   const source = DEV ? serializableOf(atom) : undefined;
   if (!(source && AsyncResult.isAsyncResult(value)) || !value.waiting) {
     return;
