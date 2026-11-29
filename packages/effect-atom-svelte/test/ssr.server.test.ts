@@ -1230,7 +1230,7 @@ describe("server rendering", () => {
         effect === "synchronous" ? fetch : fetch.pipe(Effect.delay("1 millis"))
       ).pipe(
         Atom.serializable({
-          key: `initial-waiting-suspend-on-waiting-${hook}-${effect}`,
+          key: `waiting-seed-suspend-on-waiting-${hook}-${effect}`,
           schema: AsyncResult.Schema({ success: Schema.String }),
         })
       );
@@ -1257,8 +1257,9 @@ describe("server rendering", () => {
           : "<output>initial waiting true</output>"
       );
       expect(fetched).toBe(0);
-      // The value the server rendered is the one it sends.
-      expect(head).toContain("initial");
+      // The value the server rendered is the one it sends, still waiting.
+      expect(head).toContain('value:"initial",waiting:true');
+      expect(head).not.toContain("fetched");
     }
   );
 
