@@ -401,16 +401,28 @@ const inspectors = new WeakMap<AtomRegistry.AtomRegistry, Inspector>();
  * ```ts
  * import { getRegistry } from "effect-atom-svelte";
  * import { inspect } from "effect-atom-svelte/inspector";
+ * import type { Event } from "effect-atom-svelte/inspector";
+ * import { onMount } from "svelte";
  *
- * const events = [];
- * inspect(getRegistry()).subscribe((event) => events.push(event));
- * setInterval(() => {
- *   for (const event of events.splice(0)) {
- *     if (event._tag === "Built") {
- *       console.log(event.node.atom.label?.[0], event.cause._tag);
+ * const registry = getRegistry();
+ *
+ * // In onMount, so the server's registries aren't watched.
+ * onMount(() => {
+ *   const inspector = inspect(registry);
+ *   const queued: Event[] = [];
+ *   const stop = inspector.subscribe((event) => queued.push(event));
+ *   const timer = setInterval(() => {
+ *     for (const event of queued.splice(0)) {
+ *       if (event._tag === "Built") {
+ *         console.log(event.node.atom.label?.[0], event.cause._tag);
+ *       }
  *     }
- *   }
- * }, 1000);
+ *   }, 1000);
+ *   return () => {
+ *     stop();
+ *     clearInterval(timer);
+ *   };
+ * });
  * ```
  *
  * @stability unstable
@@ -534,8 +546,9 @@ export interface ScopeSnapshot {
 /**
  * An event a scope passes on: the inspector's `Event` for a node in the scope, with the node's
  * `id`, or `ScopeChanged` once its atoms, edges or hooks have changed, after the registry's work,
- * to take a new `snapshot()`. A node's `NodeAdded` arrives before the node is linked into the
- * scope, so it isn't passed on; the `ScopeChanged` that follows is.
+ * to take a new `snapshot()`. Calling `snapshot()` in the listener is safe on a `ScopeChanged`;
+ * the other events arrive while the registry is still updating. A node's `NodeAdded` arrives before
+ * the node is linked into the scope, so it isn't passed on; the `ScopeChanged` that follows is.
  *
  * @stability unstable
  * @since 0.2.0
@@ -850,11 +863,14 @@ class Scope implements InspectorScope {
  * const scope = provideInspectorScope();
  * $effect(() =>
  *   scope.subscribe((event) => {
- *     if (event._tag === "ScopeChanged") {
- *       draw(scope.snapshot());
- *     } else if (event._tag === "Updated") {
- *       pulse(event.id);
- *     }
+ *     // Draw on the next frame: a listener mustn't write Svelte state.
+ *     requestAnimationFrame(() => {
+ *       if (event._tag === "ScopeChanged") {
+ *         draw(scope.snapshot());
+ *       } else if (event._tag === "Updated") {
+ *         pulse(event.id);
+ *       }
+ *     });
  *   })
  * );
  * ```
