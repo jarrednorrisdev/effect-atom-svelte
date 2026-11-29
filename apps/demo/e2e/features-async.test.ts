@@ -427,10 +427,9 @@ test.describe("Streams page", () => {
 });
 
 test.describe("Atoms in Effect code page", () => {
-  /** Records page errors, and console errors and warnings, for the life of the page. */
+  /** Like `pageErrors`, and also records console errors and warnings. */
   const problems = (page: Page) => {
-    const seen: string[] = [];
-    page.on("pageerror", (error) => seen.push(error.message));
+    const seen = pageErrors(page);
     page.on("console", (message) => {
       const text = message.text();
       // WebKit warns about the site's preloaded fonts on every page; that isn't the examples'.

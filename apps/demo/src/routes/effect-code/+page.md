@@ -121,14 +121,14 @@ Reading `onlineAtom` builds the layer, which starts the fiber. When the last rea
 
 An async atom that reads another atom with `get` runs again when that atom changes, and interrupts the run in progress. For a search box that is what you want, as in [Debounced search](/cookbook#debounced-search). For an autosave it isn't: a save interrupted after the request went out may or may not have reached the server.
 
-`get.stream(atom)` gives an atom's values as a `Stream` instead, and so does `Atom.toStream(atom)` in code without `get`. An atom made from that stream runs once and follows it, so a change doesn't interrupt anything. `Stream.flatMap` finishes the save in progress, then saves the latest draft, skipping any in between.
+`get.stream(atom)` gives an atom's values as a `Stream` instead, and so does `Atom.toStream(atom)` in code without `get`. An atom made from that stream runs once and follows it, so a change doesn't interrupt anything. `Stream.flatMap` finishes the save in progress before it starts the next. Meanwhile `Stream.debounce` keeps only the latest draft, so the drafts in between are skipped.
 
 <Example files={[{ html: autosaveAtomsSource, name: "autosave.ts" }, { html: autosaveSource, name: "autosave.svelte" }]} hint="Type a word and pause: the save takes 1.5 seconds. Type more while it runs: it finishes, then the next save starts. Turn on Read with get and do the same: your typing interrupts the save."> <Autosave /> </Example>
 
 [Step through the same typing with each version](/diagrams/autosave-get-vs-stream.html): with `get`, the second word interrupts the first save; with the stream, both saves finish.
 
 - `withoutInitialValue` skips the draft the atom holds when the stream starts, so opening the page doesn't save. The `get` version has no such option: it saves the draft it finds as soon as it is read.
-- `Stream.debounce` waits for a pause in typing, as [`Atom.debounce`](/cookbook#debounced-search) does for an atom.
+- `Stream.debounce` waits for a pause in typing, as [`Atom.debounce`](/cookbook#debounced-search) does for an atom. Without it, every draft typed during a save would wait its turn and be saved.
 - Each save is a stream of two items, `saving` and then `saved`, and the atom holds the latest. That is how the example shows a save in progress.
 - The result stays `waiting` for as long as the stream runs, which is as long as the atom is read. So `waiting` can't tell you a save is in progress: emit that from the stream as an item, as `save` does.
 - For an async atom, `get.streamResult` and `Atom.toStreamResult` give its successes only, and fail when it fails.
