@@ -124,6 +124,6 @@ Requests made on the server don't carry the visitor's cookies, so a query that n
 With a `serializationKey`, what the visitor sees next depends on the error:
 
 - *A status the endpoint doesn't declare* is an `HttpClientError`, which the query turns into a defect. Defects aren't sent with the page, so the browser runs the query again, with its cookies.
-- *An error the API declares*, such as an `Unauthorized` from an auth middleware, is a typed error. It is sent, and the browser starts from it, so the visitor sees it until something refreshes the query.
+- *An error the API declares*, such as an `Unauthorized` from an auth middleware, is a typed error. It is sent, and without a `staleTime` the browser keeps it, so the visitor sees it until something refreshes the query or you set [`revalidateOnHydrate`](/hydration#running-again-after-hydration). A query with a `staleTime` fetches again straight away.
 
 `transformClient` can't send each visitor's own credentials, because it is the same function for every request. Like RPC's `protocol`, `httpClient` can instead be a function that reads an atom set for each request: [Sending the visitor's credentials](/sveltekit#sending-the-visitors-credentials) has the recipe.

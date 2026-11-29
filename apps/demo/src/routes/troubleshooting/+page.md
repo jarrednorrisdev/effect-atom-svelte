@@ -104,7 +104,7 @@ In development, a `RegistryProvider` warns when its `registry` or `revalidateOnH
 
 ### "This atom value is read-only"
 
-Something assigned `current` on what `useAtomValue` or `useAtomSuspense` returned, or on what `useAtomRef` returned for a read-only ref, such as one from `map`, for example with `bind:value`. Those only read. Use `useAtom` to read and write an atom. For a ref, `useAtomRef` and `useAtomRefPropValue` read and write a writable ref or one of its properties.
+Something assigned `current` on what `useAtomValue`, `useAtomResult` or `useAtomSuspense` returned, or on what `useAtomRef` returned for a read-only ref, such as one from `map`, for example with `bind:value`. Those only read. Use `useAtom` to read and write an atom. For a ref, `useAtomRef` and `useAtomRefPropValue` read and write a writable ref or one of its properties.
 
 ### "cannot wait for Atom.Reset"
 
@@ -147,7 +147,7 @@ For `AtomHttpApi`, set `baseUrl` the same way. In a real app, read the server's 
 
 ### Two copies of effect
 
-In a monorepo, a workspace package compiled from source can get its own copy of `effect`. Two copies have separate schemas and service tags, which then stop matching.
+In a monorepo, a workspace package compiled from source can get its own copy of `effect`. Most things still work across the two copies, schemas and services included, but each copy has its own `Reactivity` service: a mutation with `reactivityKeys` from one copy doesn't refresh an atom that `Atom.withReactivity` tagged with the other, so a list stays stale after a save.
 
 Make sure the bundler loads one copy, for example with `resolve.dedupe` in `vite.config.ts`:
 
@@ -175,7 +175,7 @@ A hook that gets a new atom on every read starts it again each time. An async at
 An atom's value lives in a registry, and the registry only keeps it while something needs it. When a value goes back to its default, look for one of these:
 
 - *Nothing was reading it.* When the last reader goes away, for example when you navigate to a page that doesn't show it, the registry disposes of the atom, and the next read starts again from the initial value. Call `useAtomMount` in a component that stays, such as the layout, to keep it while that component lives. `Atom.keepAlive` and an idle TTL work for every registry. See [Lifetimes](/lifetimes#keeping-atoms-alive).
-- *It was set through `initialValues`.* Atoms given a value by `RegistryProvider` are disposed like any other. Mount them with `useAtomMount` in the component that provides them, or give them `Atom.keepAlive`. `useAtomInitialValues` holds its atoms while its component lives, so call it in a component that stays, such as the layout. See [Starting atoms from request data](/sveltekit#starting-atoms-from-request-data).
+- *It was set through `initialValues`.* Atoms given a value by `RegistryProvider` are disposed like any other. Give them `Atom.keepAlive`, as in [Starting atoms from request data](/sveltekit#starting-atoms-from-request-data), or hold them with `useAtomMount` in a component below the provider, such as a child layout. `useAtomInitialValues` holds its atoms while its component lives, so call it in a component that stays, such as the layout.
 - *The atom is created inside a component.* `Atom.make` in a component's script makes a new atom each time the component is created. Define atoms at module level, in `<script module>` or a `.ts` file, or use a [family](/families) or a [scoped atom](/scoped-atoms) for one atom per key or per subtree.
 - *A second `RegistryProvider`.* Components below a nested provider read its registry, not the root one, and the provider disposes of its registry when it is destroyed. Keep one provider at the root unless you want a separate registry.
 - *A save never finished.* A mutation called with the default `"value"` mode is interrupted when its component is destroyed, so navigating away mid-save abandons it. See [Mutations](/mutations#waiting-for-the-result).

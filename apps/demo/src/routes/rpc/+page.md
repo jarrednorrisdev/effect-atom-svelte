@@ -131,7 +131,7 @@ When a page renders on the server, its queries run there too, and two things dif
 
 <Aside type="danger" title="A logged-out result can stick">
 
-If that query has a `serializationKey`, the server sends its failure with the page, and the browser starts from it. A hydrated atom doesn't run again unless you set [`revalidateOnHydrate`](/hydration#running-again-after-hydration), so the visitor sees the logged-out result until something refreshes the query.
+If that query has a `serializationKey` and no `staleTime`, the server sends its failure with the page, and the browser keeps it, so the visitor sees the logged-out result until something refreshes the query or you set [`revalidateOnHydrate`](/hydration#running-again-after-hydration). A query with a `staleTime` fetches again straight away.
 
 </Aside>
 
