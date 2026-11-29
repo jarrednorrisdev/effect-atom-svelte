@@ -44,7 +44,9 @@ const [getContextRegistry, setContextRegistry, hasContextRegistry] =
 let browserRegistry: AtomRegistry.AtomRegistry | undefined;
 
 /**
- * Returns the registry from the nearest `provideRegistry` or `RegistryProvider`.
+ * Returns the registry from the nearest `provideRegistry` or `RegistryProvider`. Call it while a
+ * component initializes, as Svelte reads context only then, and keep the registry it returns for
+ * later, such as for an event handler.
  *
  * In the browser a shared default registry is used when none is provided. On the server there is
  * no default: one module-level registry would share atom state between concurrent requests.
