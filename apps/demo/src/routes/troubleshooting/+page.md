@@ -64,6 +64,12 @@ In development, the server warns when a serializable atom's result doesn't encod
 
 In development, the browser warns when a result the server sent doesn't decode with the atom's schema. The page still works, but the browser runs the atom's effect again. Either the schema's encoded form doesn't decode back, as with a transformation that only works one way, or the server and the browser use different schemas for the key, such as one picked with `import.meta.env.SSR`. Check that the schema decodes what it encodes, and that both sides define the atom the same way.
 
+### "only useAtomResult and useAtomSuspense send an atom's result to the browser"
+
+In development, the server warns when `useAtomValue` or `useAtom` reads a serializable atom that is still running, such as an atom made with `Atom.serializable`, or an `AtomRpc` or `AtomHttpApi` query with a `serializationKey`. Those two hooks render what the atom holds at that moment, without waiting, so its result isn't sent with the page, and the browser runs the atom again. The server warns once per key, and not when the page sends the result anyway: a `HydrationBoundary` above has its value, or a component rendered earlier, such as a parent, reads the atom with `useAtomResult` or `useAtomSuspense`. A component that does so later in the page sends the result, but the earlier plain read still warns.
+
+If the server should render the result, read the atom with `useAtomResult` or `useAtomSuspense`, which wait for it and send it. See [How the result travels](/hydration#how-the-result-travels). If the browser can load it, the atom doesn't need to be serializable.
+
 ### "useAtomSuspense read an atom whose server value is pending"
 
 On the server, `useAtomSuspense` read an atom whose [server value](/server-rendering#server-values) is `Initial`, as with `Atom.withServerValueInitial`. The server never runs such an atom, so it has nothing to render. Read it inside a `<svelte:boundary>` with a `pending` snippet, which the server renders instead, or read it with `useAtomResult`.
@@ -98,7 +104,7 @@ Something read or wrote an atom through a registry that has been disposed. A `Re
 
 ### "Service not found"
 
-An atom from a runtime failed with a defect such as `Service not found: app/Weather`. The runtime's layer doesn't provide a service the effect uses. This often happens in tests, where a layer given through `initialValues` replaces the runtime's whole layer and isn't type-checked. Add the missing service to the layer. See [Replacing a runtime's layer](/testing#replacing-a-runtimes-layer).
+An atom from a runtime failed with a defect such as `Service not found: app/Weather`. The runtime's layer doesn't provide a service the effect uses. This often happens in tests, where a layer given through `initialValues` replaces the runtime's layer and isn't type-checked. Add the missing service to the layer. See [Replacing a runtime's layer](/testing#replacing-a-runtimes-layer).
 
 ### "Avoid calling fetch eagerly during server-side rendering"
 

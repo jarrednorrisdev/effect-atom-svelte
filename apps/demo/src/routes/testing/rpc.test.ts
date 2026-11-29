@@ -1,7 +1,6 @@
 import { TitleTooLong, Todo, TodoNotFound, TodosRpcs } from "@demo/domain";
 import { Effect, Layer, Stream } from "effect";
 import { RegistryProvider } from "effect-atom-svelte";
-import { Reactivity } from "effect/reactivity";
 import { RpcTest } from "effect/rpc";
 import { describe, expect, test } from "vitest";
 import { render } from "vitest-browser-svelte";
@@ -32,10 +31,7 @@ const makeHandlers = (todos: Todo[]) =>
 // The app's own client class, answered in memory by the handlers above.
 const TodosRpcTest = (todos: Todo[]) =>
   Layer.effect(TodosRpc)(RpcTest.makeClient(TodosRpcs, { flatten: true })).pipe(
-    Layer.provide(makeHandlers(todos)),
-    // Replacing the runtime's layer replaces its Reactivity too, which
-    // reactivityKeys need.
-    Layer.provideMerge(Reactivity.layer)
+    Layer.provide(makeHandlers(todos))
   );
 
 const renderTodos = (todos: Todo[]) =>

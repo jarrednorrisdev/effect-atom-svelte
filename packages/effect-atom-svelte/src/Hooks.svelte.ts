@@ -444,7 +444,7 @@ const warnUnsent = (
   }
   warnedUnsent.add(key);
   console.warn(
-    `effect-atom-svelte: ${hook} read the serializable atom "${key}" on the server while it was still running, but only useAtomResult and useAtomSuspense send an atom's result to the browser, so it runs again there. Read it with one of them. See https://atom.jarrednorris.dev/hydration#how-the-result-travels`
+    `effect-atom-svelte: ${hook} read the serializable atom "${key}" on the server while it was still running, but only useAtomResult and useAtomSuspense send an atom's result to the browser, so it runs again there. Read it with one of them. ${troubleshooting("only-useatomresult-and-useatomsuspense-send-an-atoms-result-to-the-browser")}`
   );
 };
 
@@ -822,7 +822,7 @@ export function useAtomSet(
       // Excluded by the types: a reset result is Initial, which never settles, so the wait would
       // never end.
       throw new TypeError(
-        `useAtomSet's ${mode} mode cannot wait for Atom.Reset; reset with a value mode setter`
+        `useAtomSet's ${mode} mode cannot wait for Atom.Reset; reset with a value mode setter. ${troubleshooting("cannot-wait-for-atomreset")}`
       );
     }
     // SAFETY: the overloads offer the promise modes only for an atom that holds an AsyncResult.
@@ -1221,7 +1221,7 @@ type ResultAtom<A, E> = Atom.Atom<AsyncResult.AsyncResult<A, E>>;
 
 const notStartedError = (hook: string): Error =>
   new Error(
-    `${hook} read an atom that has not started on the server: its result is Initial and nothing is running it, as for an Atom.fn that has not been called, so the render would wait for it forever. Read it with useAtomValue, which renders Initial, or inside a <svelte:boundary> with a pending snippet, which the server renders instead.`
+    `${hook} read an atom that has not started on the server: its result is Initial and nothing is running it, as for an Atom.fn that has not been called, so the render would wait for it forever. Read it with useAtomValue, which renders Initial, or inside a <svelte:boundary> with a pending snippet, which the server renders instead. ${troubleshooting("read-an-atom-that-has-not-started-on-the-server")}`
   );
 
 /** One serialization key's seed in a registry, shared by every component using that key. */

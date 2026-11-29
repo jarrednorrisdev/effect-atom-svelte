@@ -6,9 +6,9 @@
     readonly lang: string;
   }
 
-  // keepAlive, so a draft outlives the moment you switch away from it
-  // (see Keeping a family's atoms, below).
-  const newDraft = () => Atom.make("").pipe(Atom.keepAlive);
+  // An idle TTL, so a draft outlives the moment you switch away from it, and a draft
+  // left alone for five minutes is let go (see Keeping a family's atoms, below).
+  const newDraft = () => Atom.make("").pipe(Atom.setIdleTTL("5 minutes"));
 
   // The family compares keys by their contents.
   const draftAtom = Atom.family((_key: Key) => newDraft());

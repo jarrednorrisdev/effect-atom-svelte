@@ -94,7 +94,7 @@ A page rendered from cookies differs from one visitor to the next, so keep it ou
 
 <Example files={[{ html: searchParamSource, name: "search-param.svelte" }]} hint="Type a word and watch the timeline: the atom changes on every key, the URL once, half a second after you stop. Then clear the box: the parameter goes away."> <SearchParam /> </Example>
 
-Writes to the URL are batched, and land half a second after the last change, with `history.pushState`, so each pause in typing adds a history entry. Changes to several parameters within that half second make one entry. An empty value removes the parameter. The new address keeps the path and the other parameters, but drops any `#hash`. Going back in the browser's history moves the atom to the URL's value again. The [debounced search](/cookbook#debounced-search) recipe in the Cookbook uses `Atom.searchParam` in a live search box.
+Writes to the URL are batched, and land half a second after the last change, with `history.pushState`, so each pause in typing adds a history entry. Changes to several parameters within that half second make one entry. An empty value removes the parameter. The new address keeps the path, the other parameters and any `#hash`. Going back in the browser's history moves the atom to the URL's value again. The [debounced search](/cookbook#debounced-search) recipe in the Cookbook uses `Atom.searchParam` in a live search box.
 
 <Aside type="caution" title="The server reads an empty string">
 
@@ -114,7 +114,7 @@ Writes to the URL are batched, and land half a second after the last change, wit
 
 <Example files={[{ html: focusSource, name: "focus.svelte" }]} hint="Switch to another tab and back: the atom computes again, and the count goes up. In the HTML shows the server value, not yet."> <Focus /> </Example>
 
-It listens on `window` as soon as it is computed, so on the server it throws. Give it a server value with `Atom.withServerValue`, as the example does. The atom is then never computed on the server, whichever hook reads it. See [Server rendering](/server-rendering#server-values).
+On the server there is no `window` to listen on, so the atom is computed once and never refreshed. Here that would put the server's time in the HTML, so the example gives the atom a server value of its own with `Atom.withServerValue`. The atom is then never computed on the server, whichever hook reads it. See [Server rendering](/server-rendering#server-values).
 
 <Aside type="tip" title="Stored values that pick an atom">
 

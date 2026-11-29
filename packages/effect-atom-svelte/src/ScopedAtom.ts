@@ -6,6 +6,8 @@
 import type { Atom } from "effect/reactivity";
 import { createContext } from "svelte";
 
+import { troubleshooting } from "./internal/troubleshooting.ts";
+
 /**
  * Marks a value as a `ScopedAtom`: every scoped atom has this key, set to this same string, as
  * Effect's own types carry a type id.
@@ -108,7 +110,7 @@ export const make = <A extends Atom.Atom<unknown>, Input = never>(
         const which = named ? `ScopedAtom "${name}"` : "ScopedAtom";
         const call = named ? `${name}.provide()` : "its provide()";
         throw new Error(
-          `${which} used outside of the component that provides it. Call ${call} in a parent component's script.`
+          `${which} used outside of the component that provides it. Call ${call} in a parent component's script. ${troubleshooting("used-outside-of-the-component-that-provides-it")}`
         );
       }
       return get();

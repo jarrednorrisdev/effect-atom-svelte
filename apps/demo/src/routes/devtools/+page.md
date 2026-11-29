@@ -33,7 +33,7 @@ Add the package as a development dependency:
 bun add -D effect-atom-svelte-devtools
 ```
 
-It reads the registry through effect-atom-svelte's inspector (`effect-atom-svelte/inspector`), which is new in effect-atom-svelte 0.2. Devtools 0.2 goes with effect-atom-svelte 0.2.
+It reads the registry through effect-atom-svelte's inspector (`effect-atom-svelte/inspector`), so each devtools release works with particular effect-atom-svelte versions. Its `peerDependencies` say which, and your package manager warns when the two don't match.
 
 ## Naming atoms
 
@@ -60,7 +60,7 @@ It names atoms declared at the top level of a module or of a component's script,
 
 Each component is named too (`Counter`, from `counter.svelte`), so tools can say which component reads each atom.
 
-The plugin only runs in the dev server. Pass `builds: true` to label production builds too, for a page that shows atoms' names in production, as this site does.
+The plugin only runs in the dev server. Pass `builds: true` to label production builds too, for a page that shows atoms' names in production, as this site does. It labels Svelte components and JavaScript and TypeScript modules, and leaves anything in `node_modules` alone; pass `include` or `exclude`, as Vite filter patterns, to change which files it labels.
 
 ### State across hot reloads
 
@@ -115,7 +115,7 @@ A cover sheet with the registry's totals, then one sheet per atom. A sheet shows
 
 ### Timeline
 
-Every computation, update, interruption and finalizer, newest first. A computation says why it ran: its first read, a refresh, or a change to an atom it reads. Click an atom's name to see only its rows.
+Every computation, update, interruption and finalizer, newest first. A computation says why it ran: its first read, a refresh, a change to an atom it reads, or an invalidation, such as a reactivity key a mutation invalidated or the atom refreshing itself. Click an atom's name to see only its rows.
 
 ### Settings
 
