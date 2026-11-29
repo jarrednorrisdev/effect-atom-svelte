@@ -333,7 +333,7 @@ export interface FieldAttrs {
 /**
  * One field of a form instance. Every property is reactive in a component. `value` can be
  * assigned, so `bind:value={field.value}` works; an assignment counts as input for validation
- * timing, and a change clears a server or manual error on the field and the form-level error.
+ * timing. Errors from `mapError` or `setErrors` clear as `setErrors` describes.
  *
  * @stability unstable
  * @since 0.4.0
@@ -562,9 +562,15 @@ export interface Instance<T, D, A, E, Args> extends Group<T> {
    */
   readonly submitResult: AsyncResult.AsyncResult<A, E>;
   /**
-   * A form-level error, on no field: `mapError`'s or `setErrors`' `form`, which shows at once and
-   * clears on any change to the values, at the next submit or on reset; or an error from a check on the whole Struct
-   * that gives no `path`, which shows only after `submit` or a `validate()` of the whole form.
+   * A form-level error, on no field, from one of two sources:
+   *
+   * - **`form` from `mapError` or `setErrors`.** It shows at once, and clears as `setErrors`
+   *   describes.
+   * - **A check on the whole Struct that gives no `path`.** It shows only after `submit` or a
+   *   `validate()` of the whole form. From then on it follows the latest check, clearing once the
+   *   values pass it, or on reset.
+   *
+   * While both are set, the first shows.
    */
   readonly rootError: string | undefined;
   /**
@@ -633,8 +639,9 @@ export interface Instance<T, D, A, E, Args> extends Group<T> {
   /**
    * Puts errors on fields or on the form; they show at once, and keep `valid` false while set. A
    * field's error clears when the value at its path changes, including from a change to a parent or
-   * a child path. The form-level error (`form`) clears on any change to the values, and at the
-   * next submit. Both clear on reset; blur, `validate` and a write of the same values leave them.
+   * a child path, and stays across a submit. The form-level error (`form`) clears on any change to
+   * the values, and at the next submit. Both clear on reset; blur, `validate` and a write of the
+   * same values leave them.
    * They don't stop a submit: it checks only the Schema, and the server checks the values again.
    */
   readonly setErrors: (errors: Errors<T>) => void;
@@ -714,9 +721,8 @@ export interface InstanceOptions<
   /**
    * Claims a typed failure: return errors to put on fields or the form, or `undefined` to leave
    * the failure in `submitResult`. Defects and interruptions are never passed here. The errors
-   * show at once and keep `valid` false while set. A field's error clears when the value at its
-   * path changes; the form-level one (`form`) on any change to the values. All of them clear at the
-   * next submit and on reset.
+   * show at once and keep `valid` false while set. They clear as `setErrors` describes, and all of
+   * `mapError`'s errors, field errors included, also clear at the next submit.
    */
   readonly mapError?: ((error: E) => Errors<T> | undefined) | undefined;
   /** Submit after each change that validates. Only for a submit that takes no arguments. */
