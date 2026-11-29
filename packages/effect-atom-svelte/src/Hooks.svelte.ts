@@ -2247,7 +2247,6 @@ export function useAtomSuspense<A, E>(
  * </form>
  * ```
  *
- * @see {@link https://atom.jarrednorris.dev/forms | Forms}
  * @stability unstable
  * @since 0.4.0
  * @category hooks

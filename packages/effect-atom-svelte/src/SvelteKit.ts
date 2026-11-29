@@ -256,7 +256,6 @@ const bypassFor = 2000;
  * });
  * ```
  *
- * @see {@link https://atom.jarrednorris.dev/forms | Forms}
  * @stability unstable
  * @since 0.4.0
  * @category forms
@@ -495,7 +494,6 @@ const refreshQuery = (resource: RemoteResource<unknown>): void => {
  * </script>
  * ```
  *
- * @see {@link https://atom.jarrednorris.dev/sveltekit#remote-queries-as-atoms | Remote queries as atoms}
  * @stability unstable
  * @since 0.5.0
  * @category remote functions

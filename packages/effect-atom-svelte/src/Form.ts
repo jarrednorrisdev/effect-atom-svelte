@@ -172,7 +172,6 @@ const definitionOf = (
  * );
  * ```
  *
- * @see {@link https://atom.jarrednorris.dev/forms | Forms}
  * @stability unstable
  * @since 0.4.0
  * @category constructors
