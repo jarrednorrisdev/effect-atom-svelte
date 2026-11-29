@@ -691,8 +691,9 @@ export interface BaseInstanceOptions<T> {
   readonly initialValues: T | (() => T);
   /**
    * Storage for the values that you own, such as an `Atom.kvs` draft that survives a reload. A
-   * write to it from code counts as a change made in code, not as typing. So does a field's write
-   * that the atom hands back changed (trimmed, say): the field loses its own timing for that change.
+   * write to it from code counts as a change made in code, not as input, as with `setValues`. So
+   * does a field write that the atom stores differently, such as trimmed: if the field is already
+   * touched, a broken check shows at once instead of waiting for its own timing.
    */
   readonly values?: Atom.Writable<T> | undefined;
   /**
