@@ -1,4 +1,4 @@
-import { Deferred, Effect, Schema, Stream } from "effect";
+import { Cause, Deferred, Effect, Schema, Stream } from "effect";
 import {
   AsyncResult,
   Atom,
@@ -183,6 +183,113 @@ const stateWith = (atom: Atom.Atom<number>, value: number) => {
   registry.dispose();
   return state;
 };
+
+/**
+ * A serializable effect atom that counts its runs, and the state `Hydration.dehydrate` gives once a
+ * `load` registry has computed it, to "from load". From then on the effect gives "from the render",
+ * so a server render that runs it again shows that, and `fetches.runs` counts the run.
+ */
+const loaded = (
+  key: string,
+  options: { readonly fails?: boolean; readonly skipInitialRun?: boolean } = {}
+) => {
+  const fetches = { answer: "from load", runs: 0 };
+  const atom = Atom.make(
+    Effect.suspend(() => {
+      fetches.runs += 1;
+      return options.fails === true
+        ? Effect.fail(fetches.answer)
+        : Effect.succeed(fetches.answer);
+    })
+  ).pipe(
+    Atom.serializable({
+      key,
+      schema: AsyncResult.Schema({
+        error: Schema.String,
+        success: Schema.String,
+      }),
+      skipInitialRun: options.skipInitialRun ?? false,
+    })
+  );
+  const load = AtomRegistry.make();
+  load.mount(atom);
+  const state = Hydration.dehydrate(load);
+  load.dispose();
+  fetches.answer = "from the render";
+  fetches.runs = 0;
+  return { atom, fetches, state };
+};
+
+/**
+ * As `loaded`, for a stream atom: `load` awaits its first item, "from load", while the stream goes
+ * on, so the state holds a Success that is still waiting, as a stream's result is. From then on the
+ * stream gives "from the render" and ends.
+ */
+const streamLoaded = async (key: string) => {
+  const fetches = { runs: 0 };
+  let answer = "from load";
+  // As slowStreamAtom: a stream atom's error type also takes in NoSuchElementError.
+  const atom = (
+    Atom.make(
+      Stream.suspend((): Stream.Stream<string, string> => {
+        fetches.runs += 1;
+        return answer === "from load"
+          ? Stream.concat(Stream.make(answer), Stream.never)
+          : Stream.make(answer);
+      })
+    ) as Atom.Atom<AsyncResult.AsyncResult<string, string>>
+  ).pipe(
+    Atom.serializable({
+      key,
+      schema: AsyncResult.Schema({
+        error: Schema.String,
+        success: Schema.String,
+      }),
+    })
+  );
+  const load = AtomRegistry.make();
+  load.mount(atom);
+  await Effect.runPromise(AtomRegistry.getResult(load, atom));
+  const state = Hydration.dehydrate(load);
+  load.dispose();
+  answer = "from the render";
+  fetches.runs = 0;
+  return { atom, fetches, state };
+};
+
+/** A result with a string error as text: its value, its error, or its tag. */
+const showFailing = (result: AsyncResult.AsyncResult<string, string>) => {
+  if (result._tag === "Success") {
+    return result.value;
+  }
+  return result._tag === "Failure"
+    ? `Failure ${String(Cause.squash(result.cause))}`
+    : result._tag;
+};
+
+type BoundaryReader = "useAtomValue" | "useAtomResult" | "useAtomSuspense";
+
+/** A setup that reads the atom with the hook, for a child of a HydrationBoundary. */
+const readInBoundary =
+  (
+    hook: BoundaryReader,
+    atom: Atom.Atom<AsyncResult.AsyncResult<string, string>>
+  ) =>
+  () => {
+    if (hook === "useAtomValue") {
+      const value = useAtomValue(atom);
+      return () => showFailing(value.current);
+    }
+    if (hook === "useAtomResult") {
+      const result = useAtomResult(atom);
+      return (async () => {
+        const live = await result;
+        return () => showFailing(live.current);
+      })();
+    }
+    const value = useAtomSuspense(atom);
+    return () => value.current;
+  };
 
 // Still running when read, as the unsent-result warning only fires for a result that is waiting.
 const stillRunning = (value: string) =>
@@ -483,6 +590,222 @@ describe("server rendering", () => {
       source.dispose();
       registry.dispose();
     });
+
+    // Effect 4.1 applies a boundary's value as an initial value, and a build then runs the effect
+    // even though it keeps the value: the request `load` made would be made again (#103).
+    test.each<[BoundaryReader, boolean]>([
+      ["useAtomValue", false],
+      ["useAtomResult", false],
+      ["useAtomSuspense", false],
+      ["useAtomSuspense", true],
+    ])(
+      "%s (in the markup at once: %s) renders the value it brought without running the atom's effect",
+      async (hook, markup) => {
+        const { atom, fetches, state } = loaded(
+          `boundary-no-rerun-${hook}-${markup}`
+        );
+        const registry = AtomRegistry.make();
+        onTestFinished(() => {
+          registry.dispose();
+        });
+        const { body } = await render(SsrHydrateAsync, {
+          props: { markup, registry, setup: readInBoundary(hook, atom), state },
+        });
+        expect(body).toContain("<output>from load</output>");
+        expect(fetches.runs).toBe(0);
+      }
+    );
+
+    test.each<BoundaryReader>(["useAtomValue", "useAtomResult"])(
+      "%s renders a Failure it brought without running the atom's effect",
+      async (hook) => {
+        const { atom, fetches, state } = loaded(
+          `boundary-no-rerun-failure-${hook}`,
+          {
+            fails: true,
+          }
+        );
+        const registry = AtomRegistry.make();
+        onTestFinished(() => {
+          registry.dispose();
+        });
+        const { body } = await render(SsrHydrateAsync, {
+          props: { registry, setup: readInBoundary(hook, atom), state },
+        });
+        expect(body).toContain("<output>Failure from load</output>");
+        expect(fetches.runs).toBe(0);
+      }
+    );
+
+    test("with skipInitialRun, renders the value it brought without running the atom's effect", async () => {
+      const { atom, fetches, state } = loaded("boundary-no-rerun-skip", {
+        skipInitialRun: true,
+      });
+      const registry = AtomRegistry.make();
+      onTestFinished(() => {
+        registry.dispose();
+      });
+      const { body } = await render(SsrHydrateAsync, {
+        props: { registry, setup: readInBoundary("useAtomValue", atom), state },
+      });
+      expect(body).toContain("<output>from load</output>");
+      expect(fetches.runs).toBe(0);
+    });
+
+    test("renders the value it brought for a wrapped atom's source without running the source", async () => {
+      const { atom, fetches, state } = loaded("boundary-no-rerun-wrapped");
+      const registry = AtomRegistry.make();
+      onTestFinished(() => {
+        registry.dispose();
+      });
+      const { body } = await render(SsrHydrateAsync, {
+        props: {
+          registry,
+          setup: readInBoundary(
+            "useAtomValue",
+            atom.pipe(Atom.withRefresh("1 hour"))
+          ),
+          state,
+        },
+      });
+      expect(body).toContain("<output>from load</output>");
+      expect(fetches.runs).toBe(0);
+    });
+
+    test.each<BoundaryReader>([
+      "useAtomValue",
+      "useAtomResult",
+      "useAtomSuspense",
+    ])(
+      "%s renders a stream's still-waiting Success it brought without running the stream",
+      async (hook) => {
+        const { atom, fetches, state } = await streamLoaded(
+          `boundary-no-rerun-stream-${hook}`
+        );
+        const registry = AtomRegistry.make();
+        onTestFinished(() => {
+          registry.dispose();
+        });
+        const { body } = await render(SsrHydrateAsync, {
+          props: { registry, setup: readInBoundary(hook, atom), state },
+        });
+        expect(body).toContain("<output>from load</output>");
+        expect(fetches.runs).toBe(0);
+      }
+    );
+
+    test.each<"useAtomResult" | "useAtomSuspense">([
+      "useAtomResult",
+      "useAtomSuspense",
+    ])(
+      "%s with suspendOnWaiting runs the stream and waits for its settled result, which it sends",
+      async (hook) => {
+        const { atom, fetches, state } = await streamLoaded(
+          `boundary-stream-suspend-on-waiting-${hook}`
+        );
+        const registry = AtomRegistry.make();
+        onTestFinished(() => {
+          registry.dispose();
+        });
+        const { body, head } = await render(SsrHydrateAsync, {
+          props: {
+            registry,
+            setup: () => {
+              if (hook === "useAtomSuspense") {
+                const value = useAtomSuspense(atom, { suspendOnWaiting: true });
+                return () => value.current;
+              }
+              const result = useAtomResult(atom, { suspendOnWaiting: true });
+              return (async () => {
+                const live = await result;
+                return () => showFailing(live.current);
+              })();
+            },
+            state,
+          },
+        });
+        expect(body).toContain("<output>from the render</output>");
+        expect(fetches.runs).toBe(1);
+        // A waiting seed would have the browser run the stream again for a result it already has.
+        expect(head).toContain("from the render");
+        expect(head).not.toContain("waiting:true");
+      }
+    );
+
+    test("with a reader with suspendOnWaiting after one without, the settled result is sent", async () => {
+      const { atom, state } = await streamLoaded(
+        "boundary-stream-shared-suspend-on-waiting"
+      );
+      const registry = AtomRegistry.make();
+      onTestFinished(() => {
+        registry.dispose();
+      });
+      const { body, head } = await render(SsrHydrateAsync, {
+        props: {
+          registry,
+          setup: () => {
+            const first = useAtomResult(atom);
+            const second = useAtomResult(atom, { suspendOnWaiting: true });
+            return (async () => {
+              await first;
+              const live = await second;
+              return () =>
+                `${showFailing(live.current)} waiting ${live.current.waiting}`;
+            })();
+          },
+          state,
+        },
+      });
+      expect(body).toContain("<output>from the render waiting false</output>");
+      // The first reader claims the key, but the seed must be what the second one waited for.
+      expect(head).toContain("from the render");
+      expect(head).not.toContain("waiting:true");
+    });
+
+    // The render's own run never finishes, so only the promise's result can end the wait. The
+    // useAtomResult case goes red if the server renders a boundary's Initial as is; useAtomSuspense
+    // computes an atom it waits for in any case, so its case pins only that the wait still ends.
+    test.each<BoundaryReader>(["useAtomResult", "useAtomSuspense"])(
+      "%s still waits for a promise-encoded value that lands during the render",
+      async (hook) => {
+        const key = `boundary-promise-wait-${hook}`;
+        const atom = Atom.make(
+          Effect.never as Effect.Effect<string, string>
+        ).pipe(
+          Atom.serializable({
+            key,
+            schema: AsyncResult.Schema({
+              error: Schema.String,
+              success: Schema.String,
+            }),
+          })
+        );
+        const { encode } = atom[Atom.SerializableTypeId];
+        // As Hydration.dehydrate(registry, { encodeInitialAs: "promise" }) gives for an atom still
+        // running in `load`: a waiting Initial, and a promise of its result.
+        const state = [
+          {
+            dehydratedAt: Date.now(),
+            key,
+            resultPromise: Effect.runPromise(
+              Effect.succeed(encode(AsyncResult.success("from load"))).pipe(
+                Effect.delay("20 millis")
+              )
+            ),
+            value: encode(AsyncResult.initial(true)),
+            "~effect/reactivity/Hydration/DehydratedAtom": true,
+          },
+        ] as unknown as Hydration.DehydratedAtom[];
+        const registry = AtomRegistry.make();
+        onTestFinished(() => {
+          registry.dispose();
+        });
+        const { body } = await render(SsrHydrateAsync, {
+          props: { registry, setup: readInBoundary(hook, atom), state },
+        });
+        expect(body).toContain("<output>from load</output>");
+      }
+    );
   });
 
   describe("the async hooks with a server value (JND-58)", () => {
@@ -882,6 +1205,38 @@ describe("server rendering", () => {
       expect(fetched).toBe(0);
     }
   );
+
+  // Unlike a HydrationBoundary's waiting value, which suspendOnWaiting waits for, one from
+  // useAtomInitialValues is rendered as is.
+  test("useAtomResult with suspendOnWaiting renders a waiting initial value without computing the atom on the server", async () => {
+    let fetched = 0;
+    const atom = Atom.make(
+      Effect.sync(() => {
+        fetched += 1;
+        return "fetched";
+      })
+    ).pipe(
+      Atom.serializable({
+        key: "initial-waiting-suspend-on-waiting",
+        schema: AsyncResult.Schema({ success: Schema.String }),
+      })
+    );
+    const { body } = await renderSetup(() => {
+      useAtomInitialValues([
+        [atom, AsyncResult.success("initial", { waiting: true })],
+      ]);
+      const result = useAtomResult(atom, { suspendOnWaiting: true });
+      return (async () => {
+        const live = await result;
+        return () =>
+          live.current._tag === "Success"
+            ? `${live.current.value} waiting ${live.current.waiting}`
+            : live.current._tag;
+      })();
+    });
+    expect(body).toContain("<output>initial waiting true</output>");
+    expect(fetched).toBe(0);
+  });
 
   test("useAtomValue reading a serializable async atom warns once, in development, that its result isn't sent", async () => {
     const warned = allWarnings();
