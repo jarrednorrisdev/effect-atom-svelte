@@ -74,6 +74,15 @@ const quietMs = 500;
  * `load`) if a request started since, and when that request had already finished, nothing fires it
  * again: on /forms in Firefox it never came, with the network quiet for 28 s. A page that holds a
  * request open never settles; remote-query.test.ts waits only for hydration for that reason.
+ *
+ * Treat this as a backstop, not as the wait a test relies on. A quiet network only stands in for
+ * "what I'm about to use has stopped moving": it misses moves on timers (the /hydration history
+ * that grew under the saved filter's click, #92). Playwright's maintainers call `networkidle`
+ * discouraged and "a regret", and closed the report of its bug without a fix
+ * (microsoft/playwright#42598). In a new test, before using an element, wait for the state the
+ * test needs, with a web-first assertion: the example above it showing its final row, the result
+ * it reads showing its value. When an existing test flakes, replace its reliance on this with such
+ * a wait rather than tuning the quiet period.
  */
 export const ready = async (page: Page) => {
   await expect(page.locator("html[data-hydrated]")).toBeAttached();
