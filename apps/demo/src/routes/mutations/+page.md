@@ -93,6 +93,8 @@ The `mode` option decides what calling the setter gives back. Below, one slow mu
 
 A form that clears itself only when the save succeeds, as the example at the top does, awaits `"promiseExit"` and finds the typed error in the `Exit`'s cause: [Mutations: promise and promiseExit](/errors#mutations-promise-and-promiseexit) on the Errors page shows how.
 
+### Calls that overlap
+
 The promise settles with the mutation's next result. If a second call interrupts the first, both promises settle with the second call's result: click *Call twice* in a promise column and both lines resolve with the second draft.
 
 Pass `{ concurrent: true }` as `Atom.fn`'s second argument, and a new call doesn't interrupt the one in flight: both run to the end.
@@ -110,6 +112,8 @@ A failure doesn't wait: if either call fails while the other is still running, t
 
 </Aside>
 
+### Stopping the wait
+
 To stop waiting, pass an `AbortSignal` as the setter's second argument, `save(todo, { signal })`. Aborting stops the wait, not the call:
 
 - The promise settles as interrupted.
@@ -120,7 +124,7 @@ To stop the call itself, write `Atom.Interrupt`, below.
 
 <Aside type="caution" title="Use a promise mode for writes that must finish">
 
-With `"promise"` or `"promiseExit"`, a mutation still running when its component is destroyed runs to the end, because the promise keeps the atom alive, as long as its registry lives on. If the RegistryProvider that created the registry is destroyed, the call is interrupted and the promise settles as interrupted. A registry you pass in yourself is yours to dispose of; disposing of it leaves pending promises waiting. With the default mode nothing keeps the atom alive, so the registry disposes of the atom and interrupts the call. Navigating away mid-save then abandons the save.
+With the default mode, nothing holds a mutation once its component is destroyed, so navigating away mid-save interrupts the save. With `"promise"` or `"promiseExit"`, the pending promise holds the atom, so the call runs to the end, unless the `RegistryProvider` is destroyed first: then the call is interrupted and the promise settles as interrupted. A registry you pass in yourself is yours to dispose of, and disposing of it leaves pending promises waiting.
 
 To keep a mutation whatever the mode, make it with `Atom.keepAlive`, as in `Atom.fn(saveTodo).pipe(Atom.keepAlive)`. The registry then never disposes of it, so its calls finish and its last result stays.
 
@@ -128,7 +132,7 @@ To keep a mutation whatever the mode, make it with `Atom.keepAlive`, as in `Atom
 
 ### Canceling and resetting
 
-Write `Atom.Interrupt` to a mutation to interrupt the call in flight (for a `concurrent` mutation, see the caution above), and `Atom.Reset` to put it back to `Initial`:
+Write `Atom.Interrupt` to a mutation to interrupt the call in flight (for a `concurrent` mutation, see [Calls that overlap](#calls-that-overlap)), and `Atom.Reset` to put it back to `Initial`:
 
 ```ts
 const setSave = useAtomSet(saveAtom);
@@ -211,7 +215,9 @@ A round trip to the server can make the page feel slow. An *optimistic update* s
 
 `Atom.optimistic` wraps the atom to update, and `Atom.optimisticFn` wraps the mutation with a `reducer` that computes the provisional value from the current value and the mutation's argument. Read the optimistic atom instead of the original, and call the wrapped mutation instead of the original one.
 
-While the mutation runs, the optimistic atom holds the reducer's value, marked `waiting`. When the mutation succeeds, the optimistic atom refreshes the original atom, so the mutation needs no `reactivityKeys` for it. When it fails, it goes back to the original atom's value, and the wrapped mutation's state is the `Failure`, so you can say what happened. As with any mutation, a second call interrupts the first. Its reducer starts from the screen, so the first change stays there until the second save finishes, then the original atom is fetched again, and the first change goes if the server never got it. The example disables its checkboxes while a save runs, so no change is lost that way.
+While the mutation runs, the optimistic atom holds the reducer's value, marked `waiting`. When the mutation succeeds, the optimistic atom refreshes the original atom, so the mutation needs no `reactivityKeys` for it. When it fails, it goes back to the original atom's value, and the wrapped mutation's state is the `Failure`, so you can say what happened.
+
+As with any mutation, a second call interrupts the first. Its reducer starts from the screen, so the first change stays there until the second save finishes, then the original atom is fetched again, and the first change goes if the server never got it. The example disables its checkboxes while a save runs, so no change is lost that way.
 
 The example fails on purpose without sending anything: its mutation checks a flag before it calls the pretend server. A real failure, such as a lost connection, rolls back the same way. It reads the same `todosAtom` as the example above, so a todo you added there shows up here.
 

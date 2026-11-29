@@ -78,13 +78,13 @@ Svelte shows a boundary's `pending` snippet only while the boundary first loads.
 
 Like the other hooks that take an atom, `useAtomSuspense` accepts a getter, and follows whichever atom it returns. `useAtomSuspense(() => weatherAtom(city))` issues a new promise when `city` changes, and the boundary waits for the new atom while the old content stays.
 
-In the example, `weatherAtom` is an [`Atom.family`](/families), with one atom per city. Each is wrapped in `Atom.withServerValueInitial`, so the server doesn't run the load and renders the `pending` snippet instead, and the browser loads it: see [Server values](/server-rendering#server-values).
+In the example, `weatherAtom` is an [`Atom.family`](/families), with one atom per city. This site renders pages on the server, which would otherwise wait for the forecast and never show the `pending` snippet. `Atom.withServerValueInitial` makes the server skip the load, so you see it. A browser-only app doesn't need it: see [Server values](/server-rendering#server-values).
 
 <Example files={[{ html: weatherSource, name: "weather.svelte" }]} hint="Click another city: the old forecast stays, with Updating…, and the pending snippet doesn't come back. Click two cities quickly: the log shows the first one's load interrupted."> <Weather /> </Example>
 
 <Aside type="note" title="Abandoned waits">
 
-When a getter moves to another atom while the old one is still loading, or the component is destroyed, the hook stops holding the old atom. The registry then disposes of it and interrupts its effect: click two cities quickly in the example, and the log shows the first one's load interrupted. The old promise rejects with Svelte's own abort reason, which Svelte ignores, so the boundary keeps waiting for the new value rather than showing an interruption.
+When a getter moves to another atom while the old one is still loading, or the component is destroyed, the hook stops holding the old atom. The registry then disposes of it and interrupts its effect. The old promise rejects with Svelte's own abort reason, which Svelte ignores, so the boundary keeps waiting for the new value rather than showing an interruption.
 
 </Aside>
 
@@ -95,7 +95,7 @@ What a refresh does to the promise depends on `suspendOnWaiting`:
 - *By default*, a refreshing atom still has its value, so the promise resolves straight away with that value. The boundary has nothing to wait for, and `$effect.pending()` stays 0. When the new value arrives, `current` is a new promise, which resolves with it.
 - *With `suspendOnWaiting: true`*, a refreshing atom counts as loading, so the promise waits until the new value is ready. The boundary keeps showing the old value, and `$effect.pending()` is 1 until the new one arrives.
 
-The example reads two copies of one slow atom, one each way. Refresh both, and compare when each side's `await` resolves: on the default side at once, with the old value, then again with the new one; on the `suspendOnWaiting` side once, with the new value.
+The example reads two atoms built the same way, one with each setting. Refresh both, and compare when each side's `await` resolves: on the default side at once, with the old value, then again with the new one; on the `suspendOnWaiting` side once, with the new value.
 
 <Example files={[{ html: slowSource, name: "slow.svelte" }]} hint="Click Refresh both, then compare the timelines: the default await resolves at once with the old value, and again two seconds later; the suspendOnWaiting one resolves once, with the new value, while $effect.pending() counts 1."> <SlowTraces /> </Example>
 
@@ -181,7 +181,7 @@ On the server, the render waits for the first result too. If the atom has a seri
 
 Awaiting atoms one after another runs their effects one after another. When they don't depend on each other, start them together: with `Promise.all` over the hooks' promises, or by combining their effects in one atom with `Effect.all`. `Effect.all` also runs effects one after another unless you pass it a `concurrency`.
 
-Svelte restores the component's context after each top-level `await`, so you can call hooks after one. But Svelte stops hydrating at the first `await`, so a serializable atom read after it runs again in the browser instead of starting from the server's result: one more reason to start them together. See [Call hooks before the first await](/hydration#call-hooks-before-the-first-await).
+Svelte restores the component's context after each top-level `await` in the script, so you can call hooks after one, but not after an `await` inside a function of your own, such as an `async` helper. Svelte still stops hydrating at the first `await`, so a serializable atom read after it runs again in the browser instead of starting from the server's result: one more reason to start them together. See [Call hooks before the first await](/hydration#call-hooks-before-the-first-await).
 
 Below, each component loads todos and a user, which take a second and a half each. The timelines show when each load starts and ends. The three also differ when a load fails:
 
@@ -189,12 +189,6 @@ Below, each component loads todos and a user, which take a second and a half eac
 - *`Effect.all`* stops at the first failure and interrupts the other loads.
 
 <Example files={[{ html: oneByOneSource, name: "one-by-one.svelte" }, { html: togetherSource, name: "together.svelte" }, { html: combinedSource, name: "combined.svelte" }, { html: awaitsSource, name: "awaits.svelte" }]} hint="Turn on Mount all three: one by one is ready after three seconds, the other two after one and a half. Then turn on Todos fails, which unmounts them, and turn on Mount all three again: only Effect.all interrupts the user's load."> <Awaits /> </Example>
-
-<Aside type="caution" title="Only top-level awaits">
-
-A hook can't be called after an `await` inside a function of your own, such as an `async` helper. Svelte only restores the component's context after top-level awaits in the script.
-
-</Aside>
 
 ## Choosing a hook
 

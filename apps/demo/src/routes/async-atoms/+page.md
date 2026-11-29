@@ -93,7 +93,13 @@ To say why it failed, find the typed error in the `cause` with `Cause.findErrorO
 
 <Aside type="tip" title="Await instead of checking tags">
 
-With Svelte's experimental async turned on, you can `await` an async atom in markup and let `<svelte:boundary>` handle loading and failure. See [Suspense](/suspense). If the page is rendered on the server, read async atoms that way, with `useAtomSuspense` or `useAtomResult`: only those two send the server's result to the browser, so an atom read with `useAtomValue` is fetched again there. See [Hydration](/hydration).
+With Svelte's experimental async turned on, you can `await` an async atom in markup and let `<svelte:boundary>` handle loading and failure. See [Suspense](/suspense).
+
+</Aside>
+
+<Aside type="caution" title="On a server-rendered page">
+
+Read async atoms with `useAtomSuspense` or `useAtomResult`. Only those two send the server's result to the browser, so an atom read with `useAtomValue` is fetched again there. See [How the result travels](/hydration#how-the-result-travels).
 
 </Aside>
 
@@ -169,7 +175,13 @@ const searchAtom = Atom.make(search).pipe(
 );
 ```
 
-Back within a minute, the page shows the kept result and fetches nothing. Later than that, it shows the kept result and fetches a fresh one, which replaces it when it arrives. `revalidateOnFocus` does the same check when the tab comes back, and needs a `focusSignal` to know when that is. On the server, where there is no `window`, `Atom.windowFocusSignal` never changes, so the atom isn't refreshed there. Pass `"always"` to fetch on every return. The atom `swr` returns isn't serializable itself. Wrapped around a serializable atom, as `staleTime` on an [`AtomRpc`](/rpc#queries) or [`AtomHttpApi`](/http) query does, its source's result is still sent with the page, and the browser counts its age from when the server fetched it.
+With these options:
+
+- Back within `staleTime`, a minute here, the page shows the kept result and fetches nothing.
+- Later than that, it shows the kept result and fetches a fresh one, which replaces it when it arrives.
+- `revalidateOnFocus` does the same check when the tab comes back, and needs a `focusSignal` to know when that is. Pass `revalidateOnFocus: "always"` to fetch on every return to the tab.
+- On the server, where there is no `window`, `Atom.windowFocusSignal` never changes, so the atom isn't refreshed there.
+- The atom `swr` returns isn't serializable itself. Wrapped around a serializable atom, as `staleTime` on an [`AtomRpc`](/rpc#queries) or [`AtomHttpApi`](/http) query does, its source's result is still sent with the page, and the browser counts its age from when the server fetched it.
 
 ## Releasing resources
 
