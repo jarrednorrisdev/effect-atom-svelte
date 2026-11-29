@@ -297,12 +297,17 @@ export type AnyPath = readonly (string | number)[];
 // ── fields ────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * HTML input constraints read from a field's Schema checks: `minlength` from `isMinLength` and
- * `isNonEmpty`, `maxlength` from `isMaxLength`, both from `isBetweenLength`, `min` and `max` from
- * `isGreaterThanOrEqualTo`, `isLessThanOrEqualTo` and `isBetween`, `pattern` from an `isPattern`
- * anchored with `^` and `$`, with no flags but `u` or `v` (an HTML pattern must match the whole value, a
- * Schema pattern anywhere in it), and `required`
- * where the Schema rejects an empty string. Other checks set nothing.
+ * HTML input constraints read from a field's Schema checks. Other checks set nothing, and neither
+ * do exclusive bounds.
+ *
+ * - `required`: where the Schema rejects an empty string, from a `minlength` of 1 or more on a key
+ *   that isn't optional.
+ * - `minlength`: from `isMinLength`, `isNonEmpty` and `isBetweenLength`.
+ * - `maxlength`: from `isMaxLength` and `isBetweenLength`.
+ * - `min`: from `isGreaterThanOrEqualTo` and `isBetween`.
+ * - `max`: from `isLessThanOrEqualTo` and `isBetween`.
+ * - `pattern`: from an `isPattern` anchored with `^` and `$`, without `|`, and with no flags but
+ *   `u` or `v`: an HTML pattern must match the whole value, a Schema pattern anywhere in it.
  *
  * @stability unstable
  * @since 0.4.0
@@ -371,6 +376,11 @@ export interface Field<V> {
    * touched.
    */
   readonly attrs: FieldAttrs;
+  /**
+   * HTML constraints read from the field's Schema checks, such as `maxlength`, kept out of `attrs`:
+   * spread them on a native input, `<input {...field.attrs} {...field.constraints} />`, for the
+   * browser's own limits too. `Constraints` lists the checks that set each.
+   */
   readonly constraints: Constraints;
   /** What leaving the field does, for a custom control that has no blur event. */
   readonly blur: () => void;
