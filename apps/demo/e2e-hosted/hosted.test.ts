@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
-import { ready } from "../e2e/ready.ts";
+import { ready, watchNetwork } from "../e2e/ready.ts";
 import { setPressed } from "../e2e/toggle.ts";
 import { pages } from "../src/lib/docs/nav.ts";
 
@@ -14,6 +14,11 @@ const blockNetworkApi = async (page: Page) => {
   });
   return requests;
 };
+
+// Counts each page's requests from the start, for ready().
+test.beforeEach(({ page }) => {
+  watchNetwork(page);
+});
 
 for (const { href } of pages) {
   test(`${href} loads without errors or network API calls`, async ({

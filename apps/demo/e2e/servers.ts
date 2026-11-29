@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 
 import { test as base } from "@playwright/test";
 
+import { watchNetwork } from "./ready.ts";
+
 export const demoDir = fileURLToPath(new URL("..", import.meta.url));
 const apiDir = fileURLToPath(new URL("../../demo-api", import.meta.url));
 export const viteBin = fileURLToPath(
@@ -72,6 +74,11 @@ export const test = base.extend<
 >({
   baseURL: async ({ servers }, use) => {
     await use(servers.web);
+  },
+  // Counts the page's requests from the start, for ready().
+  page: async ({ page }, use) => {
+    watchNetwork(page);
+    await use(page);
   },
   resetStore: [
     async ({ servers }, use) => {

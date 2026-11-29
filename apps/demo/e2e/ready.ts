@@ -1,23 +1,75 @@
-import type { Page } from "@playwright/test";
+import { expect } from "@playwright/test";
+import type { Page, Request } from "@playwright/test";
 
-import { expect } from "./servers.ts";
+interface Traffic {
+  /** Requests sent and not yet finished or failed. */
+  readonly open: Set<Request>;
+  /** When a request last started or ended, in this process's clock. */
+  last: number;
+}
+
+const traffic = new WeakMap<Page, Traffic>();
 
 /**
- * Waits until the page is ready for input: it has hydrated, and every `ServerHtml` has the page's
- * HTML. Before hydration, input is lost: the layout marks `<html data-hydrated>` once it mounts,
- * and before that a Ctrl+K opened nothing and a typed title came out twice. `ServerHtml` fetches
- * the page's HTML after hydration and shows "…" (marked `aria-busy`) until then; its text can wrap
- * the line it sits on and move what's below it under a click.
+ * Starts counting the page's requests, for `ready`. Call it before the page opens anything: the
+ * e2e `page` fixture (servers.ts) does, and the hosted suite does in a `beforeEach`.
+ */
+export const watchNetwork = (page: Page) => {
+  const state: Traffic = { last: Date.now(), open: new Set() };
+  traffic.set(page, state);
+  page.on("request", (request) => {
+    // Open for as long as the page wants them, as Playwright's own networkidle also treats them.
+    if (["eventsource", "websocket"].includes(request.resourceType())) {
+      return;
+    }
+    state.open.add(request);
+    state.last = Date.now();
+  });
+  const end = (request: Request) => {
+    if (state.open.delete(request)) {
+      state.last = Date.now();
+    }
+  };
+  page.on("requestfinished", end);
+  page.on("requestfailed", end);
+};
+
+/** How long no request may be open before the page counts as settled, as for Playwright's networkidle. */
+const quietMs = 500;
+
+/**
+ * Waits until the page is ready for input: it has hydrated, and no request has been open for
+ * 500 ms. Before hydration, input is lost: the layout marks `<html data-hydrated>` once it mounts,
+ * and before that a Ctrl+K opened nothing and a typed title came out twice. After it, examples
+ * still load data and the page's HTML (`ServerHtml`), and the result moves what's below them under
+ * a click: the debounced search's results push the rest of /cookbook down by 216 px.
  *
- * Not Playwright's `networkidle` (#88). Once it has fired, Playwright withdraws it at the page's
- * next lifecycle event (such as `load`) if a request started since, and when that request had
- * already finished, nothing fires it again: on /forms in Firefox, it never came, with the network
- * quiet for 28 s. Playwright also advises against it. What a test reads after this, such as data a
- * page loads, it waits for with an auto-waiting `expect`.
+ * The quiet is counted here, from the page's request events, not with Playwright's `networkidle`
+ * (#88). Once that has fired, Playwright withdraws it at the page's next lifecycle event (such as
+ * `load`) if a request started since, and when that request had already finished, nothing fires it
+ * again: on /forms in Firefox it never came, with the network quiet for 28 s. A page that holds a
+ * request open never settles; remote-query.test.ts waits only for hydration for that reason.
  */
 export const ready = async (page: Page) => {
   await expect(page.locator("html[data-hydrated]")).toBeAttached();
-  await expect(
-    page.locator(".server-html output[aria-busy='true']")
-  ).toHaveCount(0);
+  const state = traffic.get(page);
+  if (!state) {
+    throw new Error("ready() counts requests: call watchNetwork(page) first");
+  }
+  await expect
+    .poll(
+      () => {
+        if (state.open.size > 0) {
+          return `open: ${[...state.open].map((request) => request.url()).join(", ")}`;
+        }
+        const quiet = Date.now() - state.last;
+        return quiet >= quietMs ? "settled" : `quiet for ${quiet} ms`;
+      },
+      {
+        intervals: [50],
+        message: "no request open for 500 ms",
+        timeout: 15_000,
+      }
+    )
+    .toBe("settled");
 };

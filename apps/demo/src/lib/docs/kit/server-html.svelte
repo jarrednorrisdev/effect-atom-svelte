@@ -4,8 +4,7 @@
   whether that value was in the server's markup or arrived in the browser. It fetches the page's
   HTML once (every ServerHtml on the page shares the request), finds the element by its
   `data-testid` and shows its text. On this site's prerendered pages, that HTML was rendered when
-  the site was built. It shows "…", marked `aria-busy`, until the HTML arrives, including in the
-  server's own render. The e2e tests wait for that mark to go before they click (`e2e/ready.ts`).
+  the site was built. It shows "…" until the HTML arrives, including in the server's own render.
 
   ```svelte
   <div data-testid="width">{width.current}</div>
@@ -87,7 +86,7 @@
 <span class="server-html not-prose">
   <FileCodeIcon aria-hidden="true" class="icon" />
   <span class="tag">In the HTML</span>
-  <output aria-busy={text === undefined} {...rest}>{text ?? "…"}</output>
+  <output {...rest}>{text ?? "…"}</output>
 </span>
 
 <style>
