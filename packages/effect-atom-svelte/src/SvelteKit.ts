@@ -2,11 +2,7 @@
  * SvelteKit helpers. Import them from `effect-atom-svelte/sveltekit`.
  *
  * `handleClientError` and `handleServerError` are `handleError` hooks that keep an Effect error's
- * `_tag`, so a `<svelte:boundary>` `failed` snippet can tell typed errors apart. They take the
- * fields of SvelteKit's input they read and return the fields they set, so they type-check against
- * `HandleClientError` and `HandleServerError` once `App.Error` declares `tag?: string`. In
- * SvelteKit 2, whose `App.Error` requires a message, they are typed to return one when there is no
- * `kind`, as they then always set one.
+ * `_tag`, so a `<svelte:boundary>` `failed` snippet can tell typed errors apart.
  *
  * `useUnsavedChangesGuard` asks before leaving a page with a dirty form.
  *
@@ -60,6 +56,11 @@ export interface EffectErrorBody {
 
 /**
  * SvelteKit 2's `handleError` input: no `kind`, and always a message, which the hooks fall back on.
+ *
+ * The hooks take the fields of SvelteKit's input they read and return the fields they set, so they
+ * type-check against `HandleClientError` and `HandleServerError` once `App.Error` declares
+ * `tag?: string`. In SvelteKit 2, whose `App.Error` requires a message, they are typed to return
+ * one for this input, as they then always set one.
  *
  * @stability unstable
  * @since 0.2.1
@@ -162,8 +163,8 @@ export function handleClientError(
 /**
  * A server `handleError` hook (`src/hooks.server.ts`) that keeps the `_tag` of errors thrown by
  * your code but not their message, which could expose details of the server to users: the
- * message stays SvelteKit's `"Internal Error"`. It logs errors with `console.error`.
- * Server errors reach a boundary's `failed` snippet when it renders on the server. Made for
+ * message stays SvelteKit's `"Internal Error"`. It logs each error with `console.error`, and the
+ * error reaches a boundary's `failed` snippet when that boundary renders on the server. Made for
  * SvelteKit 3: SvelteKit 2 doesn't say which errors are its own, so there every error is logged.
  *
  * **Example** (Using it as the server hook)
