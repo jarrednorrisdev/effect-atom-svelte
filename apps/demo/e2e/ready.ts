@@ -2,10 +2,14 @@ import { expect } from "@playwright/test";
 import type { Page, Request } from "@playwright/test";
 
 interface Traffic {
-  /** Requests sent and not yet finished or failed. */
-  readonly open: Set<Request>;
+  /** Requests sent and not yet finished or failed, each with the order it was sent in. */
+  readonly open: Map<Request, number>;
   /** When a request last started or ended, in this process's clock. */
   last: number;
+  /** How many requests have been sent. */
+  sent: number;
+  /** The order of the request for the page's current document. */
+  document: number;
 }
 
 const traffic = new WeakMap<Page, Traffic>();
@@ -15,15 +19,36 @@ const traffic = new WeakMap<Page, Traffic>();
  * e2e `page` fixture (servers.ts) does, and the hosted suite does in a `beforeEach`.
  */
 export const watchNetwork = (page: Page) => {
-  const state: Traffic = { last: Date.now(), open: new Set() };
+  const state: Traffic = {
+    document: 0,
+    last: Date.now(),
+    open: new Map(),
+    sent: 0,
+  };
   traffic.set(page, state);
   page.on("request", (request) => {
+    state.sent += 1;
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+      state.document = state.sent;
+    }
     // Open for as long as the page wants them, as Playwright's own networkidle also treats them.
     if (["eventsource", "websocket"].includes(request.resourceType())) {
       return;
     }
-    state.open.add(request);
+    state.open.set(request, state.sent);
     state.last = Date.now();
+  });
+  // A new document (a reload, a goto) leaves its old one's requests behind, as Playwright's own
+  // count does, rather than relying on every engine to report each one as failed.
+  page.on("framenavigated", (frame) => {
+    if (frame !== page.mainFrame()) {
+      return;
+    }
+    for (const [request, order] of state.open) {
+      if (order < state.document) {
+        state.open.delete(request);
+      }
+    }
   });
   const end = (request: Request) => {
     if (state.open.delete(request)) {
@@ -60,7 +85,7 @@ export const ready = async (page: Page) => {
     .poll(
       () => {
         if (state.open.size > 0) {
-          return `open: ${[...state.open].map((request) => request.url()).join(", ")}`;
+          return `open: ${[...state.open.keys()].map((request) => request.url()).join(", ")}`;
         }
         const quiet = Date.now() - state.last;
         return quiet >= quietMs ? "settled" : `quiet for ${quiet} ms`;

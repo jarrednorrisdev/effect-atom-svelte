@@ -54,8 +54,8 @@
       />
     </p>
     <!-- Room for both states from the start: the browser's result arrives about a second after
-         the page loads, as a reader who clicked the saved filter's Reload the page is looking
-         just below, and a row added then moved the saved filter down. -->
+         the page loads. A reader who has just clicked the saved filter's Reload the page is
+         looking just below, and a row added then moved the saved filter down. -->
     <ResultHistory
       data-testid="revalidate-fresh-history"
       max={2}
