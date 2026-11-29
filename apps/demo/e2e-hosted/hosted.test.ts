@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { ready } from "../e2e/ready.ts";
 import { setPressed } from "../e2e/toggle.ts";
 import { pages } from "../src/lib/docs/nav.ts";
 
@@ -23,7 +24,7 @@ for (const { href } of pages) {
     page.on("pageerror", (error) => errors.push(error.message));
     const response = await page.goto(href);
     expect(response?.status()).toBe(200);
-    await page.waitForLoadState("networkidle");
+    await ready(page);
     expect(errors).toEqual([]);
     expect(requests).toEqual([]);
   });
@@ -39,7 +40,7 @@ test("RPC: prerendered todos, then add, a typed error, toggle and a stream", asy
 
   const requests = await blockNetworkApi(page);
   await page.goto("/rpc");
-  await page.waitForLoadState("networkidle");
+  await ready(page);
   const list = page.getByTestId("rpc-todos");
   await expect(list.locator("li")).toHaveCount(2);
 
@@ -85,7 +86,7 @@ test("HTTP API: prerendered todos, then a filter and a typed 404", async ({
 
   const requests = await blockNetworkApi(page);
   await page.goto("/http");
-  await page.waitForLoadState("networkidle");
+  await ready(page);
   const list = page.getByTestId("http-todos");
 
   await page
@@ -107,7 +108,7 @@ test("Mutations: add, a typed error and an optimistic rollback in the tab", asyn
 }) => {
   const requests = await blockNetworkApi(page);
   await page.goto("/mutations");
-  await page.waitForLoadState("networkidle");
+  await ready(page);
   const todos = page.getByTestId("refresh-todos").getByRole("listitem");
   await expect(todos).toHaveCount(2);
 
@@ -151,7 +152,7 @@ test("Cookbook: server-sent events, an auth header and a load function in the ta
 
   const requests = await blockNetworkApi(page);
   await page.goto("/cookbook");
-  await page.waitForLoadState("networkidle");
+  await ready(page);
 
   const messages = page.getByTestId("socket-messages").locator("li");
   await page.getByRole("button", { name: "Connect" }).click();

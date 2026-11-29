@@ -2,6 +2,7 @@
 // /e2e/remote-query (src/routes/e2e/remote-query). Each test starts from fresh server state.
 import type { Page, Request } from "@playwright/test";
 
+import { ready } from "./ready.ts";
 import { expect, test } from "./servers.ts";
 
 const base = "/e2e/remote-query";
@@ -49,13 +50,6 @@ const history = (page: Page) =>
     () => (globalThis as { todosHistory?: string[] }).todosHistory ?? []
   );
 
-/**
- * Waits for the layout's hydration mark. Not ready.ts's `ready`, which also waits for
- * `networkidle`: a page with a live query keeps its stream open, so the network never idles.
- */
-const hydrated = (page: Page) =>
-  expect(page.locator("html[data-hydrated]")).toBeAttached();
-
 /** Resets the fixtures' server state. SvelteKit refuses a DELETE from another origin, so it is sent with this one. */
 const reset = async (page: Page, origin: string) => {
   const response = await page.request.delete(`${base}/stats`, {
@@ -74,7 +68,7 @@ test.describe("remoteQueryAtom: loading and navigation", () => {
   }) => {
     const calls = remoteCalls(page);
     await page.goto(base);
-    await hydrated(page);
+    await ready(page);
     await expect(page.getByTestId("todos")).toHaveText(
       "Success: first, second"
     );
@@ -93,7 +87,7 @@ test.describe("remoteQueryAtom: loading and navigation", () => {
   }) => {
     const calls = remoteCalls(page);
     await page.goto(`${base}/start`);
-    await hydrated(page);
+    await ready(page);
     await page.getByRole("link", { exact: true, name: "todos" }).click();
     await expect(page).toHaveURL(base);
     await expect(page.getByTestId("todos")).toHaveText(
@@ -111,7 +105,7 @@ test.describe("remoteQueryAtom: loading and navigation", () => {
     page,
   }) => {
     await page.goto(base);
-    await hydrated(page);
+    await ready(page);
     await page.getByRole("link", { exact: true, name: "other" }).click();
     await expect(page.getByRole("heading", { name: "other" })).toBeVisible();
     await expect(page.getByTestId("todos")).toHaveText(
@@ -149,7 +143,7 @@ test.describe("remoteQueryAtom: loading and navigation", () => {
     expect(html).toContain('data-testid="suspense">first, second<');
     const calls = remoteCalls(page);
     await page.goto(`${base}/boundary`);
-    await hydrated(page);
+    await ready(page);
     await expect(page.getByTestId("suspense")).toHaveText("first, second");
     expect(calls).toStrictEqual([]);
     await page.getByRole("link", { name: "start" }).click();
@@ -177,7 +171,7 @@ test.describe("remoteQueryAtom: loading and navigation", () => {
     page,
   }) => {
     await page.goto(`${base}/start`);
-    await hydrated(page);
+    await ready(page);
     // getSlow takes 1.2 s; the second click abandons the first navigation.
     await page.getByRole("link", { exact: true, name: "slow" }).click();
     await page.getByRole("link", { exact: true, name: "todos" }).click();
@@ -200,7 +194,7 @@ test.describe("remoteQueryAtom: loading and navigation", () => {
 test.describe("remoteQueryAtom: updates", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto(base);
-    await hydrated(page);
+    await ready(page);
     await expect(page.getByTestId("todos")).toHaveText(
       "Success: first, second"
     );
@@ -316,7 +310,7 @@ test.describe("remoteQueryAtom: query.live", () => {
     const html = await serverHtml(page, "/live");
     expect(html).toContain('data-testid="clock">Success: 1<');
     await page.goto(`${base}/live`);
-    await hydrated(page);
+    await ready(page);
     const clock = page.getByTestId("clock");
     await expect(clock).toHaveText(/^Success: [3-9]\d*$/u);
     const opened = await stat(page, "liveOpened");
@@ -334,7 +328,7 @@ test.describe("remoteQueryAtom: arguments", () => {
   }) => {
     const calls = remoteCalls(page);
     await page.goto(`${base}/family`);
-    await hydrated(page);
+    await ready(page);
     await expect(page.getByTestId("a")).toHaveText("Success: Todo a");
     await expect(page.getByTestId("b")).toHaveText("Success: Todo b");
     await expect(page.getByTestId("picked")).toHaveText("Success: Todo a");
@@ -370,7 +364,7 @@ test.describe("remoteQueryAtom: lifetimes", () => {
     page,
   }) => {
     await page.goto(`${base}/lifetimes`);
-    await hydrated(page);
+    await ready(page);
     const toggle = page.getByRole("button", { name: "toggle todos" });
     for (let round = 0; round < 15; round += 1) {
       await toggle.click();
@@ -419,7 +413,7 @@ test.describe("remoteQueryAtom: lifetimes", () => {
       // Only Chromium lets a test force garbage collection.
       test.skip(browserName !== "chromium", "needs CDP's collectGarbage");
       await page.goto(`${base}/${path}`);
-      await hydrated(page);
+      await ready(page);
       await expect(page.getByTestId(testId)).toHaveText(/[3-9]/u);
       await expect.poll(async () => await stat(page, "liveOpen")).toBe(1);
       await page.getByRole("button", { name: "unmount" }).click();
@@ -483,7 +477,7 @@ test.describe("remoteQueryAtom: on the server", () => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(`${base}/errors`);
-    await hydrated(page);
+    await ready(page);
     // An error the demo's handleError adds nothing to is the same in both.
     await expect(page.getByTestId("plain")).toHaveText(
       "Failure: 500 Internal Error"
