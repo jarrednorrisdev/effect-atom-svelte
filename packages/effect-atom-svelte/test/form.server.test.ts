@@ -1,5 +1,14 @@
 // Form instances without Svelte: values, validation timing, submit and arrays.
-import { Cause, Data, Effect, Exit, Layer, Option, Schema } from "effect";
+import {
+  Cause,
+  Data,
+  Effect,
+  Exit,
+  Layer,
+  Option,
+  Result,
+  Schema,
+} from "effect";
 import type { SchemaIssue } from "effect";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import { assert, describe, expect, test } from "vitest";
@@ -359,6 +368,92 @@ describe("submit", () => {
     await pending;
     expect(AsyncResult.isInitial(form.submitResult)).toBe(true);
     expect(Option.isNone(form.lastSubmitted)).toBe(true);
+    form.dispose();
+  });
+});
+
+describe("a submit whose own code throws", () => {
+  // App code the submit runs: a throw there is a defect, which ends the submit as a failed save
+  // does, so a button disabled while submitting works again.
+  const bug = new TypeError("Cannot read properties of undefined");
+  const values = { email: "ada@example.com", password: "x" };
+
+  /** How a submit ended: its defect, whether submitResult holds that failure, and whether it still submits. */
+  const ending = (
+    form: {
+      readonly submitting: boolean;
+      readonly submitResult: AsyncResult.AsyncResult<unknown, unknown>;
+    },
+    exit: Exit.Exit<unknown, unknown>
+  ) => ({
+    defect: Exit.isFailure(exit)
+      ? Result.getOrUndefined(Cause.findDefect(exit.cause))
+      : undefined,
+    inSubmitResult:
+      Exit.isFailure(exit) &&
+      AsyncResult.isFailure(form.submitResult) &&
+      form.submitResult.cause === exit.cause,
+    submitting: form.submitting,
+  });
+  const endedByBug = { defect: bug, inSubmitResult: true, submitting: false };
+
+  test("a mapError that throws keeps the save's failure, with the throw as a defect", async () => {
+    const save = Atom.fn((input: { email: string }) =>
+      Effect.fail(new Boom({ reason: input.email }))
+    );
+    const form = Form.instance(SignIn, {
+      id: "s",
+      initialValues: values,
+      mapError: () => {
+        throw bug;
+      },
+      submit: { atom: save },
+    });
+    const exit = await form.submit();
+    expect(ending(form, exit)).toStrictEqual(endedByBug);
+    assert(Exit.isFailure(exit));
+    expect(Cause.findErrorOption(exit.cause)).toStrictEqual(
+      Option.some(new Boom({ reason: "ada@example.com" }))
+    );
+    form.dispose();
+  });
+
+  test("a payload that throws ends the submit before the save", async () => {
+    let calls = 0;
+    const save = Atom.fn((input: { email: string }) =>
+      Effect.sync(() => {
+        calls += 1;
+        return input.email;
+      })
+    );
+    const form = Form.instance(SignIn, {
+      id: "s",
+      initialValues: values,
+      submit: {
+        atom: save,
+        payload: (): { email: string } => {
+          throw bug;
+        },
+      },
+    });
+    expect(ending(form, await form.submit())).toStrictEqual(endedByBug);
+    expect(calls).toBe(0);
+    form.dispose();
+  });
+
+  test("an Atom.fn that throws before returning its Effect ends the submit", async () => {
+    const save = Atom.fn((input: { email: string }) => {
+      if (input.email.length > 0) {
+        throw bug;
+      }
+      return Effect.succeed(input.email);
+    });
+    const form = Form.instance(SignIn, {
+      id: "s",
+      initialValues: values,
+      submit: { atom: save },
+    });
+    expect(ending(form, await form.submit())).toStrictEqual(endedByBug);
     form.dispose();
   });
 });

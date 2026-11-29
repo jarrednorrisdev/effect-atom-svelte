@@ -543,7 +543,9 @@ export interface Instance<T, D, A, E, Args> extends Group<T> {
   readonly submitting: boolean;
   /**
    * The last submit's result, holding only failures `mapError` didn't claim. A validation that
-   * couldn't run at all, such as when the form's runtime failed to build, ends here as a defect.
+   * couldn't run at all, such as when the form's runtime failed to build, ends here as a defect, and
+   * so does a throw from `payload`, from `mapError` (beside the failure it was given) or from the
+   * atom's write, such as an `Atom.fn` that throws before returning its Effect.
    */
   readonly submitResult: AsyncResult.AsyncResult<A, E>;
   /**
@@ -575,7 +577,8 @@ export interface Instance<T, D, A, E, Args> extends Group<T> {
    * call while a submit runs gets that submit's result. A submit that settles after a reset doesn't
    * touch the fresh form. Instances that submit to the same `Atom.fn` share its one result: if
    * another instance writes it while this submit runs, this submit resolves with the other's
-   * result, so give each instance its own atom.
+   * result, so give each instance its own atom. When the `RegistryProvider` that holds the form
+   * is destroyed mid-submit, the submit resolves as interrupted.
    */
   readonly submit: (
     ...args: [Args] extends [undefined] ? [] : [args: Args]

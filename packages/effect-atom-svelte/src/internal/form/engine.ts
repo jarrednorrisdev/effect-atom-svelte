@@ -211,6 +211,9 @@ export class Engine {
       registry.mount(this.stateAtom),
       registry.subscribe(this.valuesAtom, (next) => {
         this.#onValues(next);
+      }),
+      onDispose(registry, () => {
+        this.#registryDisposed();
       })
     );
     if (options.validates) {
@@ -722,6 +725,9 @@ export class Engine {
    */
   // oxlint-disable-next-line effecttsgo/async-function -- the form's validate, part of the library's Promise-facing API for Svelte handlers
   async validate(paths?: readonly (string | IndexPath)[]): Promise<boolean> {
+    if (this.#disposed) {
+      return false;
+    }
     const state = this.#current();
     const keyPaths =
       paths === undefined
@@ -741,6 +747,9 @@ export class Engine {
     }));
     this.#retryFailed();
     await this.#settled();
+    if (this.#disposed) {
+      return false;
+    }
     if (this.#isCurrent()) {
       this.#reveal(true);
     }
@@ -809,7 +818,8 @@ export class Engine {
     }));
     this.#retryFailed();
     await this.#settled();
-    if (session !== this.#session) {
+    // A reset let go of this submit, or the registry is gone: nothing is sent.
+    if (session !== this.#session || this.#disposed) {
       return Exit.interrupt();
     }
     if (this.options.validates) {
@@ -827,12 +837,7 @@ export class Engine {
       if (state.failure !== undefined) {
         // Not the user's input, and nothing claims it: a defect, as the error a runtime failed with
         // isn't in the submit's error type. The app shows it, as for any defect.
-        const cause = Cause.die(Cause.squash(state.failure));
-        this.#update((latest) => ({
-          ...latest,
-          submitResult: AsyncResult.failure(cause),
-        }));
-        return Exit.failCause(cause);
+        return this.#failed(session, Cause.die(Cause.squash(state.failure)));
       }
       if (state.issues.size > 0 || Option.isNone(state.decoded)) {
         return Exit.fail(new FormValidationError({ errors: this.root.errors }));
@@ -856,40 +861,41 @@ export class Engine {
       this.#succeeded(session, { encoded, encodedKeys }, decoded, decoded);
       return Exit.succeed(decoded);
     }
-    const atom = target.atom();
-    const value = target.payload ? target.payload(decoded, args) : decoded;
-    this.#update((latest) => ({
-      ...latest,
-      submitResult: AsyncResult.waiting(latest.submitResult),
-      submitting: true,
-    }));
-    // oxlint-disable-next-line effecttsgo/global-date -- compared with an AsyncResult's timestamp, which Effect takes from Date.now
-    const start = Date.now();
-    this.registry.set(atom, value);
-    // The wait holds the atom, so the call finishes after the component is gone, unless the
-    // registry itself is disposed of, which ends it as interrupted.
-    const controller = new AbortController();
-    const cancel = onDispose(this.registry, () => {
-      controller.abort();
-    });
     let exit: Exit.Exit<unknown, unknown>;
     try {
-      exit = await awaitWrite(this.registry, atom, start, controller.signal);
-    } finally {
-      cancel();
+      exit = await this.#send(target, decoded, args);
+    } catch (error) {
+      // The payload, or the atom's write (as for an Atom.fn that throws before returning its
+      // Effect), threw: a defect, which ends the submit as a failed save does.
+      return this.#failed(session, Cause.die(error));
     }
-    if (session !== this.#session) {
+    if (session !== this.#session || this.#disposed) {
       return exit;
     }
     if (Exit.isSuccess(exit)) {
       this.#succeeded(session, { encoded, encodedKeys }, decoded, exit.value);
       return exit;
     }
-    const error = Cause.findErrorOption(exit.cause);
-    const claimed =
-      Option.isSome(error) && this.options.mapError
-        ? this.options.mapError(error.value)
-        : undefined;
+    return this.#saveFailed(session, exit);
+  }
+
+  // A failed save: mapError may claim its error onto fields or the form; otherwise it shows in
+  // submitResult.
+  #saveFailed(
+    session: number,
+    exit: Exit.Failure<unknown, unknown>
+  ): Exit.Exit<unknown, unknown> {
+    const failure = Cause.findErrorOption(exit.cause);
+    let claimed: ErrorsInput | undefined;
+    try {
+      claimed =
+        Option.isSome(failure) && this.options.mapError
+          ? this.options.mapError(failure.value)
+          : undefined;
+    } catch (error) {
+      // The save's failure stays, with the throw beside it as a defect.
+      return this.#failed(session, Cause.combine(exit.cause, Cause.die(error)));
+    }
     if (claimed !== undefined) {
       this.setErrors(claimed, "submit");
     }
@@ -911,13 +917,58 @@ export class Engine {
     return exit;
   }
 
+  // Writes the payload to the submit's atom and waits for the save's result.
+  // oxlint-disable-next-line effecttsgo/async-function -- behind the form's submit, part of the library's Promise-facing API for Svelte handlers
+  async #send(
+    target: NonNullable<EngineOptions["submit"]>,
+    decoded: unknown,
+    args: unknown
+  ): Promise<Exit.Exit<unknown, unknown>> {
+    const atom = target.atom();
+    const value = target.payload ? target.payload(decoded, args) : decoded;
+    this.#update((latest) => ({
+      ...latest,
+      submitResult: AsyncResult.waiting(latest.submitResult),
+      submitting: true,
+    }));
+    // oxlint-disable-next-line effecttsgo/global-date -- compared with an AsyncResult's timestamp, which Effect takes from Date.now
+    const start = Date.now();
+    this.registry.set(atom, value);
+    // The wait holds the atom, so the call finishes after the component is gone, unless the
+    // registry itself is disposed of, which ends it as interrupted.
+    const controller = new AbortController();
+    const cancel = onDispose(this.registry, () => {
+      controller.abort();
+    });
+    try {
+      return await awaitWrite(this.registry, atom, start, controller.signal);
+    } finally {
+      cancel();
+    }
+  }
+
+  // Ends a submit with a failure nothing claims: it shows in submitResult.
+  #failed(
+    session: number,
+    cause: Cause.Cause<unknown>
+  ): Exit.Exit<never, unknown> {
+    if (session === this.#session) {
+      this.#update((latest) => ({
+        ...latest,
+        submitResult: AsyncResult.failure(cause),
+        submitting: false,
+      }));
+    }
+    return Exit.failCause(cause);
+  }
+
   #succeeded(
     session: number,
     submitted: { readonly encoded: unknown; readonly encodedKeys: Keys },
     decoded: unknown,
     value: unknown
   ): void {
-    if (session !== this.#session) {
+    if (session !== this.#session || this.#disposed) {
       return;
     }
     const { encoded, encodedKeys } = submitted;
@@ -1067,5 +1118,15 @@ export class Engine {
       release();
     }
     this.#releases = [];
+  }
+
+  // The provider that owns the registry disposed of it, which drops the instance's atoms without
+  // telling them: the instance is done at once, even mid-submit, and what waited on a validation
+  // run stops waiting. There is nothing left to release.
+  #registryDisposed(): void {
+    this.#disposed = true;
+    clearTimeout(this.#timer);
+    this.#releases = [];
+    this.#release();
   }
 }
