@@ -29,4 +29,7 @@ export const ignorePatterns = [
   // Explainer-diagram specs and their glossary: data in the skill's own style,
   // built by its scripts, not part of the packages.
   "docs/diagrams/**",
+  // Explainer diagrams the docs link to, built from those specs by the skill's
+  // build script: regenerated, never edited.
+  "apps/demo/static/diagrams/**",
 ];

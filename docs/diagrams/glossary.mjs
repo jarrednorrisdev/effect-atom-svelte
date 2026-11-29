@@ -86,6 +86,36 @@ export const glossary = {
     html: "Removes every node: it interrupts what each was running and empties its set of listeners, <em>without calling them</em>. Nothing waiting on a node hears that it is gone.",
   },
 
+  runtime: {
+    term: "<code>Atom.runtime</code>",
+    from: "Effect",
+    html: "Makes a runtime from a <code>Layer</code>: an atom that builds the layer's services, and makes atoms (<code>runtime.atom</code>, <code>runtime.fn</code>) whose effects and streams can use them.",
+  },
+  service: {
+    term: "Service",
+    from: "Effect",
+    html: "A named interface that effects ask for in their type, such as an API client, and that something else provides. A <code>Layer</code> builds it.",
+  },
+  stream: {
+    term: "<code>Stream</code>",
+    from: "Effect",
+    html: "A sequence of values that arrive over time, such as messages on a socket. An atom made from a stream holds the latest value it emitted, and stays <code>waiting</code> while the stream runs.",
+  },
+  getStream: {
+    term: "<code>get.stream(x)</code>",
+    from: "Effect",
+    html: "Inside an atom's function, gives <code>x</code>'s values as a <code>Stream</code>: its current value, then each change. Unlike <code>get(x)</code>, it doesn't make <code>x</code> a parent, so a change to <code>x</code> arrives as an item of the stream rather than running the function again. <code>{ withoutInitialValue: true }</code> leaves out the current value.",
+  },
+  streamDebounce: {
+    term: "<code>Stream.debounce</code>",
+    from: "Effect",
+    html: "Passes a value on only once the stream has gone quiet for the given time. A value that arrives while the next step is busy is held, and replaces the one held before.",
+  },
+  streamFlatMap: {
+    term: "<code>Stream.flatMap</code>",
+    from: "Effect",
+    html: "Turns each item into a stream of its own and emits that stream's items. By default it runs one inner stream at a time, and asks for the next item only when the current one has ended.",
+  },
   // ---- Svelte ----
   derived: {
     term: "<code>$derived</code>",
