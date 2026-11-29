@@ -98,8 +98,8 @@ export interface MakeOptions {
   /** When a field's error first shows. Defaults to `"blur"`. */
   readonly validateOn?: Timing | undefined;
   /**
-   * When it updates after the field has shown an error, or once the form has been submitted.
-   * Defaults to `"input"`.
+   * When a field's error updates once it has shown, or once the form has been submitted. Defaults
+   * to `"input"`.
    */
   readonly revalidateOn?: Timing | undefined;
   /** How long to wait after a change before validating. Defaults to none. */
