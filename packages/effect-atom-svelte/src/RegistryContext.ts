@@ -20,7 +20,8 @@ import { troubleshooting } from "./internal/troubleshooting.ts";
  * - `initialValues`: pairs of an atom and its starting value, such as `[[tokenAtom, token]]`. An
  *   entry can take options as a third element, as `Atom.initialValue(atom, value, options)` makes:
  *   `{ skipInitialRun: true }` keeps an effect or stream atom's value instead of running it on
- *   mount.
+ *   mount. The registry disposes of an atom nothing reads, starting value included, so give an
+ *   atom that is read later `Atom.keepAlive`.
  * - `scheduleTask`: schedules the registry's deferred work, such as disposing of atoms nobody
  *   reads. It takes a task and returns a function that cancels it.
  * - `defaultIdleTTL`: in milliseconds, how long an atom nobody reads is kept before it is disposed
