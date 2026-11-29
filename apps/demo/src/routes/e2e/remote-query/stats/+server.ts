@@ -3,7 +3,8 @@ import { resetState, state } from "../state.server.ts";
 
 export const GET = () => {
   fixturesOnly();
-  return Response.json(state);
+  const { liveStreams, ...rest } = state;
+  return Response.json({ ...rest, liveOpen: liveStreams.size });
 };
 
 export const DELETE = () => {

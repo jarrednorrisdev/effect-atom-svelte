@@ -225,8 +225,9 @@ Types: [`ScopedAtom.ScopedAtom`](https://atom.jarrednorris.dev/reference/ScopedA
 | [`handleClientError`](https://atom.jarrednorris.dev/reference/SvelteKit#handleClientError) | A client `handleError` hook that keeps the message and `_tag` of errors your code throws. |
 | [`handleServerError`](https://atom.jarrednorris.dev/reference/SvelteKit#handleServerError) | A server `handleError` hook that keeps the `_tag`, but not the message, which could expose details of the server. |
 | [`useUnsavedChangesGuard`](https://atom.jarrednorris.dev/reference/SvelteKit#useUnsavedChangesGuard) | Asks before leaving a page whose form has unsaved changes. |
+| [`remoteQueryAtom`](https://atom.jarrednorris.dev/reference/SvelteKit#remoteQueryAtom) | Turns a SvelteKit 3 remote `query` or `query.live` into an atom that follows its refreshes, commands and live pushes. |
 
-Types: [`CaughtError`](https://atom.jarrednorris.dev/reference/SvelteKit#CaughtError), [`EffectErrorBody`](https://atom.jarrednorris.dev/reference/SvelteKit#EffectErrorBody), [`UnsavedChangesGuardOptions`](https://atom.jarrednorris.dev/reference/SvelteKit#UnsavedChangesGuardOptions).
+Types: [`CaughtError`](https://atom.jarrednorris.dev/reference/SvelteKit#CaughtError), [`EffectErrorBody`](https://atom.jarrednorris.dev/reference/SvelteKit#EffectErrorBody), [`UnsavedChangesGuardOptions`](https://atom.jarrednorris.dev/reference/SvelteKit#UnsavedChangesGuardOptions), [`RemoteQueryLike`](https://atom.jarrednorris.dev/reference/SvelteKit#RemoteQueryLike), [`RemoteLiveQueryLike`](https://atom.jarrednorris.dev/reference/SvelteKit#RemoteLiveQueryLike), [`RemoteQueryState`](https://atom.jarrednorris.dev/reference/SvelteKit#RemoteQueryState).
 
 ### Inspector (`effect-atom-svelte/inspector`)
 

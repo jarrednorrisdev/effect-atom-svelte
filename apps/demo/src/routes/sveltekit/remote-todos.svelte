@@ -22,8 +22,12 @@
 
   let text = $state("");
   const add = async () => {
-    await addTodo(text);
-    text = "";
+    try {
+      await addTodo(text);
+      text = "";
+    } catch {
+      // The command failed, so the list is unchanged: keep the text to send again.
+    }
   };
 </script>
 

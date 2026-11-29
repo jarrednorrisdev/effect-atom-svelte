@@ -5,7 +5,7 @@ import { error } from "@sveltejs/kit";
 import { Effect, Schema } from "effect";
 
 import { fixturesOnly } from "./guard.server.ts";
-import { state } from "./state.server.ts";
+import { openStream, state } from "./state.server.ts";
 
 const pause = (ms: number) => Effect.runPromise(Effect.sleep(ms));
 
@@ -69,8 +69,8 @@ export const getSlow = query(async () => {
 
 export const clock = query.live(async function* clockTicks() {
   ran("clock");
-  state.liveOpen += 1;
-  state.liveOpened += 1;
+  // Only the browser's streams: the server render reads the first value and stops.
+  const stream = getRequestEvent().isRemoteRequest ? openStream() : undefined;
   let tick = 0;
   try {
     while (true) {
@@ -80,7 +80,9 @@ export const clock = query.live(async function* clockTicks() {
       await pause(250);
     }
   } finally {
-    state.liveOpen -= 1;
+    if (stream !== undefined) {
+      state.liveStreams.delete(stream);
+    }
   }
 });
 
