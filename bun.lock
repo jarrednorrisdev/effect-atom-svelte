@@ -94,6 +94,7 @@
       },
       "devDependencies": {
         "@demo/domain": "workspace:*",
+        "@sveltejs/kit": "^3.4.1",
         "@sveltejs/package": "^3.0.3",
         "@sveltejs/vite-plugin-svelte": "^7.3.2",
         "@types/bun": "^1.4.2",
