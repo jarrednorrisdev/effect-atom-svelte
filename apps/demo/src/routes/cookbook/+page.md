@@ -286,6 +286,8 @@ This suits logic around a few hooks. For a form with fields, validation and erro
 
 It has `get`, `set`, `update`, `refresh`, `subscribe` and `mount`, among others. A value written to an atom that nothing holds is disposed once the current task ends, so `mount` the atom, or keep it alive, if code reads it later. See [Lifetimes](/lifetimes#held-atoms).
 
+For the same from Effect code, such as a service, see [Atoms in Effect code](/effect-code#a-service-that-writes-atoms).
+
 ### Read an atom in a load function
 
 A `load` function runs outside any component, so it makes a registry of its own, and disposes of it when it is done. `AtomRegistry.getResult` waits for an async atom's result as an `Effect`. This page's own `+page.server.ts` counts the todos:
@@ -293,6 +295,8 @@ A `load` function runs outside any component, so it makes a registry of its own,
 <Example files={[{ html: loadSource, name: "+page.server.ts" }, { html: loadCountSource, name: "load-count.svelte" }]} hint="Add a todo with the form in Share form logic in a class: todosAtom's count follows, while load's stays at what it found when the page was rendered."> <LoadCount /> </Example>
 
 What `load` returns is plain data, rendered once: it changes only when the page loads again. To prefetch atoms into the browser's registry instead, see [HydrationBoundary](/hydration#hydrationboundary).
+
+The same `load` written as one effect, with `Effect.provide(AtomRegistry.layer)` in place of the `try`/`finally`, is in [Outside an atom](/effect-code#outside-an-atom-tests-and-load).
 
 ### Reset state when the user changes
 

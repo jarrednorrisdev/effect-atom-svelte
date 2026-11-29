@@ -41,6 +41,7 @@ export const nav: readonly NavSection[] = [
       { href: "/mutations", title: "Mutations" },
       { href: "/forms", title: "Forms" },
       { href: "/streams", title: "Streams" },
+      { href: "/effect-code", title: "Atoms in Effect code" },
       { href: "/errors", title: "Errors" },
     ],
     title: "Async",
