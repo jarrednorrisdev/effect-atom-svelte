@@ -6,7 +6,9 @@ name: Effect latest
 # tested, and this workflow tests what CI's lockfile doesn't: the newest release of each minor the
 # peer range accepts, which is what users install, and Effect's newest release, which tells us
 # whether the range can be raised. A failure shows as a failed run in the Actions tab, which GitHub emails
-# to whoever last changed the schedule.
+# to whoever last changed the schedule. GitHub turns a public repo's schedules off after 60 days with
+# no commits, with an email first; the daily runs and their emails then stop until it is turned back
+# on in the Actions tab.
 on:
   schedule:
     # Daily, 06:17 UTC.
@@ -34,6 +36,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - id: versions
+        # `shell: bash` adds pipefail, so a failed `npm view` fails the step.
+        shell: bash
         run: |
           range=$(jq -r '.peerDependencies.effect' packages/effect-atom-svelte/package.json)
           latest=$(npm view effect@latest version)
@@ -43,6 +47,10 @@ jobs:
             | map(max_by(split(".") | map(tonumber)))
             | map({name: ("newest " + (split(".")[0:2] | join(".")) + (if . == $latest then ", latest" else "" end)), version: .})
             | if any(.version == $latest) then . else . + [{name: "latest", version: $latest}] end')
+          if [ -z "$matrix" ] || [ "$(jq length <<< "$matrix")" -eq 0 ]; then
+            echo "::error::No published Effect release matches the peer range $range."
+            exit 1
+          fi
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
           echo "::notice::peer range $range: $(jq -r 'map(.version) | join(", ")' <<< "$matrix")"
 
@@ -66,8 +74,9 @@ jobs:
       - run: |
           npm install --global --prefix "$HOME/.local" bun@1.4.2
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      # Every workspace moves to the same Effect: the library's tests import @demo/domain, and two
-      # copies of Effect fail the typecheck where nothing is wrong. Peer ranges stay as they are.
+      # Every workspace's `effect` moves to the version under test: the library's tests import
+      # @demo/domain, and two copies of Effect fail the typecheck where nothing is wrong. Peer ranges
+      # stay as they are, and so does the demo's @effect/platform-bun, which no test here imports.
       - env:
           EFFECT: ${{ matrix.version }}
         run: |
