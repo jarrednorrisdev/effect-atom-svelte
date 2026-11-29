@@ -11,13 +11,10 @@ on:
   schedule:
     # Daily, 06:17 UTC.
     - cron: "17 6 * * *"
-  # Run by hand from the Actions tab or with `gh workflow run "Effect latest"`.
+  # Run by hand from the Actions tab or with `gh workflow run "Effect latest"`. To test a change to
+  # this workflow, run it on the PR's branch: `gh workflow run "Effect latest" --ref <branch>`. It
+  # has no pull_request trigger, so it never shows on a PR or blocks one.
   workflow_dispatch:
-  # A change to this workflow is tested on its PR, since a schedule only runs from main and a
-  # workflow can't be run by hand until it is on main. Only ci-ok is required, so a failure here
-  # doesn't block the PR.
-  pull_request:
-    paths: [.github/workflows/effect-latest.yml]
 
 permissions:
   contents: read
