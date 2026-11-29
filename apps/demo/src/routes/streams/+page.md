@@ -43,6 +43,8 @@ When a page renders on the server, every atom it reads starts and keeps running 
 
 A stream that needs services, such as a socket client, gets them from a [runtime](/services): `runtime.atom(stream)` makes a stream atom, and `runtime.pull(stream)` a pull atom.
 
+To follow another atom's values as a stream, without the atom running again on each change, see [Following an atom as a stream](/effect-code#following-an-atom-as-a-stream).
+
 ## Pull atoms
 
 A stream hands over its items in *chunks*: groups of items that are ready at the same time. `Atom.pull` reads the first chunk straight away, and the next chunk each time you write to the atom. Once the first chunk arrives, the atom's value is a `Success` whose `value` has two fields:

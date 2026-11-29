@@ -79,6 +79,8 @@ An async atom's value is an `AsyncResult`, which starts out `Initial` while the 
 
 A result that already has a value but is refreshing counts as done. Pass `{ suspendOnWaiting: true }` as a third argument to wait for the fresh value instead.
 
+A test written as an effect uses the `Atom` functions instead, such as `Atom.toStream` to check the values an atom goes through: see [Outside an atom](/effect-code#outside-an-atom-tests-and-load).
+
 ### Mutations
 
 A mutation made with `Atom.fn` runs when you write to it. In a test, `registry.set(atom, argument)` makes the call, and `getResult` with `{ suspendOnWaiting: true }` waits for its result, as the last test in `counter.test.ts` does. Without the option, a mutation that already holds a result from an earlier call would return that one.

@@ -85,3 +85,5 @@ The runtime keeps its layer in an atom, `runtime.layer`, so a test can give it a
 </Aside>
 
 `AtomRpc` and `AtomHttpApi` clients are services with a runtime of their own, which builds the client's protocol or HTTP client layer. See [RPC](/rpc) and [HTTP API](/http).
+
+A service can also write atoms, such as a toast service that mutations call: see [A service that writes atoms](/effect-code#a-service-that-writes-atoms).
