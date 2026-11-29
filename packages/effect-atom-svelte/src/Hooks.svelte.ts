@@ -140,7 +140,7 @@ class AtomCell<R, W> {
 
 const readOnly = (): never => {
   throw new Error(
-    `This atom value is read-only: useAtomValue and useAtomSuspense only read, as does useAtomRef for a ref without set, such as one from map. Write an atom with useAtom or useAtomSet, and a writable ref by assigning useAtomRef's current. ${troubleshooting("this-atom-value-is-read-only")}`
+    `This atom value is read-only: useAtomValue, useAtomResult and useAtomSuspense only read, as does useAtomRef for a ref without set, such as one from map. Write an atom with useAtom or useAtomSet, and a writable ref by assigning useAtomRef's current. ${troubleshooting("this-atom-value-is-read-only")}`
   );
 };
 
@@ -661,8 +661,9 @@ const subscribedReader = <A>(
 };
 
 /**
- * Reads an atom, optionally through a transform. The atom stays mounted while something reactive
- * reads `.current`, and unmounted when nothing does. The transform runs again only when the atom,
+ * Reads an atom, optionally through a transform. The hook
+ * [holds](https://atom.jarrednorris.dev/lifetimes#held-atoms) the atom while something reactive
+ * reads `.current`, and lets it go when nothing does. The transform runs again only when the atom,
  * or state the transform reads, changes, so a transform that builds an object returns the same
  * object until then. A read outside a reactive context, such as in an event handler, runs it again.
  *
@@ -750,11 +751,12 @@ const mountWhileAlive = (
 };
 
 /**
- * Keeps an atom alive for as long as this component is mounted, even when no component reads
- * it. Use it in a component that outlives the readers, such as a layout, so the atom keeps its
- * value while they come and go. Mounting an atom that hasn't been computed also computes it.
+ * [Holds](https://atom.jarrednorris.dev/lifetimes#held-atoms) an atom while the component lives,
+ * even when no component reads it. Use it in a component that outlives the readers, such as a
+ * layout, so the atom keeps its value while they come and go. Holding an atom that hasn't been
+ * computed also computes it.
  *
- * **Example** (Keeping a connection open while a component is mounted)
+ * **Example** (Keeping a connection open while a component lives)
  *
  * ```ts
  * import { useAtomMount } from "effect-atom-svelte";
@@ -772,24 +774,34 @@ export const useAtomMount = (input: AtomInput<Atom.Atom<unknown>>): void => {
   mountWhileAlive(input, "mount");
 };
 /**
- * Returns a setter. The atom is mounted for the component's lifetime, so an `Atom.fn` keeps its
- * state between calls and is not disposed between set and read.
+ * Returns a setter. The hook [holds](https://atom.jarrednorris.dev/lifetimes#held-atoms) the atom
+ * while the component lives, so an `Atom.fn` keeps its state between calls and is not disposed
+ * between set and read.
  *
  * In `value` mode a function passed to the setter is an updater, called with the current value. To
  * store a function in an atom, wrap it: `set(() => handler)`.
  *
- * In `promise` and `promiseExit` modes the setter waits for the atom's next settled result. The
- * wait holds the atom, so a call still in flight keeps it running after the component is
- * destroyed, until it settles, unless the `RegistryProvider` that created the registry is
- * destroyed: that interrupts the call and settles it as interrupted. The call's `signal` cancels only the wait: an `Atom.fn` already
- * running keeps going (send `Atom.Interrupt` to stop it). A signal that is already aborted settles
- * the call as interrupted without writing, as `fetch` does. Calls on one `Atom.fn` share its single
- * result, so a new call supersedes one in flight and every pending call resolves with the latest
- * call's result. A write that throws, as an `Atom.fn` that throws before returning its Effect does,
- * settles the call as that defect: `promiseExit` resolves with `Exit.die`, `promise` rejects with
- * the error. `Atom.Reset` has no result to wait for, so these modes leave it out of their
- * types and reject it; reset with a `value` mode setter. A reset written while a promise-mode call
- * is pending settles that promise as interrupted. To cancel a call, send `Atom.Interrupt`.
+ * In `promise` and `promiseExit` modes the setter returns a promise that settles with the atom's
+ * next settled result:
+ *
+ * - **After the component is destroyed.** The wait holds the atom, so a call still in flight keeps
+ *   running until it settles, unless the `RegistryProvider` that created the registry is destroyed:
+ *   that interrupts the call and settles it as interrupted.
+ * - **`signal`.** Aborting `signal` settles the promise as interrupted; a signal that is already
+ *   aborted settles without writing, as `fetch` does. The call itself runs on while something holds
+ *   the atom; write `Atom.Interrupt` to stop it. Neither `Atom.Interrupt` nor `Atom.Reset` stops a
+ *   `concurrent` `Atom.fn`'s calls: they run until it is disposed, and a later call waits on them
+ *   too.
+ * - **Shared result.** Calls on one `Atom.fn` share its single result. By default a new call
+ *   interrupts the one in flight, and every pending call settles with the newest call's result. With
+ *   `concurrent: true`, calls run together and settle with the oldest running call's success once
+ *   all have finished, or with the first failure at once.
+ * - **A write that throws.** As an `Atom.fn` that throws before returning its Effect does, it
+ *   settles the call as that defect: `promiseExit` resolves with `Exit.die`, `promise` rejects with
+ *   the error.
+ * - **`Atom.Reset`.** It has no result to wait for, so these modes leave it out of their types and
+ *   reject it; reset with a `value` mode setter. A reset written while a promise-mode call is pending
+ *   settles that promise as interrupted.
  *
  * **Example** (Updating an atom from its current value)
  *
@@ -901,7 +913,9 @@ export function useAtomSet(
 }
 
 /**
- * Returns a function that runs the atom again. The atom is mounted so the refresh is not lost.
+ * Returns a function that runs the atom again. It also
+ * [holds](https://atom.jarrednorris.dev/lifetimes#held-atoms) the atom while the component lives,
+ * so the refreshed result is kept even when nothing on screen reads it.
  *
  * **Example** (Running an atom again on click)
  *
@@ -978,14 +992,18 @@ const orderedDelivery = <A>(
 
 /**
  * Calls `f` on every change while the component lives, and with the current value first when
- * `immediate` is set. The atom is computed once the component mounts, and never on the server, so a
- * derived or effect atom that nothing else reads still runs and reports its changes. If that first
- * computation throws, the error is left to the atom's readers and `f` hears the atom once it
- * recovers; with `immediate`, it throws in the component, as there is no value to call `f` with.
+ * `immediate` is set. The hook [holds](https://atom.jarrednorris.dev/lifetimes#held-atoms) the atom
+ * and computes it once the component mounts, never on the server, so a derived or effect atom that
+ * nothing else reads still runs and reports its changes.
+ *
  * A change raised while another component is reading an atom reaches `f` on a microtask, so `f` can
  * write `$state` (Svelte forbids that during a read). Changes after it wait their turn, so `f` sees
  * every change in order; any other change reaches it synchronously. Nothing reaches `f` once the
  * component is destroyed, not even a change still waiting for its microtask.
+ *
+ * If the atom's first computation throws, the error is left to the atom's readers and `f` hears the
+ * atom once it recovers; with `immediate`, it throws in the component, as there is no value to call
+ * `f` with.
  *
  * **Example** (Saving every change)
  *
@@ -1055,25 +1073,30 @@ const initialValuesApplied = new WeakSet<AtomRegistry.Node<unknown>>();
 const serverHolders = new WeakMap<AtomRegistry.Node<unknown>, number>();
 
 /**
- * Sets starting values as `AtomRegistry.make({ initialValues })` would: on the atom that receives it
- * (a wrapper such as `withRefresh` passes it to its source), kept as the value of the atom's first
- * build, which still reads and follows the atom's sources. The atoms are not computed here: each
- * keeps its value, uncomputed, while this component lives, and the first component to read it
- * computes it from there, so a value set in a layout is still there when a page reads it later, and
- * an atom that can only compute in the browser can start from a value on the server.
+ * Sets starting values from a component, as `AtomRegistry.make({ initialValues })` would.
  *
- * A value applies once while the atom is held, so a component mounted later, or a second
- * component with its own value, does not overwrite a value the atom has moved on from since the
- * first applied one. An atom that is already in use without one, read by another component, is set
- * to the value, as `@effect/atom-react` does. Once nothing holds the atom and the registry disposes
- * it, the next component to start it applies its value again. On the server a value lasts one render, so each request against a shared registry applies
- * its own; requests rendering at the same time share the registry's atoms, and with them the value
- * the first one applied.
- *
- * An effect or stream atom given a value still runs on mount, as with `AtomRegistry.make`. To keep
- * the value instead, as for data a `load` function already fetched, pass the entry as
- * `Atom.initialValue(atom, value, { skipInitialRun: true })` (Effect 4.1): the atom then runs once
- * it is refreshed, or once an atom its factory reads before returning the effect changes.
+ * - **Once while the atom is held.** Each atom takes the first value a component gives it. Another
+ *   call while something still holds the atom, as from a component mounting again or a second
+ *   component with its own value, doesn't set it again; once the atom has been disposed, the next
+ *   component to start it sets it again. An atom already in use without a value, read by another
+ *   component, is set to it, as `@effect/atom-react` does.
+ * - **Held while the component lives.** The hook
+ *   [holds](https://atom.jarrednorris.dev/lifetimes#held-atoms) its atoms without computing them:
+ *   the first component to read an atom computes it, starting from the value, so a value set in a
+ *   layout is still there when a page reads it later.
+ * - **Once per render on the server.** Each server render sets its values again and renders them
+ *   without running the atom, so an atom that can only compute in the browser can start from a
+ *   value on the server. Renders at the same time on a shared registry share the value the first
+ *   one applied, until the last of them ends.
+ * - **Wrapped and derived atoms.** A wrapper such as `Atom.withRefresh`, `Atom.swr` or
+ *   `Atom.debounce` passes the value to its source. The atom starts from the value and still reads
+ *   its sources, so a derived atom computes again when one of them changes.
+ * - **Effect and stream atoms.** In the browser, an atom that runs an effect or a stream still runs
+ *   it when it is first read, as with `AtomRegistry.make`, and shows the value until the run
+ *   finishes. To keep the value instead, as for data a `load` function already fetched, pass the
+ *   entry as `Atom.initialValue(atom, value, { skipInitialRun: true })` (Effect 4.1): the atom then
+ *   runs once it is refreshed, or once an atom its function reads before returning the effect
+ *   changes.
  *
  * **Example** (Starting an atom from a prop)
  *
@@ -1150,7 +1173,7 @@ const writeRef =
  *
  * A ref has no registry. On the server, one created at module level is shared by every request,
  * so don't write a visitor's data to it there: see
- * https://atom.jarrednorris.dev/server-rendering#module-state-is-shared-between-visitors
+ * [Module state is shared between visitors](https://atom.jarrednorris.dev/server-rendering#module-state-is-shared-between-visitors).
  *
  * **Example** (Reading a ref)
  *
@@ -1158,8 +1181,8 @@ const writeRef =
  * import { useAtomRef } from "effect-atom-svelte";
  * import { profile } from "./refs.ts";
  *
- * const current = useAtomRef(profile);
- * // In the markup: {current.current.name}
+ * const user = useAtomRef(profile);
+ * // In the markup: {user.current.name}
  * ```
  *
  * @stability unstable
@@ -1608,7 +1631,10 @@ const seedFromServer = (
  * @category models
  */
 export interface ResultOptions {
-  /** Treat a refreshing result as pending, so the first await also waits for the refresh. */
+  /**
+   * Treat a refreshing result as pending, so the await waits for the refresh instead of resolving
+   * with the current value.
+   */
   readonly suspendOnWaiting?: boolean | undefined;
   /**
    * Run a server-rendered atom again once the page has hydrated. Overrides `RegistryProvider`'s
@@ -1619,11 +1645,18 @@ export interface ResultOptions {
 
 /**
  * Awaits an async atom's first result, then returns a live handle to its `AsyncResult`. Use it as
- * a top-level `await` in a component script; server rendering waits for it, and with a
- * serialization key the browser starts from the server's result instead of running the atom
- * again. With a getter, only the first atom is awaited: when the getter picks another atom the
- * handle follows it, starting from that atom's current result (often `Initial`), and the
- * component's await does not run again. On the server, an atom with a `withServerValue` override
+ * a top-level `await` in a component script; server rendering waits for it. With a serialization
+ * key the browser starts from the server's result instead of running the atom again, unless
+ * `revalidateOnHydrate` is set, the server's result was still `waiting`, or the atom is a
+ * `staleTime` (`Atom.swr`) query that is stale or failed with no earlier success.
+ *
+ * Call it before the script's first `await` (for several atoms, in one `Promise.all`); an atom
+ * read after that `await` runs again in the browser. See
+ * [Call hooks before the first await](https://atom.jarrednorris.dev/hydration#call-hooks-before-the-first-await).
+ *
+ * With a getter, only the first atom is awaited: when the getter picks another atom the handle
+ * follows it, starting from that atom's current result (often `Initial`), and the component's
+ * await does not run again. On the server, an atom with a `withServerValue` override
  * reads as that value and is never computed. An atom that has not started, whose result is
  * `Initial` with nothing running, as an `Atom.fn` nothing has called, keeps the await pending in the
  * browser until something writes it; on the server, where nothing will during the render, the
@@ -1720,12 +1753,15 @@ export const useAtomResult = async <A, E>(
  */
 export interface SuspenseOptions {
   /**
-   * Treat a refreshing result as pending, so `await` waits for the refreshed value instead of
-   * resolving with the current one. The boundary keeps showing its content meanwhile; use
+   * Treat a refreshing result as pending, so the await waits for the refresh instead of resolving
+   * with the current value. The boundary keeps showing its content meanwhile; use
    * `$effect.pending()` to show progress.
    */
   readonly suspendOnWaiting?: boolean | undefined;
-  /** Resolve with the Success or Failure result instead of the value, rather than rejecting. */
+  /**
+   * Resolve with the whole `Success` or `Failure` result instead of the value, rather than
+   * rejecting when the atom fails.
+   */
   readonly includeFailure?: boolean | undefined;
   /**
    * Run a server-rendered atom again once the page has hydrated. Overrides `RegistryProvider`'s
@@ -1916,14 +1952,26 @@ const sharedWait = (
 /**
  * Exposes an async atom as a promise for `await` in markup or `$derived(await ...)`. The promise is
  * stable while the result is unchanged, and a new one is issued when the result changes, so Svelte
- * re-runs dependents only on real updates. Unchanged means the same atom and the same result
- * object: a refresh issues a new promise even if its value is equal, and so does a read after
- * every reader of a pending promise went away, as that wait was interrupted. Failures reject with the squashed cause, or resolve with
- * the `Failure` when `includeFailure` is set. On the server, an atom with a `withServerValue`
- * override resolves from that value and is never computed; if the value is `Initial`, the promise
- * rejects, so read it inside a `<svelte:boundary>` with a `pending` snippet. An atom that has not
- * started, whose result is `Initial` with nothing running, as an `Atom.fn` nothing has called,
- * stays pending in the browser until something writes it, and rejects on the server.
+ * re-runs dependents only on real updates. With a serialization key the browser starts from the
+ * server's result instead of running the atom again, unless `revalidateOnHydrate` is set, the
+ * server's result was still `waiting`, or the atom is a `staleTime` (`Atom.swr`) query that is
+ * stale or failed with no earlier success.
+ *
+ * Call it before the script's first `await`; an atom read after that `await` runs again in the
+ * browser. See
+ * [Call hooks before the first await](https://atom.jarrednorris.dev/hydration#call-hooks-before-the-first-await).
+ *
+ * - **A new promise.** Unchanged means the same atom and the same result object: a refresh issues
+ *   a new promise even if its value is equal, and so does a read after every reader of a pending
+ *   promise went away, as that wait was interrupted.
+ * - **Failures.** The promise rejects with `Cause.squash` of the cause, or resolves with the
+ *   `Failure` when `includeFailure` is set.
+ * - **On the server.** An atom with a `withServerValue` override resolves from that value and is
+ *   never computed; if the value is `Initial`, the promise rejects, so read it inside a
+ *   `<svelte:boundary>` with a `pending` snippet.
+ * - **An atom nothing has started.** One whose result is `Initial` with nothing running, as an
+ *   `Atom.fn` nothing has called, stays pending in the browser until something writes it, and
+ *   rejects on the server.
  *
  * **Example** (Awaiting an atom in the markup)
  *
@@ -2199,7 +2247,6 @@ export function useAtomSuspense<A, E>(
  * </form>
  * ```
  *
- * @see {@link https://atom.jarrednorris.dev/forms | Forms}
  * @stability unstable
  * @since 0.4.0
  * @category hooks

@@ -9,7 +9,7 @@ This is a community project by Jarred Norris. It is not part of Effect, and the 
 ## Requirements
 
 - `effect` 4.1.x. The peer range is `~4.1.0`, not `^4.1.0`: the bindings use parts of the atom registry that aren't public API, which a minor release of `effect` can change.
-- Svelte 5.57.2 or later. `experimental.async` is needed for `useAtomSuspense`, `useAtomResult` and server rendering.
+- Svelte 5.57.2 or later. The async hooks (`useAtomSuspense`, `useAtomResult`) depend on Svelte's experimental async support. `RegistryProvider`, `useAtom`, `useAtomValue` and the other hooks work without it, on the server too. `HydrationBoundary` works without it but can't update atoms that already exist while the page hydrates.
 - SvelteKit is optional. The docs site and its tests run on SvelteKit 3. On SvelteKit 2, the error hooks in `effect-atom-svelte/sveltekit` work with less detail, and reach `<svelte:boundary>` only with `kit.experimental.handleRenderingErrors` turned on. `remoteQueryAtom` needs SvelteKit 3 with `experimental.remoteFunctions`.
 
 ## Installation
@@ -64,9 +64,8 @@ On the server, the provider creates a registry for each request, so visitors nev
   const greeting = useAtomSuspense(greetingAtom);
 </script>
 
-<button onclick={() => (count.current += 1)}
-  >{count.current} × 2 = {doubled.current}</button
->
+<button onclick={() => (count.current += 1)}>Add one</button>
+<p>{count.current} × 2 = {doubled.current}</p>
 
 <svelte:boundary>
   <p>{await greeting.current}</p>
