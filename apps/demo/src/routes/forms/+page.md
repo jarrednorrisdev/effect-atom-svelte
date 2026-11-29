@@ -24,7 +24,7 @@ description: Build a form from one Effect Schema, with errors that show at the r
 
 A form here is built from one Effect *Schema*. You give the Schema; the library gives you the values your inputs bind to, the errors to show under each one, the attributes that wire an input to its error for screen readers, and a `submit` that decodes the values and sends them through a [mutation](/mutations). It draws nothing: the markup and the copy are yours.
 
-This sign-up form checks the email when you leave the field, and once a field has shown an error, it checks again as you type. Under it, *What the form knows* shows each field's latest check, whether you've left the field, and whether its error is on screen: the Schema checks every change, and the timing decides what you see. Create account is always on: a submit shows every error and moves focus to the first one:
+This sign-up form checks every change against the Schema, but shows a field's error only once you leave the field, and from then on as you type. Under it, *What the form knows* shows each field's latest check, whether you've left the field, and whether its error is on screen. Create account is always on: a submit shows every error and moves focus to the first one:
 
 <Example files={[{ html: signUpSource, name: "sign-up.svelte" }, { html: signUpFormSource, name: "sign-up-form.ts" }]} hint="Type a few letters in Email: its check fails at once, but the error waits until you press Tab. Click Create account with the rest empty: every error shows, and focus moves to Email. Fill in the rest, with two passwords that differ, then make them match and watch form.valid turn true."> <div data-testid="sign-up-example"><SignUp /></div> </Example>
 
@@ -122,7 +122,7 @@ Every change to the values decodes the whole form again, and only the newest run
 - `validateOn`: when a field's error first shows. `"blur"` by default: once the user leaves the field. `"input"` shows it as they type, and `"submit"` shows nothing before the first submit, not even an error that a change to one field brings on another.
 - `revalidateOn`: when a field's error updates once it has shown, or once the form has been submitted. `"input"` by default.
 
-The defaults are "reward early, validate late": no error while you type into a field for the first time, and once you've seen one, it goes the moment the value is right. An error whose check passes always goes at once, whatever the timing. And an error that a change to another field brings on, such as "Passwords do not match" after you edit the password, shows at once on a field you've already left.
+The defaults are "reward early, punish late": no error while you type into a field for the first time, and once you've seen one, it goes the moment the value is right. An error whose check passes always goes at once, whatever the timing. And an error that a change to another field brings on, such as "Passwords do not match" after you edit the password, shows at once on a field you've already left.
 
 Keep the space for each error's line, with an element that is always there, as the `min-h-5` paragraph above does: an error that appears as the user leaves a field otherwise pushes what's under it down, so a click on the submit button below can start on the button and end beside it, and never submit.
 
@@ -243,11 +243,17 @@ A field error from `mapError` shows at once and clears when the user edits that 
 
 An edit form starts from data that is already saved. Give `initialValues` as a function, and the form follows it: when the data changes, such as when a query fetches again, a form you haven't edited takes the new values, and one you have keeps your edits.
 
-After a successful submit, the submitted values become the initial values, `form.initialValues`, so the form is clean again and `form.dirty` is false. `form.lastSubmitted` holds them, encoded and decoded, and `form.revertToLastSubmit()` goes back to them, or to the initial values before any submit. `form.reset()` goes back to the initial values too, but also clears `lastSubmitted` and `submitResult`. For a form that creates something instead, `resetOnSuccess: true` goes back to `initialValues` after each save, keeping `lastSubmitted` and `submitResult`.
+After a successful submit, the submitted values become the initial values, `form.initialValues`, so the form is clean again and `form.dirty` is false. `form.lastSubmitted` holds them, encoded and decoded. Three things put earlier values back:
+
+| Call or option | Values go back to | Clears |
+| --- | --- | --- |
+| `form.revertToLastSubmit()` | The last successful submit's, or the initial values before any submit | Nothing: touched state stays, and errors from `mapError` or `setErrors` clear where a value changes |
+| `form.reset()` | The initial values, which after a submit are the submitted ones | `lastSubmitted`, `submitResult`, touched state and every error |
+| `resetOnSuccess: true`, for a form that creates something | `initialValues`, after each successful submit | Touched state and every error, keeping `lastSubmitted` and `submitResult` |
 
 This form renames a todo on the demo API, and its Undo button calls `revertToLastSubmit`. The example loads and saves through the demo's RPC client, which [RPC](/rpc) covers. Another todo is already called "Write a Svelte adapter", and the server refuses a second one with a `DuplicateTitle` error, which `mapError` puts on the field. A claimed failure isn't kept in `submitResult`, so the panel shows it as `Initial`:
 
-<Example files={[{ html: renameTodoSource, name: "rename-todo.svelte" }, { html: renameFormSource, name: "rename-form.ts" }]} hint="Rename the todo: dirty turns true. Save it: the new title becomes initialValues and lastSubmitted, and dirty is false again. Type another title and click Undo: the saved one comes back. Then type Write a Svelte adapter and save: the server's error lands on the field, and submitResult is Initial. Leave a change unsaved and click a link in the sidebar: the page asks first."> <div data-testid="rename-example"><RenameTodo /></div> </Example>
+<Example files={[{ html: renameTodoSource, name: "rename-todo.svelte" }, { html: renameFormSource, name: "rename-form.ts" }]} hint="Rename the todo and save it: dirty turns true, then false once the new title is initialValues and lastSubmitted. Type another title and click Undo: the saved one comes back. Save Write a Svelte adapter: the server's error lands on the field, and submitResult is Initial."> <div data-testid="rename-example"><RenameTodo /></div> </Example>
 
 ### Asking before leaving
 
@@ -261,7 +267,7 @@ useUnsavedChangesGuard(form, {
 });
 ```
 
-It uses SvelteKit's `beforeNavigate`, which runs before every navigation. For a link, a `goto`, or the back and forward buttons, it cancels the navigation, awaits `confirm`, and on yes navigates again. `confirm` can open your own dialog, as it is awaited. Closing the tab, reloading and typing a new address show the browser's own dialog instead: a page can't show its own then.
+The rename example above uses it: leave a change unsaved and click a link in the sidebar, and the page asks first. The guard uses SvelteKit's `beforeNavigate`, which runs before every navigation. For a link, a `goto`, or the back and forward buttons, it cancels the navigation, awaits `confirm`, and on yes navigates again. `confirm` can open your own dialog, as it is awaited. Closing the tab, reloading and typing a new address show the browser's own dialog instead: a page can't show its own then.
 
 SvelteKit doesn't call `beforeNavigate` for back and forward over history entries a page added itself (with `pushState`, or by changing the hash), or for a link to a hash on the same page, so those leave without asking.
 
@@ -288,7 +294,7 @@ Effect runs a Struct's check only once every field of that Struct decodes. So pu
 
 ## Arrays
 
-`form.array("items")` is an array field. `append`, `remove`, `move` and `replace` change it, and `items` lists its items, each with its own fields. Each item has a `key` that stays with it when items move, so its errors and touched state move with it, its fields' `dirty` compares with that item's initial values, and a keyed `{#each}` keeps its inputs. An item added since has no initial values, so its fields are dirty:
+`form.array("items")` is an array field. `append`, `remove`, `move` and `replace` change it, and `items` lists its items, each with its own fields. Each item has a `key` that stays with it when items move, so its errors and touched state move with it, its fields' `dirty` compares with that item's initial values, and a keyed `{#each}` keeps its inputs. An item that isn't in the initial values, such as one you append, has none of its own, so its fields are dirty:
 
 <Example files={[{ html: lineItemsSource, name: "line-items.svelte" }, { html: orderFormSource, name: "order-form.ts" }]} hint="Place the order: Ink has no quantity. Move Ink to the top: its key, and its error, go with it. Click Add item: the blank row's errors show at once, as after a submit every error shows. Remove every item to see the array's own error."> <div data-testid="order-example"><LineItems /></div> </Example>
 

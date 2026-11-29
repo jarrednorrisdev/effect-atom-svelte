@@ -13,7 +13,7 @@ description: Typed errors, defects and interruptions, and every place to handle 
   import placesSource from "./places.svelte?highlight";
 </script>
 
-A request can fail in ways you expect, such as a missing record, and in ways you don't, such as a bug. Effect keeps the two apart, and the type of an async atom lists every error you expect. This page covers what a failure holds, how to tell errors apart, and every place a component can handle one.
+A request can fail in ways you expect, such as a missing record, and in ways you don't, such as a bug. Effect keeps the two apart, and the type of an async atom lists every error you expect. This page is the one place for failures: what a `Failure` holds, and how each hook, boundary and mutation gives it to you.
 
 <Example files={[{ html: outcomesSource, name: "outcomes.svelte" }]} hint="Click each outcome. The two typed errors get their own messages from their _tag; a defect and an interruption both reach onDefect, and only the cause tells them apart."> <Outcomes /> </Example>
 

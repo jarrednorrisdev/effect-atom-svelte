@@ -14,7 +14,7 @@ description: Give atoms' effects the services they need, with Atom.runtime and a
   import poolReaderSource from "./pool-reader.svelte?highlight";
 </script>
 
-An effect that needs a service, such as an HTTP client or a repository, says so in its type, and can't run until something provides it. For atoms, that something is a *runtime*: an atom that builds a `Layer` and runs other atoms' effects with its services.
+An effect that needs a service, such as an HTTP client or a repository, says so in its type, and can't run until something provides it. For atoms, a *runtime* provides it: an atom that builds a `Layer` and runs the effects of the atoms made from it with its services.
 
 [Effect basics](/effect-basics#services-and-layers) introduces services and layers. In the example below, a runtime's layer builds a pretend connection pool with `Effect.acquireRelease`, and two atoms made from the runtime say which pool they got.
 

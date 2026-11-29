@@ -12,7 +12,7 @@ This page answers what to reach for, runes or atoms, in a Svelte app whose backe
 
 <AtomsGuide />
 
-Each atom row has a section below. Most show the code you'd write without atoms, then the atom, and say what it costs. Two more sections cover services and TanStack Query. The sections preview APIs that later pages explain, and link to them. Without Effect, you don't need atoms: see [When you don't need atoms](#when-you-dont-need-atoms).
+Each atom row has a section below, with the code you'd write without atoms and what the atom costs. If your app doesn't use Effect, skip to [When you don't need atoms](#when-you-dont-need-atoms).
 
 ## State shared between components
 

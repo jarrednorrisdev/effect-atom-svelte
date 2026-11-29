@@ -66,7 +66,8 @@
     </button>
   {/each}
 </p>
-<!-- With a pending snippet, the server never waits for the atom. See the caution. -->
+<!-- With a pending snippet, the server never waits for the atom.
+     See 'A failure on the server sets the status'. -->
 <svelte:boundary onerror={(_, retry) => (reset = retry)}>
   <ResultChip kind="message" label="todoAtom" tone="success">
     <span data-testid="boundary-todo">{await todo.current}</span>

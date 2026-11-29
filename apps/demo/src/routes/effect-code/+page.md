@@ -66,7 +66,7 @@ Some state is set from deep inside Effect code. A *toast*, the short message tha
 
 A [runtime](/services) builds its layer with the registry it runs in, which is the page's. So the toasts land in the atom the page reads, and on the server, in that request's registry. A module can't import "the" registry instead: there is one per `RegistryProvider`, and one per request on the server.
 
-<Example files={[{ html: toastsServiceSource, name: "toasts.ts" }, { html: todosSource, name: "todos.ts" }, { html: toastsSource, name: "toasts.svelte" }]} hint="Click Save: saveAtom calls Toasts.show, which writes toastsAtom, and the toast appears. Click Save and Delete quickly: each toast leaves 3 seconds after it came."> <Toasts /> </Example>
+<Example files={[{ html: toastsServiceSource, name: "toasts.ts" }, { html: todosSource, name: "todos.ts" }, { html: toastsSource, name: "toasts.svelte" }]} hint="Click Save “milk”: a toast appears. Click Save “milk” and Delete “eggs” quickly: each toast leaves 3 seconds after it came."> <Toasts /> </Example>
 
 Neither mutation knows about `toastsAtom`. They call `Toasts.show`, and a test can give them a `Toasts` layer that records the calls instead, as in [Replacing a runtime's layer](/testing#replacing-a-runtimes-layer).
 
