@@ -19,7 +19,7 @@ description: A reactive value you can read and update by property, without a reg
   import todosSource from "./todos.svelte?highlight";
 </script>
 
-An `AtomRef` holds a reactive value itself, with no registry. It runs no effects and is never disposed: you create it, read it, and set it.
+An `AtomRef` stores a reactive value itself, with no registry. It runs no effects and is never disposed: you create it, read it, and set it.
 
 It's built for one object that several components edit piece by piece, such as a form draft or a document in an editor. `prop` hands a component a writable slice of the value: one property, however deep. The component reads and sets its slice without knowing the shape of the whole, and everything that reads the whole value sees the change.
 

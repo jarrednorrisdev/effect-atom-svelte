@@ -33,7 +33,7 @@ description: Recipes for common tasks, from route params and infinite scroll to 
   import todosSource from "./todos.ts?highlight";
 </script>
 
-Each recipe on this page solves one common task with the pieces from the rest of the guide. The live ones call the same demo server as the [RPC](/rpc) page, so a todo you add in one shows up in the others.
+The live recipes call the same demo server as the [RPC](/rpc) page, so a todo you add in one shows up in the others.
 
 ## Queries
 
@@ -73,7 +73,7 @@ Sometimes one request needs the result of another, such as fetching a todo's det
 
 <Example files={[{ html: firstOpenSource, name: "first-open.svelte" }, { html: todosSource, name: "todos.ts" }]} hint="Click Done: the list is fetched again, then firstOpenAtom fetches the next open todo."> <FirstOpen /> </Example>
 
-`get.result` fails the atom if the list fails, so the error reaches the component without any extra code. With `suspendOnWaiting`, it waits for a list that is being fetched again, rather than using the old one. Because the atom read `todosAtom`, it runs again when the list changes. Click *Done*: the mutation invalidates `"todos"`, the list is fetched again, and the atom moves on to the next open todo.
+`get.result` fails the atom if the list fails, so the error reaches the component without any extra code. With `suspendOnWaiting`, it waits for a list that is being fetched again, rather than using the old one. Because the atom read `todosAtom`, it runs again when the list changes.
 
 If the second request only needs a value the component already has, a getter is enough: `useAtomValue(() => TodosRpc.query("getTodo", { id: selected }))`.
 

@@ -126,7 +126,7 @@ A *remote query* is SvelteKit's: a function made with `query` in a `.remote.ts` 
 
 Pass it a function that calls the query. Every change SvelteKit makes to the query reaches the atom:
 
-- *A refresh.* `useAtomRefresh` calls the query's `refresh()`, as does calling `refresh()` yourself or SvelteKit's `refreshAll()`. The atom is `waiting` until the new result arrives.
+- *A refresh.* `useAtomRefresh` calls the query's `refresh()`. A `refresh()` you call yourself, or SvelteKit's `refreshAll()`, reaches the atom too. The atom is `waiting` until the new result arrives.
 - *A command's update.* A command that refreshes or sets the query on the server sends its new result back with its own response, which SvelteKit calls a single-flight update, and the atom takes it without a second request. So does an optimistic `withOverride`, and a `.set()` in the browser.
 - *A live query.* For a `query.live`, the atom takes each value the server pushes, and `useAtomRefresh` reconnects it.
 
@@ -136,7 +136,7 @@ In the example, Add runs `addTodo`, a command that refreshes `getTodos` on the s
 
 This page is prerendered, and SvelteKit can't call a query while it prerenders, so the example starts in the browser and fetches the list once. On a page rendered per request, the server's render calls the query and SvelteKit sends its result with the page, so the browser starts from it and fetches nothing. That holds when the render waits for the atom:
 
-- *Read it with `await useAtomResult` or `useAtomSuspense`.* `useAtomValue` doesn't wait, so the server renders `Initial` while the browser starts from SvelteKit's result. It warns about that in development.
+- *Read it with `await useAtomResult` or `useAtomSuspense`.* `useAtomValue` doesn't wait, so the server renders `Initial` while the browser starts from SvelteKit's result. The server warns about that in development.
 - *A `<svelte:boundary>` with a `pending` snippet* renders that on the server, and the browser then fetches the query.
 
 For a query that takes an argument, make one atom per argument with a family:

@@ -33,7 +33,7 @@ Three atoms: a number you can change, a value derived from it, and an `Effect` t
 
 <Example files={[{ html: tasteSource, name: "taste.svelte" }]} hint="Click Add one: countAtom changes and doubledAtom follows. Click Load again: the old greeting stays until the new one arrives."> <Taste /> </Example>
 
-Clicking *Add one* writes to `countAtom`, and `doubledAtom` follows. The greeting is awaited in the markup, with a `<svelte:boundary>` showing "Loading…" until the effect finishes. *Load again* runs `greetingAtom` again. The old greeting stays on screen, dimmed, until the new one arrives.
+The greeting is awaited in the markup, inside a `<svelte:boundary>` whose `pending` snippet shows "Loading…" until the effect first finishes. On *Load again*, `useAtomRefresh` runs `greetingAtom` again, and the old greeting stays, dimmed through `result.waiting`, until the new one arrives.
 
 ## How it fits together
 

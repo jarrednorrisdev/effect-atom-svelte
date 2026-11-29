@@ -80,7 +80,7 @@ export const currentUser = AtomRef.make<{ name: string } | null>(null);
 
 Alice signs in and loads a page: the server sets `currentUser` to Alice. Bob, who isn't signed in, loads a page next. His render doesn't set the ref, so it reads Alice, and his page says "Signed in as Alice". Setting it on every request, `null` included, doesn't fix it. With async rendering, requests take turns at each `await`, so Bob's render can read the ref just after Alice's has set it.
 
-Module state is fine when it is the same for every visitor. Configuration, feature flags, constants, a cache of public data, a connection pool, a rate limiter or metrics can all live in a module. Reading shared state is fine. The danger is writing anything that belongs to one visitor or one request. Atom definitions are safe at module level for the same reason: an atom holds no value, and its values live in the request's registry.
+Module state is fine when it is the same for every visitor, such as configuration, feature flags, constants, a cache of public data, a connection pool, a rate limiter or metrics. The danger is writing anything that belongs to one visitor or one request. Atom definitions are safe at module level because an atom holds no value: its values live in the request's registry.
 
 For per-visitor state, use one of these instead:
 

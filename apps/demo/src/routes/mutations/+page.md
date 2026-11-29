@@ -20,7 +20,7 @@ description: Run an Effect when the user does something, and refresh what it cha
   import optimisticSource from "./optimistic.svelte?highlight";
 </script>
 
-An async atom runs its effect when something reads it. A *mutation* runs its effect when you write to it, such as saving a form or deleting a row. Its state is an `AsyncResult`, so a component can show that a save is in progress, what it returned, or why it failed.
+An async atom runs its effect when something reads it. A *mutation* runs its effect when you write to it, such as saving a form or deleting a row. Its state is an `AsyncResult`, as an async atom's is, so the same markup shows a save in progress, its result or its error.
 
 This form saves a todo with a pretend save that takes a second. Under the form, the mutation's type lists what a call can end with: a todo or a `TitleTooLong` error. The side the last call ended on lights up, and a badge beside it shows the mutation's state:
 

@@ -33,8 +33,9 @@ An atom is [held](/reading-and-writing#reading) while something tells the regist
 - A hook whose `current` is being read in markup, `$derived` or `$effect`.
 - `useAtomSet`, `useAtomMount`, `useAtomRefresh`, `useAtomSubscribe`, `useAtomInitialValues` and `useAtomResult`, for as long as their component lives.
 - Another atom that reads it with `get`, while that atom is itself held or kept alive.
+- A mutation's [promise](/mutations#waiting-for-the-result), until it settles.
 
-When the last of them stops holding it, the registry disposes of the atom once the current task ends, so code in the same event handler still sees its value. After that, the next read starts from scratch: a writable atom goes back to its initial value, and a derived atom computes again. A mutation's [promise](/mutations#waiting-for-the-result) also holds its atom until it settles.
+When the last of them stops holding it, the registry disposes of the atom once the current task ends, so code in the same event handler still sees its value. After that, the next read starts from scratch: a writable atom goes back to its initial value, and a derived atom computes again.
 
 <Aside type="note" title="On the server">
 
@@ -106,7 +107,7 @@ const nowAtom = Atom.make((get) => {
 });
 ```
 
-Finalizers run when the atom is disposed, and also before it computes again because something it read changed. Each computation cleans up after itself.
+Finalizers run when the atom is disposed, and also before it computes again because something it read changed.
 
 In the live example, `tickCountAtom` starts a timer each time it computes, and its finalizer stops it. It reads `tickIntervalAtom`, so changing the interval makes it compute again, and hiding the clock disposes of it. Every timer it has started is listed beside the clock. Turn the finalizer off to see what it prevents:
 

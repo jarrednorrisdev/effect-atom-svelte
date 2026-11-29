@@ -19,11 +19,11 @@ description: Name your atoms after their variables, and watch your registry live
 
 <Aside type="note" title="This site runs the panel">
 
-On a wide screen, the *Atoms* button at the bottom right of the window, or *Alt+Shift+A*, opens the panel on this site's own registry. Open it while you use the examples on any page.
+On a screen at least 768 px wide, the *Atoms* button at the bottom right of the window, or *Alt+Shift+A*, opens the panel on this site's own registry. Open it while you use the examples on any page.
 
 </Aside>
 
-<Example files={[{ html: forecastSource, name: "forecast.svelte" }]} hint="On a wide screen, open Atoms at the bottom right; or watch the graph under the result. Click Paris: forecastAtom rings green when it loads. Then click Tokyo and Atlantis quickly: the Tokyo load is interrupted, and Atlantis rings red."> <Forecast /> </Example>
+<Example files={[{ html: forecastSource, name: "forecast.svelte" }]} hint="On a screen at least 768 px wide, open Atoms at the bottom right; or watch the graph under the result. Click Paris: forecastAtom rings green when it loads. Then click Tokyo and Atlantis quickly: the Tokyo load is interrupted, and Atlantis rings red."> <Forecast /> </Example>
 
 ## Installing
 
@@ -54,7 +54,7 @@ It names atoms declared at the top level of a module or of a component's script,
 
 - `const todosAtom = Atom.make(...)` is named `todosAtom`.
 - A family's members are named after their argument: `todoAtom(3)`.
-- A call to a function whose name ends in `Atom` names the atom it returns after the call: `mapDraftAtom({"doc":1})`. Two atoms made for equal keys get the same name, which is what a hand-rolled cache that keeps making new atoms looks like.
+- A call to a function whose name ends in `Atom` names the atom it returns after the call: `mapDraftAtom({"doc":1})`. Each call's atom gets that name, so a hand-rolled cache that makes a new atom for a key it has seen shows up as two atoms with one name.
 - An atom in a top-level object is named by its path: `pair.todosAtom`.
 - A label your code sets with `Atom.withLabel` wins.
 
@@ -66,7 +66,7 @@ The plugin only runs in the dev server. Pass `builds: true` to label production 
 
 A hot reload runs a module again, which makes new atoms, so the state written to the old ones would be lost. With the plugin, a state atom a module declares takes the value of the atom it replaces, so when you edit a component, its counters keep their counts.
 
-A state atom is `Atom.make` of a value written in place, such as a number, a string, an object or an array, not a variable, alone or piped only through options that keep what is written to it, such as `Atom.keepAlive`, `Atom.setIdleTTL`, `Atom.withLabel` or `Atom.serializable`. An atom piped through `Atom.map` writes through to its source instead, so it isn't kept.
+A state atom is `Atom.make` of a value written out in place, such as a number, a string, an object or an array, rather than of a variable or a function. Piped through options that keep what is written to it, such as `Atom.keepAlive`, `Atom.setIdleTTL`, `Atom.withLabel` or `Atom.serializable`, it stays one; piped through `Atom.map`, which writes through to its source, it isn't kept.
 
 Edit the atom's own declaration and it starts from its new value instead: the old one no longer applies. Atoms declared in a component's `<script>` aren't kept: there is one per instance, so there is no telling which old one a new one replaces.
 
@@ -134,6 +134,12 @@ The panel takes its colors and fonts from your page's CSS variables, the ones a 
   --brand: oklch(0.6 0.2 300);
   --font-serif: "Iowan Old Style", Georgia, serif;
 }
+```
+
+`theme` picks light or dark. The default, `"auto"`, follows a `dark` or `light` class on `<html>`, and the system's setting without one; `"light"` or `"dark"` fixes it:
+
+```svelte
+<AtomDevtools theme="dark" />
 ```
 
 The [README](https://github.com/jarrednorrisdev/effect-atom-svelte/tree/main/packages/effect-atom-svelte-devtools#theming) lists every variable it reads.
@@ -210,7 +216,7 @@ This component draws the atoms that the components inside it use:
 {@render children()}
 ```
 
-`snapshot()` gives the atoms, the edges between them and the components that read them, and the graph takes them nearly as they are. The scope calls its listener while the registry is still updating, so the component waits for the next frame before it reads the scope again. `toneOf` turns an atom's state into the pulse's color: green for a `Success`, red for a `Failure`.
+`snapshot()` gives the atoms, the edges between them and the components that read them, and the graph takes them nearly as they are. The scope calls its listener while the registry is still updating, so the component waits for the next frame before it reads the scope again. The exception is `ScopeChanged`, which the scope sends once its atoms, edges or readers have changed and the registry has finished: calling `snapshot()` in the listener is safe on that one. `toneOf` turns an atom's state into the pulse's color: green for a `Success`, red for a `Failure`.
 
 The graph has no dependencies beyond Svelte, and inspector scopes work in production, so the graph can go in production pages. It reads your page's design tokens (`--background`, `--foreground`, `--brand`) where it has them.
 

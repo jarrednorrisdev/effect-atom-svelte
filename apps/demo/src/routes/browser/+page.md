@@ -30,9 +30,7 @@ The recipes build on [Services and runtimes](/services) for the storage layers, 
 
 `KeyValueStore.layerStorage(() => localStorage)` throws on the server, where `localStorage` doesn't exist. So the example gives the server an in-memory store instead, and the server renders the default value, an empty draft. Once the page has hydrated, the browser reads the saved draft and shows it.
 
-The in-memory store belongs to the registry that builds it, so on the server each request starts with an empty one.
-
-In the browser, the first read finds no value in `localStorage` for a new visitor, so `Atom.kvs` writes the default there.
+The in-memory store belongs to the registry that builds it, so on the server each request starts with an empty one. In the browser, the first read finds no value in `localStorage` for a new visitor, so `Atom.kvs` writes the default there.
 
 <Aside type="caution" title="The first paint shows the default">
 
@@ -84,9 +82,7 @@ export const load = ({ cookies }) => ({
 
 Like any atom given a value through `initialValues`, `preferenceCookiesAtom` needs `Atom.keepAlive`, or the registry could dispose of it, and its cookies, before a component reads a preference. See [Starting atoms from request data](/sveltekit#starting-atoms-from-request-data).
 
-A page that reads cookies depends on the request, so it can't be prerendered.
-
-A page rendered from cookies differs from one visitor to the next, so keep it out of shared caches: see [Prerender or render per request](/sveltekit#prerender-or-render-per-request).
+A page that reads cookies depends on the request, so it can't be prerendered. It also differs from one visitor to the next, so keep it out of shared caches: see [Prerender or render per request](/sveltekit#prerender-or-render-per-request).
 
 ## The URL's query string
 
