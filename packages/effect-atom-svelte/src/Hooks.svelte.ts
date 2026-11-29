@@ -992,14 +992,18 @@ const orderedDelivery = <A>(
 
 /**
  * Calls `f` on every change while the component lives, and with the current value first when
- * `immediate` is set. The atom is computed once the component mounts, and never on the server, so a
- * derived or effect atom that nothing else reads still runs and reports its changes. If that first
- * computation throws, the error is left to the atom's readers and `f` hears the atom once it
- * recovers; with `immediate`, it throws in the component, as there is no value to call `f` with.
+ * `immediate` is set. The hook [holds](https://atom.jarrednorris.dev/lifetimes#held-atoms) the atom
+ * and computes it once the component mounts, never on the server, so a derived or effect atom that
+ * nothing else reads still runs and reports its changes.
+ *
  * A change raised while another component is reading an atom reaches `f` on a microtask, so `f` can
  * write `$state` (Svelte forbids that during a read). Changes after it wait their turn, so `f` sees
  * every change in order; any other change reaches it synchronously. Nothing reaches `f` once the
  * component is destroyed, not even a change still waiting for its microtask.
+ *
+ * If the atom's first computation throws, the error is left to the atom's readers and `f` hears the
+ * atom once it recovers; with `immediate`, it throws in the component, as there is no value to call
+ * `f` with.
  *
  * **Example** (Saving every change)
  *
