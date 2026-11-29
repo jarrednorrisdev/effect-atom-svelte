@@ -1,5 +1,25 @@
 # effect-atom-svelte
 
+## 0.5.0
+
+### Minor Changes
+
+- a659d81: Move to Effect 4.1: the `effect` peer range is now `~4.1.0`, so upgrade `effect` to 4.1 alongside this release. The devtools need `effect-atom-svelte` 0.5.
+
+  `useAtomInitialValues` takes the entries Effect 4.1's `Atom.initialValue` makes, options included, as `RegistryProvider`'s `initialValues` already does. Give an effect or stream atom `Atom.initialValue(atom, value, { skipInitialRun: true })` to keep the value in the browser instead of running the atom again on mount, as for data a `load` function already fetched. It runs once it is refreshed.
+
+  With Effect 4.1, an effect or stream atom a `HydrationBoundary` hydrates runs again in the browser once something reads it, as Effect's `Hydration.hydrate` now does, and shows the server's result until the browser's arrives. On 4.0 only atoms wrapped by `Atom.withReactivity` and similar did. To keep the server's result, give the atom `Atom.serializable({ key, schema, skipInitialRun: true })`. The hooks (`useAtomResult`, `useAtomSuspense`) still run nothing again unless you set `revalidateOnHydrate`.
+
+- 15d04f9: Add `remoteQueryAtom` to `effect-atom-svelte/sveltekit` (unstable): it turns a SvelteKit 3 remote `query` or `query.live` into an atom that follows every change SvelteKit makes to it — a refresh, a `.set()`, a command's single-flight update, an optimistic `withOverride` and live pushes — and starts in the browser from the result the server render sent. In development, reading one with `useAtomValue` on the server warns that the server renders `Initial`.
+
+### Patch Changes
+
+- 2ea38eb: A form field's `dirty` in an array item now compares with that item's own initial value, wherever the item has moved. Removing or moving items no longer marks the other items' fields dirty. An item added since (by `append` or `replace`) has no initial value, so its fields read dirty. `revertToLastSubmit` brings each item back with its own key, so an item that was there all along keeps its touched state, and every field reads clean again.
+- 68410a6: A form's submit always settles now. When the `RegistryProvider` holding the form is destroyed mid-submit (a dialog with its own provider, closed while it saves), `submit()` resolves as interrupted instead of rejecting with "registry is disposed", or hanging forever when an async check was still running; `validate()` resolves `false` there too. A `payload`, `mapError` or `Atom.fn` that throws ends the submit as a defect in `submitResult`, rather than leaving `submitting` true for good. And `useAtomSet`'s `promiseExit` mode resolves with `Exit.die` when the `Atom.fn` throws before returning its Effect, instead of rejecting.
+- 0740552: `useAtomResult` and `useAtomSuspense` now send the server's result for an `AtomRpc` or `AtomHttpApi` query with both a `serializationKey` and a `staleTime`, and for any serializable atom wrapped in `Atom.swr`. The wrapper isn't serializable itself, so before, the browser fetched the query again while hydrating. The hooks now send the result under the wrapped atom's key, and `staleTime` decides in the browser whether it's fresh, counting from when the server fetched it. A plain read on the server of such a query still running now gets the development warning that its result isn't sent, as a serializable atom's does.
+- 7bd8c74: `useAtomSubscribe` no longer breaks its component when the atom's first computation throws, such as a derived atom parsing bad input. The error is left to the atom's readers, as in `@effect/atom-react`, and the callback hears the atom once it recovers. With `immediate`, the error still reaches the component, since there is no value to call the callback with.
+- 649cba1: More error messages and development warnings end with a link to their entry on the [troubleshooting page](https://atom.jarrednorris.dev/troubleshooting): a scoped atom's `use()` outside its provider, `useAtomSet` waiting for `Atom.Reset`, an async hook meeting an atom that has not started on the server, `RegistryProvider`'s props changing, and a serializable atom's result that doesn't encode or decode with its schema. The warning for a plain read on the server of a serializable atom still running now links to a new entry there, instead of to the Hydration page.
+
 ## 0.4.1
 
 ### Patch Changes
