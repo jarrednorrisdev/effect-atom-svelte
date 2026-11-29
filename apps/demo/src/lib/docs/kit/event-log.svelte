@@ -30,9 +30,10 @@
     /** How many of the most recent entries to show; 6 by default. */
     readonly max?: number;
     /**
-     * Keeps room for `max` entries from the start, so a log that fills on its own (a timer, a
-     * poll) doesn't push the content below it down as it grows. A reader's click can land on
-     * whatever moved under the pointer.
+     * Keeps room for `max` entries from the first entry on, so a log that fills on its own (a
+     * timer, a poll) doesn't push the content below it down as it grows. A reader's click can
+     * land on whatever moved under the pointer. The empty state isn't reserved: a log that the
+     * page fills at hydration moves once then, before anyone can click.
      */
     readonly reserve?: boolean;
   }
