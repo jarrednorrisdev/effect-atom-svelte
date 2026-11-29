@@ -425,3 +425,101 @@ test.describe("Streams page", () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe("Atoms in Effect code page", () => {
+  /** Records page errors, and console errors and warnings, for the life of the page. */
+  const problems = (page: Page) => {
+    const seen: string[] = [];
+    page.on("pageerror", (error) => seen.push(error.message));
+    page.on("console", (message) => {
+      const text = message.text();
+      // WebKit warns about the site's preloaded fonts on every page; that isn't the examples'.
+      const fontPreload = text.includes("was preloaded using link preload");
+      if (
+        (message.type() === "error" || message.type() === "warning") &&
+        !fontPreload
+      ) {
+        seen.push(`${message.type()}: ${text}`);
+      }
+    });
+    return seen;
+  };
+
+  test("the server renders the examples idle, and a toast service writes toastsAtom", async ({
+    page,
+  }) => {
+    // On the server, nothing has called a mutation: no toast, and both are Initial.
+    const response = await page.request.get("/effect-code");
+    const html = await response.text();
+    expect(html).toContain("No toasts.");
+    expect(html).toContain("Nothing saved yet.");
+
+    const seen = problems(page);
+    await page.goto("/effect-code");
+    await ready(page);
+    await expect(page.getByTestId("toasts-save-state")).toHaveText("Initial");
+    await expect(page.getByTestId("toasts-delete-state")).toHaveText("Initial");
+    const toasts = page.getByTestId("toasts-list").getByRole("status");
+    const changes = logEntries(page, "toastsAtom's changes");
+
+    // Each mutation calls Toasts.show, which writes toastsAtom.
+    await page.getByRole("button", { name: "Save “milk”" }).click();
+    await expect(toasts).toHaveText(["Saved “milk”"]);
+    await expect(page.getByTestId("toasts-save-state")).toHaveText("Success");
+    await page.getByRole("button", { name: "Delete “eggs”" }).click();
+    await expect(toasts).toHaveText(["Saved “milk”", "Deleted “eggs”"]);
+
+    // The layer's fiber dismisses each toast 3 seconds after it came, after its mutation ended.
+    await expect(toasts).toHaveCount(0, { timeout: 8000 });
+    await expect(changes).toHaveText([
+      /Saved “milk” shown$/u,
+      /Deleted “eggs” shown$/u,
+      /Saved “milk” dismissed$/u,
+      /Deleted “eggs” dismissed$/u,
+    ]);
+    expect(seen).toEqual([]);
+  });
+
+  test("the stream version finishes a save before the next; the get version interrupts it", async ({
+    page,
+  }) => {
+    const seen = problems(page);
+    await page.goto("/effect-code");
+    await ready(page);
+    const draft = page.getByTestId("autosave-draft");
+    const progress = page.getByTestId("autosave-progress");
+    const saves = page.getByTestId("autosave-log").getByRole("listitem");
+
+    // Following draftAtom as a stream: a change during a save waits for it.
+    await draft.fill("hel");
+    await expect(progress).toHaveText("Saving “hel”");
+    await draft.fill("hello");
+    await expect(progress).toHaveText("Saved “hello”", { timeout: 8000 });
+    await expect(saves).toHaveText([
+      /save “hel” started$/u,
+      /save “hel” finished$/u,
+      /save “hello” started$/u,
+      /save “hello” finished$/u,
+    ]);
+    // The stream runs for as long as the atom is read, so the result stays waiting.
+    await expect(page.getByTestId("autosave-state")).toHaveText(
+      "Success, waiting"
+    );
+
+    // Read with get: the atom saves the draft it finds, and a change interrupts the save.
+    await setPressed(page.getByRole("button", { name: "Read with get" }), true);
+    await expect(progress).toHaveText("Saving “hello”");
+    await draft.fill("hello world");
+    await expect(progress).toHaveText("Saved “hello world”", {
+      timeout: 8000,
+    });
+    await expect(saves).toContainText([
+      /save “hello” started$/u,
+      /save “hello” interrupted$/u,
+      /save “hello world” started$/u,
+      /save “hello world” finished$/u,
+    ]);
+    await expect(page.getByTestId("autosave-state")).toHaveText("Success");
+    expect(seen).toEqual([]);
+  });
+});
