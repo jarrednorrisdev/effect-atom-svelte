@@ -14,6 +14,7 @@ import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import { assert, describe, expect, test } from "vitest";
 
 import { Form } from "../src/index.ts";
+import { engineOf } from "../src/internal/form/engineOf.ts";
 import { sleep } from "./helpers.ts";
 
 const tick = () => sleep(0);
@@ -518,6 +519,274 @@ describe("arrays", () => {
     const [first] = items.items;
     expect(first?.fields.field("name").id).toBe(`o-items-_${first?.key}-name`);
     form.dispose();
+  });
+});
+
+describe("dirty follows array items", () => {
+  const ListValues = Schema.Struct({
+    items: Schema.Array(
+      Schema.Struct({ name: Schema.String, tags: Schema.Array(Schema.String) })
+    ),
+  });
+  const List = Form.make(ListValues);
+  const abc = () => ({
+    items: [
+      { name: "a", tags: ["a1", "a2"] },
+      { name: "b", tags: ["b1"] },
+      { name: "c", tags: [] },
+    ],
+  });
+  // Each item's `name` field's dirty flag, in the items' current order.
+  const dirtyNames = (form: Form.Group<typeof ListValues.Encoded>) =>
+    form
+      .array("items")
+      .items.map((item) => [
+        item.fields.field("name").value,
+        item.fields.field("name").dirty,
+      ]);
+  const list = () => Form.instance(List, { id: "l", initialValues: abc() });
+
+  test("removing an item leaves the others clean", () => {
+    const form = list();
+    form.array("items").remove(0);
+    expect(dirtyNames(form)).toStrictEqual([
+      ["b", false],
+      ["c", false],
+    ]);
+    // The list itself changed.
+    expect(form.field("items").dirty).toBe(true);
+    expect(form.dirty).toBe(true);
+    form.dispose();
+  });
+
+  test("moving or swapping items leaves them clean, and an edit stays with its item", () => {
+    const form = list();
+    const items = form.array("items");
+    items.move(0, 2);
+    expect(dirtyNames(form)).toStrictEqual([
+      ["b", false],
+      ["c", false],
+      ["a", false],
+    ]);
+    expect(items.items.map((item) => item.field.dirty)).toStrictEqual([
+      false,
+      false,
+      false,
+    ]);
+    expect(form.field("items").dirty).toBe(true);
+    form.field(["items", 0, "name"]).value = "B";
+    // A swap of the first two.
+    items.move(1, 0);
+    expect(dirtyNames(form)).toStrictEqual([
+      ["c", false],
+      ["B", true],
+      ["a", false],
+    ]);
+    form.dispose();
+  });
+
+  test("an appended item, or one replaced, is dirty: it has no initial value", () => {
+    const form = list();
+    const items = form.array("items");
+    items.append({ name: "d", tags: [] });
+    items.replace(1, { name: "e", tags: [] });
+    expect(dirtyNames(form)).toStrictEqual([
+      ["a", false],
+      ["e", true],
+      ["c", false],
+      ["d", true],
+    ]);
+    expect(items.items[3]?.field.dirty).toBe(true);
+    form.dispose();
+  });
+
+  test("nested arrays compare by item too", () => {
+    const form = list();
+    const items = form.array("items");
+    const tags = (index: number) =>
+      items.items[index]?.fields
+        .array("tags")
+        .items.map((tag) => tag.field.dirty);
+    items.items[0]?.fields.array("tags").remove(0);
+    expect(tags(0)).toStrictEqual([false]);
+    items.remove(0);
+    expect(tags(0)).toStrictEqual([false]);
+    items.items[0]?.fields.array("tags").append("b2");
+    expect(tags(0)).toStrictEqual([false, true]);
+    form.dispose();
+  });
+
+  test("reset with new values compares with those, by item", () => {
+    const form = list();
+    form.reset({
+      items: [
+        { name: "x", tags: [] },
+        { name: "y", tags: [] },
+      ],
+    });
+    form.array("items").remove(0);
+    expect(dirtyNames(form)).toStrictEqual([["y", false]]);
+    form.reset();
+    expect(dirtyNames(form)).toStrictEqual([
+      ["x", false],
+      ["y", false],
+    ]);
+    form.dispose();
+  });
+
+  test("after a submit, the submitted items are the initial ones, even if they moved during it", async () => {
+    const save = Atom.fn((input: unknown) =>
+      Effect.sleep("10 millis").pipe(Effect.as(input))
+    );
+    const form = Form.instance(List, {
+      id: "l",
+      initialValues: abc(),
+      submit: { atom: save },
+    });
+    const items = form.array("items");
+    items.remove(0);
+    await tick();
+    const submitting = form.submit();
+    await tick();
+    expect(form.submitting).toBe(true);
+    items.move(0, 1);
+    expect(Exit.isSuccess(await submitting)).toBe(true);
+    expect(form.initialValues.items.map((item) => item.name)).toStrictEqual([
+      "b",
+      "c",
+    ]);
+    expect(dirtyNames(form)).toStrictEqual([
+      ["c", false],
+      ["b", false],
+    ]);
+    form.dispose();
+  });
+
+  test("a clean form takes new initial values, longer ones too, and stays clean", () => {
+    const engine = engineOf(List, {
+      id: "l",
+      initialValues: abc(),
+      registry: AtomRegistry.make(),
+      validates: false,
+    });
+    const form = engine.root;
+    const next = abc();
+    engine.setInitial({ items: [...next.items, { name: "d", tags: ["d1"] }] });
+    const { items } = form.array("items");
+    expect(items.map((item) => item.fields.field("name").value)).toStrictEqual([
+      "a",
+      "b",
+      "c",
+      "d",
+    ]);
+    expect(items.map((item) => item.field.dirty)).toStrictEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
+    engine.dispose();
+  });
+
+  test("revertToLastSubmit after a remove or move leaves every item clean", () => {
+    const form = list();
+    const items = form.array("items");
+    items.remove(0);
+    form.field(["items", 0, "name"]).touched = true;
+    form.revertToLastSubmit();
+    expect(dirtyNames(form)).toStrictEqual([
+      ["a", false],
+      ["b", false],
+      ["c", false],
+    ]);
+    // b kept its key, and its touched state with it.
+    expect(form.field(["items", 1, "name"]).touched).toBe(true);
+    items.move(0, 2);
+    form.revertToLastSubmit();
+    expect(dirtyNames(form)).toStrictEqual([
+      ["a", false],
+      ["b", false],
+      ["c", false],
+    ]);
+    form.dispose();
+  });
+
+  test.each([false, true])(
+    "revertToLastSubmit goes back to the submitted items (resetOnSuccess: %s)",
+    async (resetOnSuccess) => {
+      const save = Atom.fn((input: unknown) => Effect.succeed(input));
+      const form = Form.instance(List, {
+        id: "l",
+        initialValues: abc(),
+        resetOnSuccess,
+        submit: { atom: save },
+      });
+      const items = form.array("items");
+      items.remove(0);
+      await tick();
+      expect(Exit.isSuccess(await form.submit())).toBe(true);
+      items.move(0, 1);
+      form.revertToLastSubmit();
+      expect(form.values.items.map((item) => item.name)).toStrictEqual([
+        "b",
+        "c",
+      ]);
+      // Without resetOnSuccess the submitted items are the initial ones; with it, the initial
+      // values are a, b and c again, and b and c are new items.
+      expect(dirtyNames(form).map(([, dirty]) => dirty)).toStrictEqual(
+        resetOnSuccess ? [true, true] : [false, false]
+      );
+      form.dispose();
+    }
+  );
+
+  test("revertToLastSubmit to the values already there checks them again with the keys it brings back", async () => {
+    const Named = Form.make(
+      Schema.Struct({
+        items: Schema.Array(Schema.Struct({ name: Schema.NonEmptyString })),
+      })
+    );
+    const initialValues = { items: [{ name: "" }, { name: "b" }] };
+    const form = Form.instance(Named, { id: "n", initialValues });
+    form.array("items").move(0, 1);
+    // The same object: each item takes the key of the one at its index.
+    form.setValues(initialValues);
+    await tick();
+    form.revertToLastSubmit();
+    await tick();
+    expect(
+      form.array("items").items.map((item) => item.fields.field("name").issue)
+    ).toStrictEqual([expect.any(String), undefined]);
+    form.dispose();
+  });
+
+  test("new initial values for a dirty form pair with the old ones by position", () => {
+    const engine = engineOf(List, {
+      id: "l",
+      initialValues: abc(),
+      registry: AtomRegistry.make(),
+      validates: false,
+    });
+    const form = engine.root;
+    form.array("items").remove(0);
+    // Refetched: b's name changed on the server.
+    engine.setInitial({
+      items: [
+        { name: "a", tags: ["a1", "a2"] },
+        { name: "b2", tags: ["b1"] },
+        { name: "c", tags: [] },
+      ],
+    });
+    expect(form.values).toStrictEqual({
+      items: [
+        { name: "b", tags: ["b1"] },
+        { name: "c", tags: [] },
+      ],
+    });
+    expect(
+      form.array("items").items.map((item) => item.fields.field("name").dirty)
+    ).toStrictEqual([true, false]);
+    engine.dispose();
   });
 });
 
