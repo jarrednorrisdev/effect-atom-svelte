@@ -1207,36 +1207,61 @@ describe("server rendering", () => {
   );
 
   // Unlike a HydrationBoundary's waiting value, which suspendOnWaiting waits for, one from
-  // useAtomInitialValues is rendered as is.
-  test("useAtomResult with suspendOnWaiting renders a waiting initial value without computing the atom on the server", async () => {
-    let fetched = 0;
-    const atom = Atom.make(
-      Effect.sync(() => {
+  // useAtomInitialValues is rendered as is. Building the atom to wait would keep the initial value
+  // through the build, so a synchronous effect's result would be dropped and the wait would never
+  // end (#106).
+  test.each<{
+    readonly hook: "useAtomResult" | "useAtomSuspense";
+    readonly effect: "synchronous" | "asynchronous";
+  }>([
+    { effect: "synchronous", hook: "useAtomResult" },
+    { effect: "asynchronous", hook: "useAtomResult" },
+    { effect: "synchronous", hook: "useAtomSuspense" },
+    { effect: "asynchronous", hook: "useAtomSuspense" },
+  ])(
+    "$hook with suspendOnWaiting renders a waiting initial value without computing the atom on the server ($effect effect)",
+    async ({ effect, hook }) => {
+      let fetched = 0;
+      const fetch = Effect.sync(() => {
         fetched += 1;
         return "fetched";
-      })
-    ).pipe(
-      Atom.serializable({
-        key: "initial-waiting-suspend-on-waiting",
-        schema: AsyncResult.Schema({ success: Schema.String }),
-      })
-    );
-    const { body } = await renderSetup(() => {
-      useAtomInitialValues([
-        [atom, AsyncResult.success("initial", { waiting: true })],
-      ]);
-      const result = useAtomResult(atom, { suspendOnWaiting: true });
-      return (async () => {
-        const live = await result;
-        return () =>
-          live.current._tag === "Success"
-            ? `${live.current.value} waiting ${live.current.waiting}`
-            : live.current._tag;
-      })();
-    });
-    expect(body).toContain("<output>initial waiting true</output>");
-    expect(fetched).toBe(0);
-  });
+      });
+      const atom = Atom.make(
+        effect === "synchronous" ? fetch : fetch.pipe(Effect.delay("1 millis"))
+      ).pipe(
+        Atom.serializable({
+          key: `waiting-seed-suspend-on-waiting-${hook}-${effect}`,
+          schema: AsyncResult.Schema({ success: Schema.String }),
+        })
+      );
+      const { body, head } = await renderSetup(() => {
+        useAtomInitialValues([
+          [atom, AsyncResult.success("initial", { waiting: true })],
+        ]);
+        if (hook === "useAtomSuspense") {
+          const value = useAtomSuspense(atom, { suspendOnWaiting: true });
+          return () => value.current;
+        }
+        const result = useAtomResult(atom, { suspendOnWaiting: true });
+        return (async () => {
+          const live = await result;
+          return () =>
+            live.current._tag === "Success"
+              ? `${live.current.value} waiting ${live.current.waiting}`
+              : live.current._tag;
+        })();
+      });
+      expect(body).toContain(
+        hook === "useAtomSuspense"
+          ? "<output>initial</output>"
+          : "<output>initial waiting true</output>"
+      );
+      expect(fetched).toBe(0);
+      // The value the server rendered is the one it sends, still waiting.
+      expect(head).toContain('value:"initial",waiting:true');
+      expect(head).not.toContain("fetched");
+    }
+  );
 
   test("useAtomValue reading a serializable async atom warns once, in development, that its result isn't sent", async () => {
     const warned = allWarnings();
