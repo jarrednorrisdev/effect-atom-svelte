@@ -661,8 +661,9 @@ const subscribedReader = <A>(
 };
 
 /**
- * Reads an atom, optionally through a transform. The atom stays mounted while something reactive
- * reads `.current`, and unmounted when nothing does. The transform runs again only when the atom,
+ * Reads an atom, optionally through a transform. The hook
+ * [holds](https://atom.jarrednorris.dev/lifetimes#held-atoms) the atom while something reactive
+ * reads `.current`, and lets it go when nothing does. The transform runs again only when the atom,
  * or state the transform reads, changes, so a transform that builds an object returns the same
  * object until then. A read outside a reactive context, such as in an event handler, runs it again.
  *
@@ -750,11 +751,12 @@ const mountWhileAlive = (
 };
 
 /**
- * Keeps an atom alive for as long as this component is mounted, even when no component reads
- * it. Use it in a component that outlives the readers, such as a layout, so the atom keeps its
- * value while they come and go. Mounting an atom that hasn't been computed also computes it.
+ * [Holds](https://atom.jarrednorris.dev/lifetimes#held-atoms) an atom while the component lives,
+ * even when no component reads it. Use it in a component that outlives the readers, such as a
+ * layout, so the atom keeps its value while they come and go. Holding an atom that hasn't been
+ * computed also computes it.
  *
- * **Example** (Keeping a connection open while a component is mounted)
+ * **Example** (Keeping a connection open while a component lives)
  *
  * ```ts
  * import { useAtomMount } from "effect-atom-svelte";
@@ -911,7 +913,9 @@ export function useAtomSet(
 }
 
 /**
- * Returns a function that runs the atom again. The atom is mounted so the refresh is not lost.
+ * Returns a function that runs the atom again. It also
+ * [holds](https://atom.jarrednorris.dev/lifetimes#held-atoms) the atom while the component lives,
+ * so the refreshed result is kept even when nothing on screen reads it.
  *
  * **Example** (Running an atom again on click)
  *
