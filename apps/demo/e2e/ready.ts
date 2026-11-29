@@ -77,8 +77,8 @@ const quietMs = 500;
  *
  * Treat this as a backstop, not as the wait a test relies on. A quiet network only stands in for
  * "what I'm about to use has stopped moving": it misses moves on timers (the /hydration history
- * that grew under the saved filter's click, #92), and Playwright's maintainers decline to fix
- * `networkidle` for that reason (microsoft/playwright#43243). In a new test, before using an
+ * that grew under the saved filter's click, #92). Playwright's maintainers call `networkidle`
+ * discouraged and "a regret", and won't fix it (microsoft/playwright#42598). In a new test, before using an
  * element, wait for the state the test needs, with a web-first assertion: the example above it
  * showing its final row, the result it reads showing its value. When an existing test flakes,
  * replace its reliance on this with such a wait rather than tuning the quiet period.
