@@ -38,7 +38,7 @@ import { Atom } from "effect/reactivity";
 const saveAtom = Atom.fn((todo: Todo) => saveTodo(todo));
 ```
 
-Writing an argument to the atom runs the effect. Reading the atom gives its `AsyncResult`: `Initial` before the first call, then `waiting` while a call runs, then `Success` or `Failure`.
+Writing an argument to the atom runs the effect. Reading the atom gives its `AsyncResult`: `Initial` before the first call. While a call runs, `waiting` is `true`. Then `Success` or `Failure`.
 
 If you write again while a call is still running, the new call interrupts the old one.
 
@@ -88,7 +88,7 @@ The `mode` option decides what calling the setter gives back. Below, one slow mu
 | `mode` | The setter returns |
 | --- | --- |
 | `"value"` (default) | Nothing. Read the atom to see how the call goes. |
-| `"promise"` | A promise of the value. It rejects with the error if the effect fails. |
+| `"promise"` | A promise of the value. It rejects with `Cause.squash` of the cause: the typed error, otherwise the defect, or an `Error` for an interruption. |
 | `"promiseExit"` | A promise of the `Exit`, the effect's success or its failure with a [`Cause`](/effect-basics#exit-and-cause), which never rejects. |
 
 A form that clears itself only when the save succeeds, as the example at the top does, awaits `"promiseExit"` and finds the typed error in the `Exit`'s cause: [Mutations: promise and promiseExit](/errors#mutations-promise-and-promiseexit) on the Errors page shows how.
@@ -105,6 +105,8 @@ A concurrent mutation still has one result. While the calls succeed, it changes 
 2. A finishes. The result becomes A's, and both promises settle with it. B's own result is never seen.
 
 A failure doesn't wait: if either call fails while the other is still running, the result becomes that `Failure` at once, and both promises settle with it. A call made once the others have finished gets its own result.
+
+`Atom.Interrupt` and `Atom.Reset` don't stop a concurrent mutation's calls: the result changes at once, but the calls run on until the mutation is disposed, and a call made while they run waits for them too.
 
 </Aside>
 
@@ -126,7 +128,7 @@ To keep a mutation whatever the mode, make it with `Atom.keepAlive`, as in `Atom
 
 ### Canceling and resetting
 
-Write `Atom.Interrupt` to a mutation to interrupt the call in flight, and `Atom.Reset` to put it back to `Initial`:
+Write `Atom.Interrupt` to a mutation to interrupt the call in flight (for a `concurrent` mutation, see the caution above), and `Atom.Reset` to put it back to `Initial`:
 
 ```ts
 const setSave = useAtomSet(saveAtom);
@@ -137,7 +139,7 @@ setSave(Atom.Reset);
 
 After *Cancel*, the mutation's state is a `Failure` whose cause is an interruption, so every promise waiting on it settles as interrupted: `"promise"` rejects, and `"promiseExit"` resolves with a failed `Exit`. Try it in the example above, during a save.
 
-Reset with a `"value"` setter. After a reset the state is `Initial`, which a promise would wait on forever, so the promise modes don't accept `Atom.Reset`: TypeScript rejects it, and if a call gets past the types, its promise rejects. A reset written while a promise-mode call is pending settles that promise as interrupted. To cancel a call, write `Atom.Interrupt`, as above.
+Reset with a `"value"` setter. After a reset the state is `Initial`, which a promise would wait on forever, so the promise modes don't accept `Atom.Reset`: TypeScript rejects it, and if a call gets past the types, its promise rejects. A reset written while a promise-mode call is pending settles that promise as interrupted.
 
 ## Reporting progress
 
@@ -187,9 +189,9 @@ export const uploadAtom = Atom.fn((file: File) =>
 );
 ```
 
-`fetch` can't report an upload's progress, so this uses `XMLHttpRequest`. Read the mutation with `useAtomValue`: while `current` is a `Success` with `waiting` set, `current.value.sent` and `current.value.total` say how far it has got.
+`fetch` can't report an upload's progress, so this uses `XMLHttpRequest`. Read the mutation with `useAtomValue`: while `current` is a `Success` with `waiting` set, `current.value.sent` and `current.value.total` say how far it has got. The upload listener makes a request to another origin send a CORS preflight first, so the server must answer it.
 
-Offer at least one item: a stream that ends without one ends on the previous call's value, or fails with `NoSuchElementError` if no call has succeeded yet. A new call also starts from the previous call's last value, marked `waiting`, so a second upload shows the first one's full bar until its first progress event. Writing `Atom.Interrupt` stops the stream, and its release aborts the request. The upload listener makes a request to another origin send a CORS preflight first, so the server must answer it.
+Offer at least one item: a call whose stream ends without one fails with `NoSuchElementError`, even after an earlier call succeeded, whose value stays only as the failure's previous success. A new call also starts from the previous call's last value, marked `waiting`, so a second upload shows the first one's full bar until its first progress event. Writing `Atom.Interrupt` stops the stream, and its release aborts the request.
 
 ## Refreshing what changed
 

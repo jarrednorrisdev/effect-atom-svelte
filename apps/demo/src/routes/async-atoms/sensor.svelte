@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import { Data, Effect, Option, Random } from "effect";
+  import { Data, Effect, Random } from "effect";
   import { Atom } from "effect/reactivity";
 
   class Offline extends Data.TaggedError("Offline") {}
@@ -46,7 +46,7 @@
 
   // The value, or the last one before a failure, or the fallback.
   const lastKnown = $derived(
-    Option.getOrUndefined(AsyncResult.value(reading.current))
+    AsyncResult.getOrElse(reading.current, () => null)
   );
 </script>
 
@@ -74,10 +74,10 @@
     <ResultChip
       busy={reading.current.waiting}
       kind="message"
-      tone={lastKnown === undefined ? "idle" : "success"}
+      tone={lastKnown === null ? "idle" : "success"}
     >
       <span data-testid="sensor-last">
-        {lastKnown === undefined ? "None yet" : `${lastKnown} °C`}
+        {lastKnown === null ? "None yet" : `${lastKnown} °C`}
       </span>
     </ResultChip>
   </Part>

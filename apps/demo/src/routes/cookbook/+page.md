@@ -239,7 +239,7 @@ Add the token to each request in the client's `transformClient`, as on [HTTP API
 
 <Example files={[{ html: authSource, name: "auth.svelte" }]} hint="Send GET /api/me: without the header, the server answers 401. Turn on Signed in and send it again: the same client now adds the header."> <Auth /> </Example>
 
-The example keeps the token in module state, which is safe only in the browser: a module-level client serves every request on the server. To send each visitor's token from the server, see [On the server](/rpc#on-the-server).
+The example keeps the token in module state, which is safe only in the browser: a module-level client serves every request on the server. To send each visitor's token from the server, see [Sending the visitor's credentials](/sveltekit#sending-the-visitors-credentials).
 
 ### Sign in again after a 401
 

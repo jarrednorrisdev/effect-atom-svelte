@@ -39,7 +39,7 @@ export const addToCart = (item: string) =>
 | Function | Its effect |
 | --- | --- |
 | `Atom.get(atom)` | Succeeds with the atom's value, computing it if needed. |
-| `Atom.set(atom, value)` | Writes the atom. For a mutation, calls it. |
+| `Atom.set(atom, value)` | Writes the atom. For a mutation, starts a call without waiting for it: follow it with `Atom.getResult(atom, { suspendOnWaiting: true })` to wait. |
 | `Atom.update(atom, f)` | Writes `f` of the current value. |
 | `Atom.modify(atom, f)` | Like `update`, and succeeds with a value too: `f` returns `[result, next]`. |
 | `Atom.refresh(atom)` | Computes the atom again, as `useAtomRefresh` does. |
@@ -56,7 +56,7 @@ Something has to provide the registry before such an effect can run:
 
 <Aside type="note" title="Inside an atom, get does the same">
 
-An atom's own function receives `get`, which reads and writes without an effect: `get(atom)`, `get.set`, `get.result` and `get.stream`. Use the `Atom` functions in code that isn't handed `get`, such as a service or a helper shared between mutations.
+An atom's own function receives `get`. `get(atom)` and `get.set` read and write directly; `get.result` and `get.stream` return an Effect and a Stream that don't need the registry service. Use the `Atom` functions in code that isn't handed `get`, such as a service or a helper shared between mutations.
 
 </Aside>
 
@@ -115,7 +115,7 @@ export const onlineAtom = runtime.subscriptionRef(
 );
 ```
 
-Reading `onlineAtom` builds the layer, which starts the fiber. When the last reader goes, the layer is released and the fiber interrupted. Like a stream atom's, the atom's result stays `waiting` while it follows the ref. For a ref you already have, `Atom.subscriptionRef(ref)` needs no runtime.
+Reading `onlineAtom` builds the layer, which starts the fiber. When the last reader goes, the layer is released and the fiber interrupted. Like a stream atom's, the atom's result stays `waiting` while it follows the ref. For a ref you already have, `Atom.subscriptionRef(ref)` needs no runtime, and its atom holds the plain value rather than an `AsyncResult`.
 
 ## Following an atom as a stream
 
@@ -131,7 +131,7 @@ An async atom that reads another atom with `get` runs again when that atom chang
 - `Stream.debounce` waits for a pause in typing, as [`Atom.debounce`](/cookbook#debounced-search) does for an atom. Without it, every draft typed during a save would wait its turn and be saved.
 - Each save is a stream of two items, `saving` and then `saved`, and the atom holds the latest. That is how the example shows a save in progress.
 - The result stays `waiting` for as long as the stream runs, which is as long as the atom is read. So `waiting` can't tell you a save is in progress: emit that from the stream as an item, as `save` does.
-- For an async atom, `get.streamResult` and `Atom.toStreamResult` give its successes only, and fail when it fails.
+- For an async atom, `get.streamResult` and `Atom.toStreamResult` give its successes only, and fail when it fails. `Atom.toStreamResult` also drops a success equal to the one before it.
 
 ## Outside an atom: tests and `load`
 

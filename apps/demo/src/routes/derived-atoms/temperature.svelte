@@ -1,7 +1,7 @@
 <script module lang="ts">
   import { Atom } from "effect/reactivity";
 
-  // Holds the value. The other two atoms are computed from it.
+  // Stores the value. The other two atoms are computed from it.
   const celsiusAtom = Atom.make(20);
 
   // Read-only: computed again when celsiusAtom changes.
@@ -13,7 +13,7 @@
     return celsius < 25 ? "mild" : "hot";
   });
 
-  // Writable, but holds nothing: it reads celsiusAtom, and a write converts the
+  // Writable, but stores nothing: it reads celsiusAtom, and a write converts the
   // value and sets celsiusAtom.
   const fahrenheitAtom = Atom.writable(
     (get) => (get(celsiusAtom) * 9) / 5 + 32,
@@ -43,7 +43,7 @@
 </script>
 
 <Parts fan>
-  <Part code label="celsiusAtom" note="holds the value, in °C">
+  <Part code label="celsiusAtom" note="stores the value, in °C">
     <Stepper
       bind:value={celsius.current}
       data-testid="celsius"
@@ -54,7 +54,7 @@
   <Part
     code
     label="fahrenheitAtom"
-    note="holds nothing: °C × 9 / 5 + 32, and a write sets celsiusAtom"
+    note="stores nothing: °C × 9 / 5 + 32, and a write sets celsiusAtom"
   >
     <Stepper
       bind:value={fahrenheit.current}

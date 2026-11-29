@@ -29,7 +29,7 @@ The value is an `AsyncResult`, as with [async atoms](/async-atoms):
 
 - `Initial` until the first item arrives.
 - `Success` with the latest item, and `waiting` set while the stream is still running.
-- `Success` without `waiting` once the stream ends, or `Failure` if it fails. A stream that ends without emitting anything fails with `NoSuchElementError`, unless the atom already has a value, such as an item from an earlier run: then it keeps it.
+- `Success` without `waiting` once the stream ends, or `Failure` if it fails. A run that ends without emitting anything fails with `NoSuchElementError`; an item from an earlier run stays as the failure's previous success.
 
 A failure keeps the last item as its previous success, so `AsyncResult.getOrElse` still gives it. The example below counts down from 3 and then finishes in one of the three ways.
 
@@ -37,7 +37,7 @@ A failure keeps the last item as its previous success, so `AsyncResult.getOrElse
 
 <Aside type="tip" title="Keep browser-only streams off the server">
 
-When a page renders on the server, every atom it reads starts and keeps running until the render ends. A clock or a socket has nothing useful to show there. Wrap the atom in `Atom.withServerValueInitial`: it is `Initial` on the server and the stream never starts. [Server values](/server-rendering#server-values) explains how the server reads such an atom. In the browser it runs as normal. A serializable stream atom left on the server sends its latest item with the page, and the browser runs the stream again: see [How the result travels](/hydration#how-the-result-travels).
+When a page renders on the server, every atom it reads starts and keeps running until the render ends. A clock or a socket has nothing useful to show there. Wrap the atom in `Atom.withServerValueInitial`: it is `Initial` on the server and the stream never starts. [Server values](/server-rendering#server-values) explains how the server reads such an atom. In the browser it runs as normal. A serializable stream atom still running when the server renders sends its latest item as `waiting`, and the browser runs the stream again; a stream that already finished arrives as a settled `Success` and doesn't run again. See [How the result travels](/hydration#how-the-result-travels).
 
 </Aside>
 

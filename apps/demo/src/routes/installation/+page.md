@@ -8,7 +8,7 @@ description: Install the package, turn on Svelte's async mode and add a registry
   import InstallCommand from "#lib/docs/install-command.svelte";
 </script>
 
-Setting up takes three steps: install the packages, turn on Svelte's experimental async support for server rendering and the async hooks, and put a registry at the root of your app. [Your first atom](/first-atom) uses neither async hook, so it needs only the first and last.
+Setting up takes three steps: install the packages, turn on Svelte's experimental async support for the async hooks, and put a registry at the root of your app. [Your first atom](/first-atom) uses neither async hook, so it needs only the first and last.
 
 ## Install the packages
 
@@ -20,7 +20,7 @@ The app must load one copy of `effect`. See [Two copies of effect](/troubleshoot
 
 ## Turn on async mode
 
-The async hooks (`useAtomSuspense`, `useAtomResult`) and server rendering depend on Svelte's experimental async support. The other hooks, such as `useAtom` and `useAtomValue`, work without it, so an app that only renders in the browser and doesn't use those two can skip this step. SvelteKit 3 reads Svelte's options from `vite.config.ts`, so add `compilerOptions` to the options you already pass to `sveltekit()`:
+The async hooks (`useAtomSuspense`, `useAtomResult`) depend on Svelte's experimental async support. `RegistryProvider`, `useAtom`, `useAtomValue` and the other hooks work without it, on the server too, so you can skip this step until you await an atom. `HydrationBoundary` works without it but can't update atoms that already exist while the page hydrates. SvelteKit 3 reads Svelte's options from `vite.config.ts`, so add `compilerOptions` to the options you already pass to `sveltekit()`:
 
 *Example* (Turning on experimental async in SvelteKit 3)
 
@@ -40,7 +40,7 @@ export default defineConfig({
 });
 ```
 
-SvelteKit 2 reads them from `svelte.config.js` instead: put the same `compilerOptions` in its exported config. Without SvelteKit, see [Plain Svelte](#plain-svelte-no-sveltekit). SvelteKit's `experimental: { remoteFunctions: true }` is not needed here; turn it on only if your app uses remote functions.
+SvelteKit 2 reads them from `svelte.config.js` instead: put the same `compilerOptions` in its exported config. Without SvelteKit, see [Plain Svelte](#plain-svelte-no-sveltekit). SvelteKit's `experimental: { remoteFunctions: true }` is not needed here; turn it on only if your app uses remote functions, as `remoteQueryAtom` does.
 
 ## Add a registry
 
@@ -82,9 +82,9 @@ To provide a registry from a component's script instead of its markup, call `pro
 
 ## Plain Svelte (no SvelteKit)
 
-effect-atom-svelte doesn't depend on SvelteKit. Only `effect-atom-svelte/sveltekit`, which formats errors for SvelteKit's `handleError` hook, is specific to it, and you can leave it out. Without SvelteKit:
+effect-atom-svelte doesn't depend on SvelteKit. Only `effect-atom-svelte/sveltekit` (the `handleError` hooks, `useUnsavedChangesGuard` and `remoteQueryAtom`) is specific to it, and you can leave it out. Without SvelteKit:
 
-- *Async mode.* Pass `compilerOptions: { experimental: { async: true } }` to `svelte()` from `@sveltejs/vite-plugin-svelte`.
+- *Async mode, for the async hooks.* Pass `compilerOptions: { experimental: { async: true } }` to `svelte()` from `@sveltejs/vite-plugin-svelte`.
 - *The registry.* Wrap your root component's markup in `RegistryProvider`, as you would the root layout.
 - *Server rendering.* Await `render` from `svelte/server`: it waits for the async work in your components, then returns the page's `head` and `body`. The results for [hydration](/hydration) are written into `head`, so put it in the page's `<head>`. In the browser, start the app with `hydrate` from `svelte` instead of `mount`.
 

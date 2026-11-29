@@ -93,11 +93,17 @@ A field has:
 - `value`: its value, which you can assign, so `bind:value={field.value}` works. Use `bind:checked` for a checkbox.
 - `error`: the message to show, or `undefined`. See [When errors show](#when-errors-show).
 - `attrs`: attributes to spread on a native input: `name`, `id`, and, while there is an error, `aria-invalid` and `aria-describedby` pointing at the error's element, and an `onblur` that marks the field touched.
+- `issue`: the latest check's message, whether or not `error` shows it yet.
+- `id`: the input's id, the one in `attrs`, for a label's `for`.
 - `errorId`: the id to give the element that shows `error`, which `aria-describedby` points at.
 - `touched` (the user has left the field), `dirty` (the value differs from the initial value) and `validating`.
 - `constraints`: HTML attributes read from the Schema's checks, such as `maxlength` from `isMaxLength`, `min` and `max` from `isBetween`, and `required` where the Schema rejects an empty string. Spread them to get the browser's own limits too, such as stopping typing at the maximum length. They are kept out of `attrs`, so using them is your choice.
 
 ```svelte
+<script lang="ts">
+  const email = form.field("email");
+</script>
+
 <label for={email.id}>Email</label>
 <input {...email.attrs} bind:value={email.value} />
 <p class="min-h-5" id={email.errorId}>{email.error ?? ""}</p>
@@ -118,7 +124,7 @@ For a number input, Svelte's `bind:value` on `type="number"` gives a number, or 
 Every change to the values decodes the whole form again, and only the newest run's result is kept. What decides whether a field's error is on screen is its *timing*, set on `Form.make`:
 
 - `validateOn`: when a field's error first shows. `"blur"` by default: once the user leaves the field. `"input"` shows it as they type, and `"submit"` shows nothing before the first submit, not even an error that a change to one field brings on another.
-- `revalidateOn`: when it updates after the field has shown an error, or once the form has been submitted. `"input"` by default.
+- `revalidateOn`: when a field's error updates once it has shown, or once the form has been submitted. `"input"` by default.
 - `debounce`: how long to wait after a change before decoding, such as `"300 millis"` for a check that calls the server.
 
 The defaults are "reward early, validate late": no error while you type into a field for the first time, and once you've seen one, it goes the moment the value is right. An error whose check passes always goes at once, whatever the timing. And an error that a change to another field brings on, such as "Passwords do not match" after you edit the password, shows at once on a field you've already left.
@@ -164,11 +170,24 @@ await form.submit(projectId);
 
 `form.submit` resolves with the mutation's `Exit`, an Effect value that is either the success or the failure. When the values don't decode, the submit atom isn't called and the `Exit` fails with `Form.ValidationError`, whose `_tag` is `"FormValidationError"`. A second submit while one runs doesn't start another: it gets the running one's result.
 
+`form.attrs`' `onsubmit` calls `form.submit()` with no arguments, so a form like this one needs its own:
+
+```svelte
+<form
+  {...form.attrs}
+  onsubmit={async (event) => {
+    event.preventDefault();
+    const exit = await form.submit(projectId);
+    if (Exit.isFailure(exit)) form.focusFirstError();
+  }}
+>
+```
+
 A submit holds its atom until it settles, as `useAtomSet`'s promise modes do (see [Mutations](/mutations#waiting-for-the-result)). A save started in a dialog still finishes if the dialog closes, and reopening it creates a fresh instance.
 
 <Aside type="caution" title="Two instances, one atom">
 
-Writes to one `Atom.fn` share its single result: a new call interrupts one still running, and every call still waiting resolves with the newest call's result. So if two instances submit to the same atom at once, the first one's submit resolves with the second one's result, and its form takes that as its own success, although its values were never saved. Give each instance its own atom where two can submit at once: an `Atom.fn` created in the component's script is one per instance. An RPC or HTTP client's `mutation(...)` is not: it returns the same atom for the same procedure wherever it's called, so for one per instance build it from the client's `runtime.fn` in the component's script.
+Writes to one `Atom.fn` share its single result: a new call interrupts one still running, and every call still waiting resolves with the newest call's result. So if two instances submit to the same atom at once, the first one's submit resolves with the second one's result, and its form takes that as its own success, although its own save was interrupted and may or may not have reached the server. Give each instance its own atom where two can submit at once: an `Atom.fn` created in the component's script is one per instance. An RPC or HTTP client's `mutation(...)` is not: it returns the same atom for the same procedure wherever it's called, so for one per instance build it from the client's `runtime.fn` in the component's script.
 
 </Aside>
 
@@ -189,9 +208,9 @@ mapError: (error) => {
 },
 ```
 
-A field error from `mapError` shows at once and goes when the user edits that field. The form error is `form.rootError`, which goes when the user changes any value, or at the next submit. A failure that `mapError` returns `undefined` for stays in `submitResult`, for the app to show its own way, such as a toast. A claimed failure never appears there, so it isn't shown twice. Defects and interruptions are never passed to `mapError`.
+A field error from `mapError` shows at once and clears when the user edits that field. The form error is `form.rootError`, which clears when the user changes any value. Every error `mapError` set, field errors included, clears at the next submit. A failure that `mapError` returns `undefined` for stays in `submitResult`, for the app to show its own way, such as a toast. A claimed failure never appears there, so it isn't shown twice. Defects and interruptions are never passed to `mapError`.
 
-`form.setErrors({ fields, paths, form })` puts errors on the form from anywhere else. They clear the same way: a field's error when that field changes, and the form error when any value changes. They don't stop a submit, which checks only the Schema: if the user submits again without changing anything, the server sees the values again and decides.
+`form.setErrors({ fields, paths, form })` puts errors on the form from anywhere else. Errors from `form.setErrors` clear when their field changes, or for the form error when any value changes or the form is submitted; a field's `setErrors` error stays across a submit. They don't stop a submit, which checks only the Schema: if the user submits again without changing anything, the server sees the values again and decides.
 
 ## Edit forms
 

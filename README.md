@@ -14,10 +14,11 @@ Effect Atom keeps state in **atoms**: small reactive values that hold plain data
 
 - **Hooks with a reactive `current`**, Svelte's convention for reactive values. Read it in markup, assign to it, or `bind:` to it. See [Reading and writing](https://atom.jarrednorris.dev/reading-and-writing).
 - **Async atoms you can `await`.** `useAtomSuspense` and `useAtomResult` build on Svelte's async support, so pending and failed states go through `<svelte:boundary>`. See [Suspense](https://atom.jarrednorris.dev/suspense).
-- **Server rendering and hydration.** Each request gets its own registry, and the results of serializable atoms travel to the browser, which starts from them instead of running the effects again. See [Server rendering](https://atom.jarrednorris.dev/server-rendering) and [Hydration](https://atom.jarrednorris.dev/hydration).
+- **Server rendering and hydration.** Each request gets its own registry. A serializable atom read with `useAtomResult` or `useAtomSuspense` sends its result with the page, and the browser starts from it instead of running the effect again. See [Server rendering](https://atom.jarrednorris.dev/server-rendering) and [Hydration](https://atom.jarrednorris.dev/hydration).
 - **Effect services in components.** `AtomRpc` and `AtomHttpApi` turn an Effect RPC group or `HttpApi` into atoms for queries and mutations. See [RPC](https://atom.jarrednorris.dev/rpc) and [HTTP API](https://atom.jarrednorris.dev/http).
 - **Forms from one Schema.** `useForm` gives each field its value, its error at the right time and the attributes that wire it for screen readers, and a submit that decodes the values and sends them through a mutation. See [Forms](https://atom.jarrednorris.dev/forms).
 - **Scoped atoms** for one atom per component subtree, and SvelteKit `handleError` hooks that keep an Effect error's `_tag`. See [Scoped atoms](https://atom.jarrednorris.dev/scoped-atoms) and [SvelteKit](https://atom.jarrednorris.dev/sveltekit).
+- **SvelteKit remote queries as atoms.** `remoteQueryAtom` turns a remote query into an atom of an `AsyncResult`; it needs SvelteKit 3 with `experimental.remoteFunctions`. See [Remote queries as atoms](https://atom.jarrednorris.dev/sveltekit#remote-queries-as-atoms).
 
 The docs site has a live example on most pages, and the code under each one is the file that runs.
 
@@ -27,7 +28,7 @@ The docs site has a live example on most pages, and the code under each one is t
 npm install effect-atom-svelte "effect@~4.1.0"
 ```
 
-Turn on Svelte's async mode, which the async hooks and server rendering need. In SvelteKit 3, pass it to `sveltekit()` in `vite.config.ts`:
+Turn on Svelte's async mode, which the async hooks (`useAtomSuspense`, `useAtomResult`) need; the other hooks work without it, on the server too. In SvelteKit 3, pass it to `sveltekit()` in `vite.config.ts`:
 
 ```ts
 // vite.config.ts
@@ -252,8 +253,8 @@ The devtools panel and the Vite plugin that names atoms after their variables ar
 | Package | Supported | Notes |
 | --- | --- | --- |
 | `effect` | `~4.1.0` | Pinned to 4.1.x, not `^4.1.0`: the bindings use parts of the atom registry that aren't public API, which a minor release of `effect` can change. Load one copy of `effect` in your app: see [Two copies of effect](https://atom.jarrednorris.dev/troubleshooting#two-copies-of-effect). |
-| `svelte` | `^5.57.2` | `experimental.async` is needed for `useAtomSuspense`, `useAtomResult` and server rendering. The other hooks work without it. |
-| `@sveltejs/kit` | `^3.0.0` or `^2.0.0`, optional | The docs site and its tests run on SvelteKit 3. On SvelteKit 2, the `effect-atom-svelte/sveltekit` error hooks work with less detail and need `kit.experimental.handleRenderingErrors` to reach boundaries, and imports use `$lib` where the docs use `#lib`: see [Errors in boundaries](https://atom.jarrednorris.dev/sveltekit#errors-in-boundaries). |
+| `svelte` | `^5.57.2` | `experimental.async` is needed for `useAtomSuspense` and `useAtomResult`. The other hooks work without it, on the server too. |
+| `@sveltejs/kit` | `^3.0.0` or `^2.0.0`, optional | The docs site and its tests run on SvelteKit 3. On SvelteKit 2, the `effect-atom-svelte/sveltekit` error hooks work with less detail and need `kit.experimental.handleRenderingErrors` to reach boundaries, and imports use `$lib` where the docs use `#lib`: see [Errors in boundaries](https://atom.jarrednorris.dev/sveltekit#errors-in-boundaries). `remoteQueryAtom` needs SvelteKit 3 with `experimental.remoteFunctions`. |
 
 SvelteKit is optional: see [Plain Svelte](https://atom.jarrednorris.dev/installation#plain-svelte-no-sveltekit). The test suites run in Chromium, Firefox and WebKit.
 
@@ -267,7 +268,7 @@ Your atoms, families, runtimes, `AtomRpc` and `AtomHttpApi` clients carry over u
 | `useAtomValue(todoAtom(id))` follows `id` on each render | Pass a getter: `useAtomValue(() => todoAtom(id))` |
 | `useAtomSuspense` suspends, inside `<Suspense>` | `useAtomSuspense` returns a promise you `await` in markup, inside `<svelte:boundary>` |
 | No provider: a module-level default registry, on the server too | No provider: a shared default registry in the browser, and an error on the server |
-| Effect and stream atoms run again straight after hydration, unless `skipInitialRun` is set | The hooks run nothing again after hydration unless you set `revalidateOnHydrate` |
+| Effect and stream atoms run again straight after hydration, unless `skipInitialRun` is set | The hooks keep the server's result after hydration unless you set `revalidateOnHydrate`, apart from [two other exceptions](https://atom.jarrednorris.dev/hydration#running-again-after-hydration) |
 
 [Migrating from atom-react](https://atom.jarrednorris.dev/migrating-from-react) maps every hook, the registry and server rendering.
 
