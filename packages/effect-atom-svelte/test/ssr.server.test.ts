@@ -220,6 +220,43 @@ const loaded = (
   return { atom, fetches, state };
 };
 
+/**
+ * As `loaded`, for a stream atom: `load` awaits its first item, "from load", while the stream goes
+ * on, so the state holds a Success that is still waiting, as a stream's result is. From then on the
+ * stream gives "from the render" and ends.
+ */
+const streamLoaded = async (key: string) => {
+  const fetches = { runs: 0 };
+  let answer = "from load";
+  // As slowStreamAtom: a stream atom's error type also takes in NoSuchElementError.
+  const atom = (
+    Atom.make(
+      Stream.suspend((): Stream.Stream<string, string> => {
+        fetches.runs += 1;
+        return answer === "from load"
+          ? Stream.concat(Stream.make(answer), Stream.never)
+          : Stream.make(answer);
+      })
+    ) as Atom.Atom<AsyncResult.AsyncResult<string, string>>
+  ).pipe(
+    Atom.serializable({
+      key,
+      schema: AsyncResult.Schema({
+        error: Schema.String,
+        success: Schema.String,
+      }),
+    })
+  );
+  const load = AtomRegistry.make();
+  load.mount(atom);
+  await Effect.runPromise(AtomRegistry.getResult(load, atom));
+  const state = Hydration.dehydrate(load);
+  load.dispose();
+  answer = "from the render";
+  fetches.runs = 0;
+  return { atom, fetches, state };
+};
+
 /** A result with a string error as text: its value, its error, or its tag. */
 const showFailing = (result: AsyncResult.AsyncResult<string, string>) => {
   if (result._tag === "Success") {
@@ -635,7 +672,31 @@ describe("server rendering", () => {
       expect(fetches.runs).toBe(0);
     });
 
-    // The render's own run never finishes, so only the promise's result can end the wait.
+    test.each<BoundaryReader>([
+      "useAtomValue",
+      "useAtomResult",
+      "useAtomSuspense",
+    ])(
+      "%s renders a stream's still-waiting Success it brought without running the stream",
+      async (hook) => {
+        const { atom, fetches, state } = await streamLoaded(
+          `boundary-no-rerun-stream-${hook}`
+        );
+        const registry = AtomRegistry.make();
+        onTestFinished(() => {
+          registry.dispose();
+        });
+        const { body } = await render(SsrHydrateAsync, {
+          props: { registry, setup: readInBoundary(hook, atom), state },
+        });
+        expect(body).toContain("<output>from load</output>");
+        expect(fetches.runs).toBe(0);
+      }
+    );
+
+    // The render's own run never finishes, so only the promise's result can end the wait. The
+    // useAtomResult case goes red if the server renders a boundary's Initial as is; useAtomSuspense
+    // computes an atom it waits for in any case, so its case pins only that the wait still ends.
     test.each<BoundaryReader>(["useAtomResult", "useAtomSuspense"])(
       "%s still waits for a promise-encoded value that lands during the render",
       async (hook) => {
