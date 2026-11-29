@@ -19,11 +19,11 @@ The repo's `ship-mode.md` holds its specifics: the release branch names, the com
 
 Per ticket, with the numbers in `ship-mode.md` (defaults here):
 
-- Run only the tests the ticket writes or changes: a few minutes at most (3).
+- Write the tests the ticket needs. Run them only when their build is already warm (an earlier build in this worktree compiled what they need) and they finish in a few minutes at most (3). Never start a cold build just to run them. List each test you didn't run under the PR's "Checks run" as "written, not run": release prep runs it with everything else.
 - A build or test run of 3 to 10 minutes, such as a per-crate `cargo check`, needs Jarred's ok: ask the parent, as a question on Jarred's list.
 - 10 minutes or more runs only in release prep, or when Jarred asks.
 
-No full build, lint or test suite per ticket, and no landing. Proof (`ship` step 2) is the ticket's own tests and what fits this budget.
+No full build, lint or test suite per ticket, and no landing. Proof (`ship` step 2) is the ticket's own tests, run when they're warm and written-not-run otherwise, and what fits this budget.
 
 ## A ticket
 
@@ -42,7 +42,7 @@ The thread works like `ship` says, with these steps replaced:
   git push origin HEAD:release/vX.Y.Z
   ```
 
-  Resolve each merge's conflicts and commit before the next command. No lock guards the release branch: a rejected push means another ticket got in first, so fetch, merge both again and push again. The release branch taking `main` with each ticket is how it keeps up with `main`; a merge is not a build. The host marks the PR merged once its head is in the release branch; close it with a comment if it doesn't. Comment `In release/vX.Y.Z at <sha>` on the ticket and close it, so the tickets blocked on it unblock.
+  Resolve each merge's conflicts and commit before the next command. No lock guards the release branch: a rejected push means another ticket got in first, so fetch, merge both again and push again. The release branch taking `main` with each ticket is how it keeps up with `main`; a merge is not a build. The host marks the PR merged once its head is in the release branch; close it with a comment if it doesn't. Comment `In release/vX.Y.Z at <sha>` on the ticket (marker `in-release`, `wayfinder`'s Tracker writes) and close it, so the tickets blocked on it unblock.
 - **Report** (step 7): `Ready for the release, head <sha>`, the release branch's sha after your push, in place of the merge state.
 
 ## Small fixes

@@ -11,7 +11,7 @@ description: Open a concise draft PR, or rewrite a PR's body. Use when opening, 
 - Review the diff against the base branch (`git diff origin/<base>...HEAD`; `main`, or in ship fast the ticket's release branch) to make sure its contents match the goal.
 - When the change unifies a duplicated expression, grep the repo for every copy first: a copy missed here surfaces only in review.
 - When the PR changes a command's flags or usage, grep the docs and skills for the old usage: a doc that still shows it surfaces only in review.
-- When the PR does part of a later ticket, comment on that ticket saying which part.
+- When the PR does part of a later ticket, comment on that ticket saying which part (marker `partial-<PR number>`, `wayfinder`'s Tracker writes).
 
 ## Title
 

@@ -778,7 +778,7 @@ test("culprit: an infrastructure failure runs the same tree once more before any
 // A second generated-file pair (LAND_REGEN_PATHS_<NAME>), like a skills lock re-synced on conflict.
 const lockPair = (t) => {
   const sync = path.join(t.dir, "fixtures", "sync.mjs");
-  fs.writeFileSync(sync, `import fs from "node:fs"; fs.writeFileSync("lock.json", "synced\n");`);
+  fs.writeFileSync(sync, `import fs from "node:fs"; fs.writeFileSync("lock.json", "synced\\n");`);
   return {
     LAND_REGEN_PATHS: "gen.txt",
     LAND_REGEN_CMD: `"${node}" "${path.join(t.dir, "fixtures", "regen.mjs")}"`,

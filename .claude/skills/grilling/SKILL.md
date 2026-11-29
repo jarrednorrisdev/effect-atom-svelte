@@ -33,7 +33,7 @@ The session is done when the frontier is empty: every branch of the design tree 
 
 When the user has said "full send", or the map's Notes say `Mode: full send`, nobody is there to answer, and the work must keep moving. Still work the tree in rounds, written out as above, but take your recommended answer to every question yourself:
 
-- Post each round, with the answers taken, where the work keeps its record (the ticket's comment, or this thread), tagged `auto-accepted`.
+- Post each round, with the answers taken, where the work keeps its record (the ticket's comment, marker `grilling-round-<k>` as `wayfinder`'s Tracker writes says, or this thread), tagged `auto-accepted`.
 - Add each decision to the repo's decision log, tagged `auto-accepted`, so the user can veto it later. Tag one the user would normally make themselves (a taste call, the look and feel) `auto-accepted, to review`.
 - Before a decision that's hard to undo stands, run `doubt` on it.
 

@@ -27,7 +27,7 @@ In the factory, `wayfinder` launches each ticket and the threads hand over thems
    Carry over from the newest handoff only what this work needs; setup the repo already does for itself (such as builds its tooling runs before a check) stays out. Point at specs, ADRs, tickets, commits and diffs rather than restating them. Standing preferences already live in `AGENTS.md`, `CLAUDE.md` and memory, so leave them out. Redact secrets: API keys, passwords, personal data. Done when a fresh agent could start from the file alone. Then claim a new ticket by assigning it to the driving dev, so a parallel session's step 1 skips it.
 
 3. **Launch the thread** with `t3_thread_launch`:
-   - `title`: the ticket's name, or the work's.
+   - `title`: as `wayfinder`'s Thread titles says: for the same work, this thread's own title; for the next ticket, `TICKET - <map> - <its name> - <ticket>`.
    - `workspaceStrategy`: for the next ticket, `{"type":"worktree","baseRef":"main","branch":"<branch>","startFromOrigin":true}`. For the same work, this thread's checkout: `{"type":"existing_worktree","worktreePath":"<this worktree>"}`, or `{"type":"root"}` when this thread runs in the project checkout. Then stop editing it.
    - `message`: "Read the handoff first and follow it: `<handoff path>`. This thread runs on branch `<branch>`. Don't create another branch or worktree." Then one line naming the ticket or work and how to work it, and the parent to send its `Ready to settle` to (`wayfinder`'s Settling): this thread's parent, or none.
 

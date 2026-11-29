@@ -18,6 +18,6 @@ Ship fast is defined in `ship`'s `fast.md`. This repo's specifics:
 
 ## Time budget
 
-- A ticket runs only the tests it writes or changes: at most <3> minutes.
+- A ticket writes its tests and runs them only when their build is already warm and they take at most <3> minutes; otherwise its PR lists them as "written, not run" for release prep.
 - <3> to <10> minutes of build or test needs Jarred's ok, such as <a per-crate cargo check>.
 - Over <10> minutes runs only in release prep, or when Jarred asks.
