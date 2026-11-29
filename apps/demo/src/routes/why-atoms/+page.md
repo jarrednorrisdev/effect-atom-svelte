@@ -322,7 +322,7 @@ TanStack Query is the closest alternative, with a long track record and a large 
 - *Client state lives alongside.* A derived atom reads a query and a filter alike. TanStack Query can combine queries, but client state lives outside it, in a store or a context.
 - *Unused data goes straight away.* TanStack Query keeps a query nothing reads for its `gcTime`, five minutes by default, as a cache. The registry disposes of an atom when its last reader goes, unless you give it an idle TTL or keep it alive.
 
-TanStack Query is ahead on devtools, infinite queries (refetching every loaded page, and loading in both directions), persisting the cache, and the size of its community. Without Effect, it's the better choice.
+TanStack Query is ahead on devtools (this library has [its own](/devtools), which are newer), infinite queries (refetching every loaded page, and loading in both directions), persisting the cache, and the size of its community. Without Effect, it's the better choice.
 
 ## When you don't need atoms
 

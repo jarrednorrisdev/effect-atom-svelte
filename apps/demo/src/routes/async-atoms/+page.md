@@ -12,9 +12,6 @@ description: Run an Effect in an atom and read its progress as an AsyncResult.
   import Die from "./die.svelte";
   import source from "./die.svelte?highlight";
   import feedSource from "./feed.svelte?highlight";
-  import Kept from "./kept.svelte";
-  import keptSource from "./kept.svelte?highlight";
-  import keptReaderSource from "./kept-reader.svelte?highlight";
   import Sensor from "./sensor.svelte";
   import sensorSource from "./sensor.svelte?highlight";
 </script>
@@ -155,41 +152,24 @@ The live example reads one atom both ways. While the sensor is offline, `match` 
 
 ## Keeping results
 
-An async atom has the same [lifetime](/lifetimes) as any other: when nothing holds it, the registry disposes of its result, and the next read runs the effect again. To keep a result, use `Atom.keepAlive` or an idle TTL:
-
-*Example* (A cache that survives navigation)
-
-```ts
-const settingsAtom = Atom.make(loadSettings).pipe(Atom.keepAlive);
-
-const searchAtom = Atom.make(search).pipe(Atom.setIdleTTL("1 minute"));
-```
-
-Here the settings load once per registry, which is once per visit in the browser. The search result is kept for a minute after you navigate away, so going back within that minute shows it straight away.
-
-The live example has these two atoms on a dashboard, with the TTL cut to 3 seconds, beside a plain `weatherAtom`. A help page reads none of them. The cards below the pages count how many times each request has run, and show what the registry holds for each atom.
-
-<Example files={[{ html: keptSource, name: "kept.svelte" }, { html: keptReaderSource, name: "kept-reader.svelte" }]} hint="Open the dashboard, then go to Help and back. weatherAtom loads again every time, settingsAtom never does, and searchAtom loads again only if you stayed away longer than its 3 seconds."> <Kept /> </Example>
+An async atom has the same [lifetime](/lifetimes) as any other: when nothing holds it, the registry disposes of its result, and the next read runs the effect again. To keep a result, use `Atom.keepAlive` or an idle TTL, as in [Keeping atoms alive](/lifetimes#keeping-atoms-alive).
 
 ### Showing a kept result, then refreshing it
 
 Keeping a result decides how long it stays in memory, not how long it counts as fresh. `Atom.swr` adds that: when a reader starts the atom again after nothing held it, and its result is older than `staleTime`, it shows the result it has at once and runs the effect again in the background. Keep the source with an idle TTL or `Atom.keepAlive`, so there is a result to show:
 
 ```ts
-import { browser } from "$app/env";
-
 const searchAtom = Atom.make(search).pipe(
   Atom.setIdleTTL("10 minutes"),
   Atom.swr({
     staleTime: "1 minute",
     revalidateOnFocus: true,
-    // windowFocusSignal reads window, so leave it out on the server.
-    focusSignal: browser ? Atom.windowFocusSignal : undefined,
+    focusSignal: Atom.windowFocusSignal,
   })
 );
 ```
 
-Back within a minute, the page shows the kept result and fetches nothing. Later than that, it shows the kept result and fetches a fresh one, which replaces it when it arrives. `revalidateOnFocus` does the same check when the tab comes back, and needs a `focusSignal` to know when that is. `Atom.windowFocusSignal` uses `window`, so pass it only in the browser, or a server render that reads the atom throws. Pass `"always"` to fetch on every return. The atom `swr` returns isn't serializable itself. Wrapped around a serializable atom, as `staleTime` on an [`AtomRpc`](/rpc#queries) or [`AtomHttpApi`](/http) query does, its source's result is still sent with the page, and the browser counts its age from when the server fetched it.
+Back within a minute, the page shows the kept result and fetches nothing. Later than that, it shows the kept result and fetches a fresh one, which replaces it when it arrives. `revalidateOnFocus` does the same check when the tab comes back, and needs a `focusSignal` to know when that is. On the server, where there is no `window`, `Atom.windowFocusSignal` never changes, so the atom isn't refreshed there. Pass `"always"` to fetch on every return. The atom `swr` returns isn't serializable itself. Wrapped around a serializable atom, as `staleTime` on an [`AtomRpc`](/rpc#queries) or [`AtomHttpApi`](/http) query does, its source's result is still sent with the page, and the browser counts its age from when the server fetched it.
 
 ## Releasing resources
 

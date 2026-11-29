@@ -195,7 +195,7 @@ Offer at least one item: a stream that ends without one ends on the previous cal
 
 After a mutation changes data on the server, any atom that read that data is out of date. *Reactivity keys* connect the two. Tag the query with keys, and tell the mutation which keys it invalidates. When the mutation succeeds, every atom tagged with one of those keys runs its effect again.
 
-`Atom.withReactivity` tags the query, as in `todos.ts` below. The `reactivityKeys` option belongs to mutations made by a [runtime](/services), so create one with `Atom.runtime`, even if its layer is empty, as in `Atom.runtime(Layer.empty)`. A failed call invalidates nothing. A mutation that [returns a stream](#reporting-progress) invalidates its keys however the stream ends, even when it fails or is interrupted.
+`Atom.withReactivity` tags the query, as in `todos.ts` below. The `reactivityKeys` option belongs to mutations made by a [runtime](/services), so create one with `Atom.runtime`, even if its layer is empty, as in `Atom.runtime(Layer.empty)`. A failed call invalidates nothing. A mutation that [returns a stream](#reporting-progress) invalidates its keys only when the stream ends successfully, so a stream that fails or is interrupted invalidates nothing either.
 
 The diagram under this example follows one request: the mutation runs, succeeds and invalidates the `"todos"` key, and the list, tagged with that key, runs again and brings the new todo. Its requests go to a pretend server in `api.ts`, which takes a moment to answer.
 

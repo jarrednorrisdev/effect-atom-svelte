@@ -13,9 +13,8 @@ export const pricesAtom = Atom.make(where).pipe(
   Atom.serializable({ key: "prices", schema, skipInitialRun: true })
 );
 
-// Wrapped to run again when the "prices" reactivity key is invalidated, and without
-// skipInitialRun, so it also runs again once the boundary has hydrated it.
-export const pricesWithKeysAtom = Atom.make(where).pipe(
-  Atom.withReactivity(["prices"]),
-  Atom.serializable({ key: "prices-with-keys", schema })
+// Without skipInitialRun, so it runs again in the browser once the boundary has
+// hydrated it, showing the boundary's result until its own arrives.
+export const pricesRefreshedAtom = Atom.make(where).pipe(
+  Atom.serializable({ key: "prices-refreshed", schema })
 );

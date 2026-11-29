@@ -10,11 +10,11 @@
   import StateBadge from "#lib/docs/kit/state-badge.svelte";
   import { toneOf } from "#lib/docs/kit/tone.ts";
 
-  import { pricesAtom, pricesWithKeysAtom } from "./prices.ts";
+  import { pricesAtom, pricesRefreshedAtom } from "./prices.ts";
 
   // Plain reads: the values come from the HydrationBoundary around this component.
   const prices = useAtomValue(pricesAtom);
-  const withKeys = useAtomValue(pricesWithKeysAtom);
+  const refreshed = useAtomValue(pricesRefreshedAtom);
 </script>
 
 {#snippet price(name: string, result: AsyncResult.AsyncResult<string, never>)}
@@ -32,5 +32,5 @@
 
 <Parts columns={2}>
   {@render price("pricesAtom", prices.current)}
-  {@render price("pricesWithKeysAtom", withKeys.current)}
+  {@render price("pricesRefreshedAtom", refreshed.current)}
 </Parts>

@@ -26,6 +26,7 @@
   import { DEV } from "esm-env";
   import type { Snippet } from "svelte";
 
+  import { troubleshooting } from "./internal/troubleshooting.ts";
   import { provideRegistry } from "./RegistryContext.ts";
   import type { ProvideRegistryOptions } from "./RegistryContext.ts";
 
@@ -50,7 +51,7 @@
       if (changed && !warned) {
         warned = true;
         console.warn(
-          "effect-atom-svelte: RegistryProvider reads its props once, so the new `registry` or `revalidateOnHydrate` is ignored. Remount the provider, for example with {#key}, to apply it."
+          `effect-atom-svelte: RegistryProvider reads its props once, so the new \`registry\` or \`revalidateOnHydrate\` is ignored. Remount the provider, for example with {#key}, to apply it. ${troubleshooting("registryprovider-reads-its-props-once")}`
         );
       }
     });

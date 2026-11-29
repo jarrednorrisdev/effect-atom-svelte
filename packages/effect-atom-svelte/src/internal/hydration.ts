@@ -6,6 +6,8 @@ import { AsyncResult } from "effect/reactivity";
 import { DEV } from "esm-env";
 import { createContext } from "svelte";
 
+import { troubleshooting } from "./troubleshooting.ts";
+
 const [getDefault, setDefault, hasDefault] = createContext<boolean>();
 
 /** Sets the default for this component's children. Call during component init. */
@@ -57,7 +59,7 @@ export const encodeSeed = (
     }
     if (DEV) {
       console.warn(
-        `effect-atom-svelte: the result of the serializable atom "${key}" doesn't encode with its schema, so it isn't sent to the browser, which computes the atom again.`,
+        `effect-atom-svelte: the result of the serializable atom "${key}" doesn't encode with its schema, so it isn't sent to the browser, which computes the atom again. ${troubleshooting("doesnt-encode-with-its-schema-so-it-isnt-sent-to-the-browser")}`,
         error
       );
     }
@@ -89,7 +91,7 @@ export const decodeSeed = (
     }
     if (DEV) {
       console.warn(
-        `effect-atom-svelte: the server's result for the serializable atom "${key}" doesn't decode with its schema, so the browser computes the atom again.`,
+        `effect-atom-svelte: the server's result for the serializable atom "${key}" doesn't decode with its schema, so the browser computes the atom again. ${troubleshooting("doesnt-decode-with-its-schema-so-the-browser-computes-the-atom-again")}`,
         error
       );
     }

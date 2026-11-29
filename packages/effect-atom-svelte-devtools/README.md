@@ -6,7 +6,7 @@ Developer tools for [effect-atom-svelte](https://atom.jarrednorris.dev): a panel
 bun add -D effect-atom-svelte-devtools
 ```
 
-It reads effect-atom-svelte's inspector, which is new in effect-atom-svelte 0.2: devtools 0.2 goes with effect-atom-svelte 0.2.
+It reads effect-atom-svelte's inspector (`effect-atom-svelte/inspector`), so each release works with particular effect-atom-svelte versions: its `peerDependencies` say which.
 
 ## The panel
 
@@ -42,7 +42,7 @@ It has three views, and settings:
 
 - **Graph**: the atoms and what reads what, laid out on tracks with sources on the left, as the effect-atom-svelte docs draw their examples. A value that changes rings, in green when it's a `Success` and red when it's a `Failure`; a cross marks an interrupted effect or a removed atom; a family's atoms share a row of dots. Click an atom to open its sheet. "Plumbing" shows the atoms runtimes, mutations and stores make, which are hidden by default; an atom that reads one is linked to whatever is upstream of it.
 - **Sheets**: a cover sheet with the registry's totals, then one sheet per atom: its value or `AsyncResult` state, what it reads and what reads it, what happened to it lately, and a title block with where it was declared (click to open it in your editor), keep-alive, idle TTL and readers.
-- **Timeline**: every computation, update, interruption and finalizer, newest first. A computation says why it ran: its first read, a refresh, or which atoms it reads changed. Click an atom to see only its rows.
+- **Timeline**: every computation, update, interruption and finalizer, newest first. A computation says why it ran: its first read, a refresh, which atoms it reads changed, or an invalidation, such as a reactivity key a mutation invalidated or the atom refreshing itself. Click an atom to see only its rows.
 - **Settings**: the shortcut (click Change and press a new one: it needs Ctrl, Alt or Meta, or a function key, so it can't catch typing), and the button's corner, opacity and size. Drag the button to move it, too: it settles in the nearest corner. A faded button is opaque again while you point at it or focus it. The panel saves its settings in `localStorage`.
 
 It follows the registry of the nearest `RegistryProvider`, or a `registry` you pass it. With more than one provider mounted, a picker switches between them. It reads what the registry does through `effect-atom-svelte/inspector`, which starts watching when the panel mounts and costs nothing before.
@@ -104,6 +104,7 @@ export default defineConfig({
 
 - Only the dev server applies it, unless you pass `builds: true`: then production builds are labelled too (without keeping values across reloads, which builds don't have), for a page that shows atoms' names in production.
 - Put it before `sveltekit()` or `svelte()`, so it sees components before they are compiled. It warns if it comes after.
+- `include` and `exclude` pick the files it labels, as Vite filter patterns. By default it labels Svelte components and JavaScript and TypeScript modules, and leaves anything in `node_modules` alone.
 - The atom is labelled in place and keeps its identity. `Atom.withLabel` would return a copy.
 - A label your code sets with `Atom.withLabel` wins. The one an `Atom.serializable` atom takes from its key (an RPC query's `AtomRpc:listTodos:home-todos`) gives way to the variable's name.
 - Members of an `Atom.family` are labelled with their argument, as `todoAtom(3)`.
