@@ -91,9 +91,11 @@ export const getRegistry = (): AtomRegistry.AtomRegistry => {
  */
 export interface ProvideRegistryCommon {
   /**
-   * Run server-rendered async atoms again once the page has hydrated. Defaults to `false`: the
-   * server's value is milliseconds old. Children inherit it; the async hooks' own option overrides
-   * it. `@effect/atom-react` runs every hydrated effect or stream atom again unless the atom sets
+   * Run server-rendered async atoms again once the page has hydrated. Defaults to `false`: on a
+   * page rendered per request the server's result is milliseconds old. Set it on a prerendered
+   * page, whose results are as old as the build. It applies to atoms the hooks hydrate, not to a
+   * `HydrationBoundary`'s. Children inherit it; the async hooks' own option overrides it.
+   * `@effect/atom-react` runs every hydrated effect or stream atom again unless the atom sets
    * `skipInitialRun`.
    */
   readonly revalidateOnHydrate?: boolean | undefined;
