@@ -242,7 +242,7 @@ Effect runs a Struct's check only once every field of that Struct decodes. So pu
 
 ## Arrays
 
-`form.array("items")` is an array field. `append`, `remove`, `move` and `replace` change it, and `items` lists its items, each with its own fields. Each item has a `key` that stays with it when items move, so its errors and touched state move with it, and a keyed `{#each}` keeps its inputs:
+`form.array("items")` is an array field. `append`, `remove`, `move` and `replace` change it, and `items` lists its items, each with its own fields. Each item has a `key` that stays with it when items move, so its errors and touched state move with it, its fields' `dirty` compares with that item's initial values, and a keyed `{#each}` keeps its inputs. An item added since has no initial values, so its fields are dirty:
 
 <Example files={[{ html: lineItemsSource, name: "line-items.svelte" }, { html: orderFormSource, name: "order-form.ts" }]} hint="Place the order: Ink has no quantity. Move Ink to the top: its key, and its error, go with it. Click Add item: the blank row's errors show at once, as after a submit every error shows. Remove every item to see the array's own error."> <div data-testid="order-example"><LineItems /></div> </Example>
 
