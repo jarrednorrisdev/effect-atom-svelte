@@ -120,16 +120,12 @@ const guides = {
       "Instance",
       "ValidateOnlyOptions",
     ],
-    "/forms#defining-a-form": [
-      "Decoded",
-      "Encoded",
-      "Form",
-      "MakeOptionsWithRuntime",
-      "isForm",
-      "make",
-    ],
+    "/forms#defining-a-form": ["Decoded", "Encoded", "Form", "isForm", "make"],
     "/forms#fields": ["Constraints", "Field", "FieldAttrs", "FormAttrs"],
     "/forms#groups-of-fields": ["Group"],
+    "/forms#messages-and-checks-that-call-a-service": [
+      "MakeOptionsWithRuntime",
+    ],
     "/forms#server-errors-on-fields": ["Errors"],
     "/forms#submitting": [
       "InstanceOptions",

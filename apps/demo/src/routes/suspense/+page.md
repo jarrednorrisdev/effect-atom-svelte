@@ -141,7 +141,7 @@ Like the weather example's, this example's atom loads in the browser only. A fai
 
 <Aside type="caution" title="SvelteKit hides error details">
 
-SvelteKit passes the error through its `handleError` hook before a `failed` snippet sees it, and the default hook replaces it with `{ message: "Internal Error" }`. The example can read `error.message` because this site installs the hooks from `effect-atom-svelte/sveltekit`: see [SvelteKit's `handleError`](/errors#sveltekits-handleerror).
+SvelteKit passes the error through its `handleError` hook before a `failed` snippet sees it, and the default hook replaces it with `{ message: "Internal Error" }`. The example can read `error.message` because this site installs the hooks from `effect-atom-svelte/sveltekit`: see [Errors in boundaries](/sveltekit#errors-in-boundaries).
 
 </Aside>
 
