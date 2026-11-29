@@ -338,7 +338,7 @@ export const useUnsavedChangesGuard = (
  * fetch failed with.
  *
  * @stability unstable
- * @since 0.4.2
+ * @since 0.5.0
  * @category models
  */
 export type RemoteQueryState<A> = {
@@ -354,7 +354,7 @@ export type RemoteQueryState<A> = {
  * has these, and more.
  *
  * @stability unstable
- * @since 0.4.2
+ * @since 0.5.0
  * @category models
  */
 export type RemoteQueryLike<A> = PromiseLike<A> &
@@ -365,7 +365,7 @@ export type RemoteQueryLike<A> = PromiseLike<A> &
  * `$app/server` has these, and more.
  *
  * @stability unstable
- * @since 0.4.2
+ * @since 0.5.0
  * @category models
  */
 export type RemoteLiveQueryLike<A> = PromiseLike<A> &
@@ -496,7 +496,7 @@ const refreshQuery = (resource: RemoteResource<unknown>): void => {
  *
  * @see {@link https://atom.jarrednorris.dev/sveltekit#remote-queries-as-atoms | Remote queries as atoms}
  * @stability unstable
- * @since 0.4.2
+ * @since 0.5.0
  * @category remote functions
  */
 export const remoteQueryAtom = <A>(
