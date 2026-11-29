@@ -58,10 +58,6 @@ export const Login = Form.make(
 
 The sign-up example's own definition, with a confirm field and a terms checkbox, is in its `sign-up-form.ts` tab. The definition holds no state, so it lives in a module beside your atoms and every component that shows the form shares it. If you already have a Schema for the data, such as an RPC's payload, build the form from it: there are no separate field definitions to keep in step.
 
-An error's message comes from the check's `message` annotation, as above. A check without one gets Effect's own message, such as `Expected a value with a length of at most 60`. To write those yourself, pass `leafHook` (for a value of the wrong type, including one outside a `Schema.Literals`, or a missing key) or `checkHook` (for a failed check) to `Form.make`; a `message` annotation still wins over them.
-
-Validation runs the Schema's decoding as an Effect, so a check can call a service, such as one that asks the server whether a username is free. Give `Form.make` a `runtime` (see [Services and runtimes](/services)) that provides it.
-
 ## Creating an instance
 
 `useForm` creates an *instance* of the form in a component: its values, errors and state.
@@ -125,7 +121,6 @@ Every change to the values decodes the whole form again, and only the newest run
 
 - `validateOn`: when a field's error first shows. `"blur"` by default: once the user leaves the field. `"input"` shows it as they type, and `"submit"` shows nothing before the first submit, not even an error that a change to one field brings on another.
 - `revalidateOn`: when a field's error updates once it has shown, or once the form has been submitted. `"input"` by default.
-- `debounce`: how long to wait after a change before decoding, such as `"300 millis"` for a check that calls the server.
 
 The defaults are "reward early, validate late": no error while you type into a field for the first time, and once you've seen one, it goes the moment the value is right. An error whose check passes always goes at once, whatever the timing. And an error that a change to another field brings on, such as "Passwords do not match" after you edit the password, shows at once on a field you've already left.
 
@@ -136,6 +131,38 @@ A submit shows every error, and after it, with `revalidateOn: "input"`, errors s
 Each field knows more than it shows. `field.issue` is the latest check's message for a field, whether or not its error shows yet. It's what the sign-up example's table reads, and what a live password checklist would read. For a form that shows every error as you type, use `validateOn: "input"`.
 
 The form as a whole knows two things. `form.valid` is false while the values fail the Schema, while a check is still running, and while an error from the server or `setErrors` is set, whatever is on screen. `form.errors` lists the errors on show, in the Schema's order, for a summary at the top. The sign-up example leaves its button on rather than `disabled={!form.valid}`, so a click shows the user what to fix.
+
+### Messages and checks that call a service
+
+An error's message comes from the check's `message` annotation, as in `Login` above. A check without one gets Effect's own message, such as `Expected a value with a length of at most 60`. To write those yourself, pass `leafHook` (for a value of the wrong type, including one outside a `Schema.Literals`, or a missing key) or `checkHook` (for a failed check) to `Form.make`; a `message` annotation still wins over them.
+
+Validation runs the Schema's decoding as an Effect, so a check can call a service, such as one that asks the server whether a username is free. Give `Form.make` a `runtime` (see [Services and runtimes](/services)) that provides it, and a `debounce`: how long to wait after a change before decoding, so the server isn't asked on every keystroke.
+
+*Example* (A username check that asks the server)
+
+```ts
+class Usernames extends Context.Service<Usernames, {
+  readonly isFree: (name: string) => Effect.Effect<boolean>;
+}>()("app/Usernames") {}
+
+const Username = Schema.String.pipe(
+  Schema.decode({
+    decode: SchemaGetter.checkEffect((name: string) =>
+      Usernames.use((usernames) => usernames.isFree(name)).pipe(
+        Effect.map((free) => free || "That username is taken")
+      )
+    ),
+    encode: SchemaGetter.passthrough(),
+  })
+);
+
+export const SignUp = Form.make(Schema.Struct({ username: Username }), {
+  debounce: "300 millis",
+  runtime: Atom.runtime(UsernamesLayer),
+});
+```
+
+`SchemaGetter.checkEffect`, from Effect, runs an effect on the value: `true` passes it, and a string fails it with that message. `UsernamesLayer` is your layer that builds `Usernames`. While the check waits out its debounce or for the server, `form.validating` and every field's `validating` are true, and `form.valid` is false. Without a `runtime`, `Form.make` is a type error, as the Schema needs a service that nothing provides.
 
 ## Submitting
 
@@ -218,7 +245,7 @@ An edit form starts from data that is already saved. Give `initialValues` as a f
 
 After a successful submit, the submitted values become the initial values, `form.initialValues`, so the form is clean again and `form.dirty` is false. `form.lastSubmitted` holds them, encoded and decoded, and `form.revertToLastSubmit()` goes back to them, or to the initial values before any submit. `form.reset()` goes back to the initial values too, but also clears `lastSubmitted` and `submitResult`. For a form that creates something instead, `resetOnSuccess: true` goes back to `initialValues` after each save, keeping `lastSubmitted` and `submitResult`.
 
-This form renames a todo on the demo API, and its Undo button calls `revertToLastSubmit`. Another todo is already called "Write a Svelte adapter", and the server refuses a second one with a `DuplicateTitle` error, which `mapError` puts on the field. A claimed failure isn't kept in `submitResult`, so the panel shows it as `Initial`:
+This form renames a todo on the demo API, and its Undo button calls `revertToLastSubmit`. The example loads and saves through the demo's RPC client, which [RPC](/rpc) covers. Another todo is already called "Write a Svelte adapter", and the server refuses a second one with a `DuplicateTitle` error, which `mapError` puts on the field. A claimed failure isn't kept in `submitResult`, so the panel shows it as `Initial`:
 
 <Example files={[{ html: renameTodoSource, name: "rename-todo.svelte" }, { html: renameFormSource, name: "rename-form.ts" }]} hint="Rename the todo: dirty turns true. Save it: the new title becomes initialValues and lastSubmitted, and dirty is false again. Type another title and click Undo: the saved one comes back. Then type Write a Svelte adapter and save: the server's error lands on the field, and submitResult is Initial. Leave a change unsaved and click a link in the sidebar: the page asks first."> <div data-testid="rename-example"><RenameTodo /></div> </Example>
 

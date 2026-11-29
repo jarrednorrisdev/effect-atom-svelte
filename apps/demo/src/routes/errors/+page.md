@@ -78,7 +78,7 @@ const describe = (cause: Cause.Cause<TodoNotFound | Forbidden>) => {
 
 Each way of reading an atom hands you failure in its own form. The example reads one atom three ways:
 
-<Example files={[{ html: placesSource, name: "places.svelte" }]} hint="Click Todo 99: useAtomValue and includeFailure get the error with its id, and the boundary gets only its tag. Then click Todo 1: the boundary stays failed until you click Try again."> <Places /> </Example>
+<Example files={[{ html: placesSource, name: "places.svelte" }]} hint="Click Todo 99: useAtomValue and includeFailure get the error with its id, and the boundary, through SvelteKit's hook, gets only its tag. Then click Todo 1: the boundary stays failed until you click Try again."> <Places /> </Example>
 
 ### With `useAtomValue` or `useAtomResult`
 
@@ -88,7 +88,7 @@ Both give you the `AsyncResult`, failures included. Check `_tag` in the markup, 
 
 `useAtomSuspense` rejects with `Cause.squash(cause)` when the atom fails, and the nearest `<svelte:boundary>` renders its `failed` snippet. To try again, refresh the atom, call the snippet's `reset`, and read the atom with `suspendOnWaiting: true`: [When it fails](/suspense#when-it-fails) explains each step. The example's *Try again* gets away without `suspendOnWaiting`, because its atom's effect finishes straight away: a refresh never leaves it waiting, so the boundary reads the new result at once.
 
-In a SvelteKit app, the error passes through SvelteKit's `handleError` hook before the `failed` snippet sees it: see [SvelteKit's `handleError`](#sveltekits-handleerror).
+In a SvelteKit app, the error reaches the snippet through SvelteKit's `handleError` hook, where the hooks from `effect-atom-svelte/sveltekit` keep its `_tag` as `error.tag` but not fields such as `id` (for those, use `includeFailure`, below): see [Errors in boundaries](/sveltekit#errors-in-boundaries).
 
 ### In place, with `includeFailure`
 
@@ -142,13 +142,9 @@ const submit = async () => {
 };
 ```
 
+With `useForm`, `mapError` puts a typed failure on a field instead: see [Server errors on fields](/forms#server-errors-on-fields).
+
 The mutation's own value is an `AsyncResult` too, so `useAtomValue(createAtom)` also shows the last call's failure. The example on [Mutations](/mutations#waiting-for-the-result) calls one mutation in each mode, so you can compare what they give back.
-
-## SvelteKit's `handleError`
-
-In a SvelteKit app, an error on its way to a `failed` snippet goes through SvelteKit's `handleError` hook, whose default replaces it with `{ message: "Internal Error" }`. The hooks in `effect-atom-svelte/sveltekit` keep its `_tag` as `error.tag`, but not fields such as `id`, so use `includeFailure` when you need those: [Errors in boundaries](/sveltekit#errors-in-boundaries) shows how to install the hooks.
-
-Errors sent with the page for hydration don't pass through these hooks: see [How the result travels](/hydration#how-the-result-travels).
 
 ## Typed errors from RPC and HTTP APIs
 
