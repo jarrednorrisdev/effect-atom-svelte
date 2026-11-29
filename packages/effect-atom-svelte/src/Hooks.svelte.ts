@@ -1164,7 +1164,7 @@ const writeRef =
  *
  * A ref has no registry. On the server, one created at module level is shared by every request,
  * so don't write a visitor's data to it there: see
- * https://atom.jarrednorris.dev/server-rendering#module-state-is-shared-between-visitors
+ * [Module state is shared between visitors](https://atom.jarrednorris.dev/server-rendering#module-state-is-shared-between-visitors).
  *
  * **Example** (Reading a ref)
  *
@@ -1172,8 +1172,8 @@ const writeRef =
  * import { useAtomRef } from "effect-atom-svelte";
  * import { profile } from "./refs.ts";
  *
- * const current = useAtomRef(profile);
- * // In the markup: {current.current.name}
+ * const user = useAtomRef(profile);
+ * // In the markup: {user.current.name}
  * ```
  *
  * @stability unstable
