@@ -1073,25 +1073,30 @@ const initialValuesApplied = new WeakSet<AtomRegistry.Node<unknown>>();
 const serverHolders = new WeakMap<AtomRegistry.Node<unknown>, number>();
 
 /**
- * Sets starting values as `AtomRegistry.make({ initialValues })` would: on the atom that receives it
- * (a wrapper such as `withRefresh` passes it to its source), kept as the value of the atom's first
- * build, which still reads and follows the atom's sources. The atoms are not computed here: each
- * keeps its value, uncomputed, while this component lives, and the first component to read it
- * computes it from there, so a value set in a layout is still there when a page reads it later, and
- * an atom that can only compute in the browser can start from a value on the server.
+ * Sets starting values from a component, as `AtomRegistry.make({ initialValues })` would.
  *
- * A value applies once while the atom is held, so a component mounted later, or a second
- * component with its own value, does not overwrite a value the atom has moved on from since the
- * first applied one. An atom that is already in use without one, read by another component, is set
- * to the value, as `@effect/atom-react` does. Once nothing holds the atom and the registry disposes
- * it, the next component to start it applies its value again. On the server a value lasts one render, so each request against a shared registry applies
- * its own; requests rendering at the same time share the registry's atoms, and with them the value
- * the first one applied.
- *
- * An effect or stream atom given a value still runs on mount, as with `AtomRegistry.make`. To keep
- * the value instead, as for data a `load` function already fetched, pass the entry as
- * `Atom.initialValue(atom, value, { skipInitialRun: true })` (Effect 4.1): the atom then runs once
- * it is refreshed, or once an atom its factory reads before returning the effect changes.
+ * - **Once while the atom is held.** Each atom takes the first value a component gives it. Another
+ *   call while something still holds the atom, as from a component mounting again or a second
+ *   component with its own value, doesn't set it again; once the atom has been disposed, the next
+ *   component to start it sets it again. An atom already in use without a value, read by another
+ *   component, is set to it, as `@effect/atom-react` does.
+ * - **Held while the component lives.** The hook
+ *   [holds](https://atom.jarrednorris.dev/lifetimes#held-atoms) its atoms without computing them:
+ *   the first component to read an atom computes it, starting from the value, so a value set in a
+ *   layout is still there when a page reads it later.
+ * - **Once per render on the server.** Each server render sets its values again and renders them
+ *   without running the atom, so an atom that can only compute in the browser can start from a
+ *   value on the server. Renders at the same time on a shared registry share the value the first
+ *   one applied, until the last of them ends.
+ * - **Wrapped and derived atoms.** A wrapper such as `Atom.withRefresh`, `Atom.swr` or
+ *   `Atom.debounce` passes the value to its source. The atom starts from the value and still reads
+ *   its sources, so a derived atom computes again when one of them changes.
+ * - **Effect and stream atoms.** In the browser, an atom that runs an effect or a stream still runs
+ *   it when it is first read, as with `AtomRegistry.make`, and shows the value until the run
+ *   finishes. To keep the value instead, as for data a `load` function already fetched, pass the
+ *   entry as `Atom.initialValue(atom, value, { skipInitialRun: true })` (Effect 4.1): the atom then
+ *   runs once it is refreshed, or once an atom its function reads before returning the effect
+ *   changes.
  *
  * **Example** (Starting an atom from a prop)
  *
