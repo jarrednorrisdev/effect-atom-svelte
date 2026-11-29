@@ -772,24 +772,34 @@ export const useAtomMount = (input: AtomInput<Atom.Atom<unknown>>): void => {
   mountWhileAlive(input, "mount");
 };
 /**
- * Returns a setter. The atom is mounted for the component's lifetime, so an `Atom.fn` keeps its
- * state between calls and is not disposed between set and read.
+ * Returns a setter. The hook [holds](https://atom.jarrednorris.dev/lifetimes#held-atoms) the atom
+ * while the component lives, so an `Atom.fn` keeps its state between calls and is not disposed
+ * between set and read.
  *
  * In `value` mode a function passed to the setter is an updater, called with the current value. To
  * store a function in an atom, wrap it: `set(() => handler)`.
  *
- * In `promise` and `promiseExit` modes the setter waits for the atom's next settled result. The
- * wait holds the atom, so a call still in flight keeps it running after the component is
- * destroyed, until it settles, unless the `RegistryProvider` that created the registry is
- * destroyed: that interrupts the call and settles it as interrupted. The call's `signal` cancels only the wait: an `Atom.fn` already
- * running keeps going (send `Atom.Interrupt` to stop it). A signal that is already aborted settles
- * the call as interrupted without writing, as `fetch` does. Calls on one `Atom.fn` share its single
- * result, so a new call supersedes one in flight and every pending call resolves with the latest
- * call's result. A write that throws, as an `Atom.fn` that throws before returning its Effect does,
- * settles the call as that defect: `promiseExit` resolves with `Exit.die`, `promise` rejects with
- * the error. `Atom.Reset` has no result to wait for, so these modes leave it out of their
- * types and reject it; reset with a `value` mode setter. A reset written while a promise-mode call
- * is pending settles that promise as interrupted. To cancel a call, send `Atom.Interrupt`.
+ * In `promise` and `promiseExit` modes the setter returns a promise that settles with the atom's
+ * next settled result:
+ *
+ * - **After the component is destroyed.** The wait holds the atom, so a call still in flight keeps
+ *   running until it settles, unless the `RegistryProvider` that created the registry is destroyed:
+ *   that interrupts the call and settles it as interrupted.
+ * - **`signal`.** Aborting `signal` settles the promise as interrupted; a signal that is already
+ *   aborted settles without writing, as `fetch` does. The call itself runs on while something holds
+ *   the atom; write `Atom.Interrupt` to stop it. Neither `Atom.Interrupt` nor `Atom.Reset` stops a
+ *   `concurrent` `Atom.fn`'s calls: they run until it is disposed, and a later call waits on them
+ *   too.
+ * - **Shared result.** Calls on one `Atom.fn` share its single result. By default a new call
+ *   interrupts the one in flight, and every pending call settles with the newest call's result. With
+ *   `concurrent: true`, calls run together and settle with the oldest running call's success once
+ *   all have finished, or with the first failure at once.
+ * - **A write that throws.** As an `Atom.fn` that throws before returning its Effect does, it
+ *   settles the call as that defect: `promiseExit` resolves with `Exit.die`, `promise` rejects with
+ *   the error.
+ * - **`Atom.Reset`.** It has no result to wait for, so these modes leave it out of their types and
+ *   reject it; reset with a `value` mode setter. A reset written while a promise-mode call is pending
+ *   settles that promise as interrupted.
  *
  * **Example** (Updating an atom from its current value)
  *
