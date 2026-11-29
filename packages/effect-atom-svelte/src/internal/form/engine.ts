@@ -465,7 +465,13 @@ export class Engine {
     // item still there keeps its key and touched state, and each compares with its own initial
     // value again. Paired by position instead, a remove or move before it left every item dirty.
     this.#update((latest) => ({ ...latest, keys }));
+    const seen = this.#seen;
     this.registry.set(this.valuesAtom, values);
+    // The registry drops a write of the values already there, but the keys changed: the checks
+    // and touched state must follow them all the same.
+    if (this.#seen === seen) {
+      this.#onValues(this.#currentValues());
+    }
   }
 
   setErrors(errors: ErrorsInput, source: "submit" | "manual"): void {

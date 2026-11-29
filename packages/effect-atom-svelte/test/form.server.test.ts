@@ -645,6 +645,26 @@ describe("dirty follows array items", () => {
     }
   );
 
+  test("revertToLastSubmit to the values already there checks them again with the keys it brings back", async () => {
+    const Named = Form.make(
+      Schema.Struct({
+        items: Schema.Array(Schema.Struct({ name: Schema.NonEmptyString })),
+      })
+    );
+    const initialValues = { items: [{ name: "" }, { name: "b" }] };
+    const form = Form.instance(Named, { id: "n", initialValues });
+    form.array("items").move(0, 1);
+    // The same object: each item takes the key of the one at its index.
+    form.setValues(initialValues);
+    await tick();
+    form.revertToLastSubmit();
+    await tick();
+    expect(
+      form.array("items").items.map((item) => item.fields.field("name").issue)
+    ).toStrictEqual([expect.any(String), undefined]);
+    form.dispose();
+  });
+
   test("new initial values for a dirty form pair with the old ones by position", () => {
     const engine = engineOf(List, {
       id: "l",
