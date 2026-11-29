@@ -102,4 +102,6 @@ export interface State {
     readonly encoded: unknown;
     readonly decoded: unknown;
   }>;
+  /** The item keys of `lastSubmitted`'s encoded values. */
+  readonly lastSubmittedKeys: Keys;
 }

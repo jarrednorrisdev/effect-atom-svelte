@@ -593,6 +593,9 @@ export interface Instance<T, D, A, E, Args> extends Group<T> {
    * Sets several values at once. Not counted as input on any field, so an untouched field's error
    * waits for its own timing; a touched field whose check it breaks shows its error at once, as
    * after another field's change. Like any change, it clears external errors where values changed.
+   * Array items pair with the current ones by position: each takes the key, touched state and
+   * errors of the item at its index, and its `dirty` compares with that item's initial value. To
+   * go back to the initial or submitted values, use `reset` or `revertToLastSubmit`.
    */
   readonly setValues: (values: T | ((previous: T) => T)) => void;
   /**

@@ -85,6 +85,7 @@ const freshState = (
   issues: new Map(),
   keys,
   lastSubmitted: Option.none(),
+  lastSubmittedKeys: new Map(),
   revealed: new Set(),
   shown: new Set(),
   submitCount: 0,
@@ -134,6 +135,7 @@ export class Engine {
   #original: unknown;
   // The values the latest validation run decodes.
   #runValues: unknown;
+  #runKeys: Keys = new Map();
   #readState: () => State;
   #readValues: () => unknown;
   #nextKey = 0;
@@ -296,7 +298,8 @@ export class Engine {
         [...ids].filter((id) => id === ROOT || isLive(keys, fromPathId(id)))
       );
     this.#seen = { keys, values: next };
-    // Fields of items that are gone can't come back: their keys are never reused.
+    // Fields of items that are gone are dropped. Only a revert brings an item's key back, and its
+    // fields are made again.
     for (const cache of [this.#fields, this.#groups, this.#arrays]) {
       for (const id of cache.keys()) {
         if (!isLive(keys, fromPathId(id))) {
@@ -441,6 +444,7 @@ export class Engine {
         ? {
             ...fresh,
             lastSubmitted: state.lastSubmitted,
+            lastSubmittedKeys: state.lastSubmittedKeys,
             submitResult: state.submitResult,
           }
         : fresh
@@ -453,13 +457,15 @@ export class Engine {
   revertToLastSubmit(): void {
     this.#editing = undefined;
     const state = this.#current();
-    this.registry.set(
-      this.valuesAtom,
-      Option.match(state.lastSubmitted, {
-        onNone: () => state.initial,
-        onSome: ({ encoded }) => encoded,
-      })
-    );
+    const [values, keys] = Option.match(state.lastSubmitted, {
+      onNone: () => [state.initial, state.initialKeys] as const,
+      onSome: ({ encoded }) => [encoded, state.lastSubmittedKeys] as const,
+    });
+    // The items come back with the keys they had, set before the values as `updateArray` does: an
+    // item still there keeps its key and touched state, and each compares with its own initial
+    // value again. Paired by position instead, a remove or move before it left every item dirty.
+    this.#update((latest) => ({ ...latest, keys }));
+    this.registry.set(this.valuesAtom, values);
   }
 
   setErrors(errors: ErrorsInput, source: "submit" | "manual"): void {
@@ -526,8 +532,9 @@ export class Engine {
     }
     this.#token += 1;
     this.#runValues = this.#currentValues();
+    this.#runKeys = this.#current().keys;
     this.registry.set(this.#validateAtom, {
-      keys: this.#current().keys,
+      keys: this.#runKeys,
       token: this.#token,
       values: this.#runValues,
     });
@@ -545,9 +552,11 @@ export class Engine {
         Cause.pretty(result.cause)
       );
       const values = this.#runValues;
+      const keys = this.#runKeys;
       this.#update((state) => ({
         ...state,
         checked: values,
+        checkedKeys: keys,
         decoded: Option.none(),
         failure: result.cause,
         validating: false,
@@ -915,6 +924,7 @@ export class Engine {
       initial: adopt ? encoded : latest.initial,
       initialKeys: adopt ? encodedKeys : latest.initialKeys,
       lastSubmitted,
+      lastSubmittedKeys: encodedKeys,
       submitResult: AsyncResult.success(value),
       submitting: false,
     }));

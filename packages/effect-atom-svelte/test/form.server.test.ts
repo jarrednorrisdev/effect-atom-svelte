@@ -593,6 +593,58 @@ describe("dirty follows array items", () => {
     engine.dispose();
   });
 
+  test("revertToLastSubmit after a remove or move leaves every item clean", () => {
+    const form = list();
+    const items = form.array("items");
+    items.remove(0);
+    form.field(["items", 0, "name"]).touched = true;
+    form.revertToLastSubmit();
+    expect(dirtyNames(form)).toStrictEqual([
+      ["a", false],
+      ["b", false],
+      ["c", false],
+    ]);
+    // b kept its key, and its touched state with it.
+    expect(form.field(["items", 1, "name"]).touched).toBe(true);
+    items.move(0, 2);
+    form.revertToLastSubmit();
+    expect(dirtyNames(form)).toStrictEqual([
+      ["a", false],
+      ["b", false],
+      ["c", false],
+    ]);
+    form.dispose();
+  });
+
+  test.each([false, true])(
+    "revertToLastSubmit goes back to the submitted items (resetOnSuccess: %s)",
+    async (resetOnSuccess) => {
+      const save = Atom.fn((input: unknown) => Effect.succeed(input));
+      const form = Form.instance(List, {
+        id: "l",
+        initialValues: abc(),
+        resetOnSuccess,
+        submit: { atom: save },
+      });
+      const items = form.array("items");
+      items.remove(0);
+      await tick();
+      expect(Exit.isSuccess(await form.submit())).toBe(true);
+      items.move(0, 1);
+      form.revertToLastSubmit();
+      expect(form.values.items.map((item) => item.name)).toStrictEqual([
+        "b",
+        "c",
+      ]);
+      // Without resetOnSuccess the submitted items are the initial ones; with it, the initial
+      // values are a, b and c again, and b and c are new items.
+      expect(dirtyNames(form).map(([, dirty]) => dirty)).toStrictEqual(
+        resetOnSuccess ? [true, true] : [false, false]
+      );
+      form.dispose();
+    }
+  );
+
   test("new initial values for a dirty form pair with the old ones by position", () => {
     const engine = engineOf(List, {
       id: "l",
