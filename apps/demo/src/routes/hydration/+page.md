@@ -302,3 +302,11 @@ Remote functions need `experimental: { remoteFunctions: true }` in SvelteKit's o
 The example gets its state from a remote function instead. A `prerender` remote function runs on the server; on this prerendered page that means once, when the site was built, and SvelteKit puts its result in the page. `pricesAtom` sets `skipInitialRun`, so it keeps that result. `pricesRefreshedAtom` doesn't set it, so it runs again in the browser.
 
 <Example files={[{ html: hydrationBoundarySource, name: "hydration-boundary.svelte" }, { html: pricesRemoteSource, name: "prices.remote.ts" }, { html: pricesAtomsSource, name: "prices.ts" }, { html: pricesSource, name: "prices.svelte" }]} hint="Both atoms came from the remote function, computed on the server, as In the HTML shows. pricesRefreshedAtom has no skipInitialRun, so it then ran again in the browser: reload the browser tab and watch it switch."> <HydrationBoundaryExample /> </Example>
+
+<Aside type="caution" title="An atom that calls a remote query goes stale">
+
+An atom can call a SvelteKit remote `query` in its effect, as in `Atom.make(Effect.promise(() => getTodos()))`. Its result reaches the browser even without `Atom.serializable`, with no second request: SvelteKit writes the query's result into the page, and the browser's `getTodos()` reads it from there. That happens only when the server's render waits for the atom, as with `await useAtomResult(todosAtom)`, or `useAtomSuspense` under a `<svelte:boundary>` without a `pending` snippet. With a `pending` snippet, the server renders the pending state and the browser fetches the query again.
+
+The atom keeps the result it got and never hears when SvelteKit's query changes, through `getTodos().refresh()`, `getTodos().set(...)`, a command's update or a `query.live` push. After `addTodo(text).updates(getTodos())`, `getTodos().current` has the new todo, but a component that reads the atom still shows the old list. Either refresh the atom with `useAtomRefresh` once the command finishes, so its effect calls `getTodos()` again and reads SvelteKit's new result, or return dehydrated state from the query and pass it to a `HydrationBoundary`, as the example above does with a `prerender` function. A command that refreshes that query gives the boundary a new `state`.
+
+</Aside>
