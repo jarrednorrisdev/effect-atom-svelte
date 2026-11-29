@@ -1957,8 +1957,8 @@ const sharedWait = (
  * server's result was still `waiting`, or the atom is a `staleTime` (`Atom.swr`) query that is
  * stale or failed with no earlier success.
  *
- * Call it before the script's first `await` (for several atoms, in one `Promise.all`); an atom
- * read after that `await` runs again in the browser. See
+ * Call it before the script's first `await`; an atom read after that `await` runs again in the
+ * browser. See
  * [Call hooks before the first await](https://atom.jarrednorris.dev/hydration#call-hooks-before-the-first-await).
  *
  * - **A new promise.** Unchanged means the same atom and the same result object: a refresh issues
