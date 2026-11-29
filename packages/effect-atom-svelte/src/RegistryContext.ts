@@ -17,7 +17,10 @@ import { troubleshooting } from "./internal/troubleshooting.ts";
  * Options for a registry created by `provideRegistry` or `RegistryProvider`: the options of
  * Effect's `AtomRegistry.make`, all optional.
  *
- * - `initialValues`: pairs of an atom and its starting value, such as `[[tokenAtom, token]]`.
+ * - `initialValues`: pairs of an atom and its starting value, such as `[[tokenAtom, token]]`. An
+ *   entry can take options as a third element, as `Atom.initialValue(atom, value, options)` makes:
+ *   `{ skipInitialRun: true }` keeps an effect or stream atom's value instead of running it on
+ *   mount.
  * - `scheduleTask`: schedules the registry's deferred work, such as disposing of atoms nobody
  *   reads. It takes a task and returns a function that cancels it.
  * - `defaultIdleTTL`: in milliseconds, how long an atom nobody reads is kept before it is disposed
@@ -89,7 +92,8 @@ export interface ProvideRegistryCommon {
   /**
    * Run server-rendered async atoms again once the page has hydrated. Defaults to `false`: the
    * server's value is milliseconds old. Children inherit it; the async hooks' own option overrides
-   * it. `@effect/atom-react` runs atoms wrapped by `withReactivity` and similar again.
+   * it. `@effect/atom-react` runs every hydrated effect or stream atom again unless the atom sets
+   * `skipInitialRun`.
    */
   readonly revalidateOnHydrate?: boolean | undefined;
 }

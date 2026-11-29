@@ -228,9 +228,23 @@ Types: [`ScopedAtom.ScopedAtom`](https://atom.jarrednorris.dev/reference/ScopedA
 
 Types: [`CaughtError`](https://atom.jarrednorris.dev/reference/SvelteKit#CaughtError), [`EffectErrorBody`](https://atom.jarrednorris.dev/reference/SvelteKit#EffectErrorBody), [`UnsavedChangesGuardOptions`](https://atom.jarrednorris.dev/reference/SvelteKit#UnsavedChangesGuardOptions).
 
+### Inspector (`effect-atom-svelte/inspector`)
+
+| Export | What it does |
+| --- | --- |
+| [`inspect`](https://atom.jarrednorris.dev/reference/Inspector#inspect) | Starts watching a registry, and reports each event: an atom added or removed, computed and why, updated, interrupted or finalized. For tools, not the app. |
+| [`registries`](https://atom.jarrednorris.dev/reference/Inspector#registries) | Lists the registries the app has provided, in the browser during development. |
+| [`watchRegistries`](https://atom.jarrednorris.dev/reference/Inspector#watchRegistries) | Calls a function with that list now and whenever it changes. |
+| [`provideInspectorScope`](https://atom.jarrednorris.dev/reference/Inspector#provideInspectorScope) | Makes a component subtree a scope that reports the atoms its hooks use, with the components that read them. |
+| [`nameComponent`](https://atom.jarrednorris.dev/reference/Inspector#nameComponent) | Names the component being set up, for the scopes its hooks report to. |
+
+Types: [`Inspector`](https://atom.jarrednorris.dev/reference/Inspector#Inspector), [`Event`](https://atom.jarrednorris.dev/reference/Inspector#Event), [`BuildCause`](https://atom.jarrednorris.dev/reference/Inspector#BuildCause), and the rest on the [Inspector](https://atom.jarrednorris.dev/reference/Inspector) page.
+
+The devtools panel and the Vite plugin that names atoms after their variables are built on it, in a separate package: [`effect-atom-svelte-devtools`](packages/effect-atom-svelte-devtools). See [Devtools](https://atom.jarrednorris.dev/devtools).
+
 ### Re-exported from `effect/reactivity`
 
-[`Atom`](https://atom.jarrednorris.dev/reference#Atom), [`AsyncResult`](https://atom.jarrednorris.dev/reference#AsyncResult), [`AtomRegistry`](https://atom.jarrednorris.dev/reference#AtomRegistry), [`AtomRef`](https://atom.jarrednorris.dev/reference#AtomRef), [`AtomRpc`](https://atom.jarrednorris.dev/reference#AtomRpc), [`AtomHttpApi`](https://atom.jarrednorris.dev/reference#AtomHttpApi) and [`Hydration`](https://atom.jarrednorris.dev/reference#Hydration), so an app can import everything from one place. They are the same modules as in `effect/reactivity`.
+[`Atom`](https://atom.jarrednorris.dev/reference#Atom), [`AsyncResult`](https://atom.jarrednorris.dev/reference#AsyncResult), [`AtomRegistry`](https://atom.jarrednorris.dev/reference#AtomRegistry), [`AtomRef`](https://atom.jarrednorris.dev/reference#AtomRef), [`AtomRpc`](https://atom.jarrednorris.dev/reference#AtomRpc), [`AtomHttpApi`](https://atom.jarrednorris.dev/reference#AtomHttpApi), [`Hydration`](https://atom.jarrednorris.dev/reference#Hydration) and [`Reactivity`](https://atom.jarrednorris.dev/reference#Reactivity), so an app can import everything from one place. They are the same modules as in `effect/reactivity`.
 
 ## Compatibility
 

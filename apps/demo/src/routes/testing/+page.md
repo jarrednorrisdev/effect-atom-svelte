@@ -114,9 +114,9 @@ An atom made with `Atom.runtime(layer)` gets its services from that layer. In a 
 
 The real layer is never built, so nothing reaches the network. The same pair goes in a provider's `initialValues` when you render a component.
 
-<Aside type="caution" title="The test layer replaces the whole layer">
+<Aside type="caution" title="The test layer isn't type-checked">
 
-`runtime.layer` holds your layer merged with the runtime's own global layers, including the `Reactivity` service that mutations with `reactivityKeys` use. A test layer replaces all of it, so add `Reactivity.layer` (from `effect/reactivity`) when the atoms under test invalidate keys, as `TodosRpcTest` in [`rpc.test.ts`](#atomrpc) does with `Layer.provideMerge(Reactivity.layer)`. `initialValues` aren't type-checked against their atoms either: a layer that is missing a service fails when an atom runs, with `Service not found`.
+`initialValues` aren't type-checked against their atoms, so nothing checks that the test layer provides every service the real one did. A layer that is missing a service fails when an atom runs, with `Service not found`. The runtime's own services, such as the `Reactivity` service that mutations with `reactivityKeys` use, are added when the runtime is built, so a test layer keeps them.
 
 </Aside>
 

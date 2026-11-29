@@ -194,7 +194,7 @@ test.describe("Hydration page", () => {
     });
     await page.goto("/hydration");
     // Without skipInitialRun, so Effect's Hydration.hydrate runs it again.
-    await expect(page.getByTestId("pricesWithKeysAtom-where")).toContainText(
+    await expect(page.getByTestId("pricesRefreshedAtom-where")).toContainText(
       "Computed in the browser"
     );
     // Both started together, so a run of pricesAtom would land by now; wait a little longer

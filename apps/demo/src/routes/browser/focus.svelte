@@ -4,8 +4,8 @@
   // Counts its computations, to show each one.
   let computations = 0;
 
-  // Computed again whenever the tab becomes visible. It listens on window, so the
-  // server gets a value of its own instead.
+  // Computed again whenever the tab becomes visible. The server would compute
+  // its own time, so it gets a placeholder instead.
   const lastSeenAtom = Atom.make(() => {
     computations += 1;
     return `${new Date().toLocaleTimeString()}, computation ${computations}`;

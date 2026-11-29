@@ -99,7 +99,7 @@ Try it below. Both editors keep one draft per document and language, one in a fa
 
 ## Keeping a family's atoms
 
-A family's atoms follow the usual [lifetimes](/lifetimes): once nothing [holds](/reading-and-writing#reading) one, the registry disposes of its value. In the todo app, every row reads its todo, so no atom is ever left without a reader. The draft editor above is different: it reads only the current key's atom. Switch to another language and the draft you left has no reader, so the registry disposes of its value. Coming back gets the same atom from the family, but the registry starts it again from its initial value: an empty draft. That's why its drafts used `Atom.keepAlive`.
+A family's atoms follow the usual [lifetimes](/lifetimes): once nothing [holds](/reading-and-writing#reading) one, the registry disposes of its value. In the todo app, every row reads its todo, so no atom is ever left without a reader. The draft editor above is different: it reads only the current key's atom. Switch to another language and the draft you left has no reader, so the registry disposes of its value. Coming back gets the same atom from the family, but the registry starts it again from its initial value: an empty draft. That's why its drafts have an idle TTL of five minutes: long enough to switch away and back, without keeping every draft you ever opened.
 
 To keep each value, give the atom an idle TTL inside the family, or wrap it in `Atom.keepAlive`:
 
