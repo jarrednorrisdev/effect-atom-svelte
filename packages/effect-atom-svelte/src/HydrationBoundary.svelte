@@ -1,22 +1,10 @@
 <!--
   @component
-  Hydrates dehydrated atom state, for example from `Hydration.dehydrate` returned by a remote
-  function. Atoms new to the registry, or holding only an initial value nobody has read yet, are
-  hydrated before children render; in the browser, atoms that already exist are updated after
-  render, so current UI does not jump to the incoming data mid-render. On the server, where nothing
-  renders again, and in the browser while it hydrates the server's markup, they are updated at once.
-  That needs Svelte's `experimental.async`: without it, the browser can't tell that it is hydrating,
-  and atoms that already exist, as one read above the boundary, are updated after the first render.
+  Puts the state from `Hydration.dehydrate` (returned by a `load` or remote function) into the
+  registry, for the components inside it.
 
-  With `experimental.async` on, custom server rendering must `await render(...)`, as SvelteKit does,
-  so the boundary's `hydratable` entry is written into the page. Otherwise a production build of
-  Svelte logs `hydratable_missing_but_expected` once per boundary as the page hydrates.
-
-  A value for an atom nobody reads waits in the registry until something does. When the boundary
-  is destroyed, as at the end of a server render, the values it brought that are still unread are
-  dropped, as is a promise-encoded value that lands afterwards, so a registry that outlives the
-  boundary doesn't hand them to a later reader. In the browser, a reader that already held the atom
-  when the boundary ended and still holds it, as a layout's reader above it, gets the late value.
+  Unlike the hooks, an effect or stream atom it hydrates runs again in the browser once read; set
+  `skipInitialRun: true` in `Atom.serializable` to keep the hydrated result.
 
   **Example** (Hydrating the state a load function dehydrated)
 
@@ -34,6 +22,25 @@
     <TodoList />
   </HydrationBoundary>
   ```
+
+  - **When atoms are updated.** Atoms new to the registry, or holding only an initial value nobody
+    has read yet, are hydrated before children render. In the browser, atoms that already exist are
+    updated after render, so current UI does not jump to the incoming data mid-render. On the
+    server, where nothing renders again, and in the browser while it hydrates the server's markup,
+    they are updated at once.
+  - **Without `experimental.async`.** The boundary still works, but can't update atoms that already
+    exist while the page hydrates: the browser can't tell that it is hydrating, so an atom that
+    already exists, as one read above the boundary, is updated after the first render.
+  - **Custom server rendering.** With `experimental.async` on, a server that renders the page
+    itself must `await render(...)`, as SvelteKit does, so the boundary's `hydratable` entry is
+    written into the page. Otherwise a production build of Svelte logs
+    `hydratable_missing_but_expected` once per boundary as the page hydrates.
+  - **Values nobody reads.** A value for an atom nobody reads waits in the registry until something
+    does. When the boundary is destroyed, as at the end of a server render, the values it brought
+    that are still unread are dropped, as is a promise-encoded value that lands afterwards, so a
+    registry that outlives the boundary doesn't hand them to a later reader. In the browser, a
+    reader that already held the atom when the boundary ended and still holds it, as a layout's
+    reader above it, gets the late value.
 -->
 <script lang="ts">
   import { Hydration } from "effect/reactivity";

@@ -1,41 +1,30 @@
 <script module lang="ts">
-  import { Effect, Queue, Stream } from "effect";
+  import { Stream } from "effect";
   import { Atom } from "effect/reactivity";
 
-  // The demo server sends a numbered message every 600 milliseconds.
-  const events = Stream.callback<string>((queue) =>
-    Effect.acquireRelease(
-      Effect.sync(() => {
-        const source = new EventSource("/api/events");
-        source.addEventListener("message", (event) => {
-          Queue.offerUnsafe(queue, String(event.data));
-        });
-        return source;
-      }),
-      (source) => Effect.sync(() => source.close())
-    )
-  );
+  import { events } from "./events.ts";
 
-  interface Messages {
-    readonly count: number;
-    readonly latest: readonly { readonly n: number; readonly text: string }[];
-  }
   const noMessages: Messages = { count: 0, latest: [] };
 
   // How many messages arrived, and the last five, each numbered in arrival
-  // order. Capped, so a connection left open doesn't grow the list forever.
-  // withServerValueInitial keeps the connection off the server.
+  // order. withServerValueInitial keeps the connection off the server.
   const messagesAtom = Atom.make(
     events.pipe(
       Stream.scan(
         () => noMessages,
         ({ count, latest }, text) => ({
           count: count + 1,
+          // Capped, so a connection left open doesn't grow the list forever.
           latest: [...latest, { n: count + 1, text }].slice(-5),
         })
       )
     )
   ).pipe(Atom.withServerValueInitial);
+
+  interface Messages {
+    readonly count: number;
+    readonly latest: readonly { readonly n: number; readonly text: string }[];
+  }
 </script>
 
 <script lang="ts">

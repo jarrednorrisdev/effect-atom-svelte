@@ -98,8 +98,8 @@ export interface MakeOptions {
   /** When a field's error first shows. Defaults to `"blur"`. */
   readonly validateOn?: Timing | undefined;
   /**
-   * When it updates after the field has shown an error, or once the form has been submitted.
-   * Defaults to `"input"`.
+   * When a field's error updates once it has shown, or once the form has been submitted. Defaults
+   * to `"input"`.
    */
   readonly revalidateOn?: Timing | undefined;
   /** How long to wait after a change before validating. Defaults to none. */
@@ -172,7 +172,6 @@ const definitionOf = (
  * );
  * ```
  *
- * @see {@link https://atom.jarrednorris.dev/forms | Forms}
  * @stability unstable
  * @since 0.4.0
  * @category constructors
@@ -297,12 +296,17 @@ export type AnyPath = readonly (string | number)[];
 // ── fields ────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * HTML input constraints read from a field's Schema checks: `minlength` from `isMinLength` and
- * `isNonEmpty`, `maxlength` from `isMaxLength`, both from `isBetweenLength`, `min` and `max` from
- * `isGreaterThanOrEqualTo`, `isLessThanOrEqualTo` and `isBetween`, `pattern` from an `isPattern`
- * anchored with `^` and `$`, with no flags but `u` or `v` (an HTML pattern must match the whole value, a
- * Schema pattern anywhere in it), and `required`
- * where the Schema rejects an empty string. Other checks set nothing.
+ * HTML input constraints read from a field's Schema checks. Other checks set nothing, and neither
+ * do exclusive bounds.
+ *
+ * - `required`: where the Schema rejects an empty string, from a `minlength` of 1 or more on a key
+ *   that isn't optional.
+ * - `minlength`: from `isMinLength`, `isNonEmpty` and `isBetweenLength`.
+ * - `maxlength`: from `isMaxLength` and `isBetweenLength`.
+ * - `min`: from `isGreaterThanOrEqualTo` and `isBetween`.
+ * - `max`: from `isLessThanOrEqualTo` and `isBetween`.
+ * - `pattern`: from an `isPattern` anchored with `^` and `$`, without `|`, and with no flags but
+ *   `u` or `v`: an HTML pattern must match the whole value, a Schema pattern anywhere in it.
  *
  * @stability unstable
  * @since 0.4.0
@@ -328,7 +332,7 @@ export interface FieldAttrs {
 /**
  * One field of a form instance. Every property is reactive in a component. `value` can be
  * assigned, so `bind:value={field.value}` works; an assignment counts as input for validation
- * timing, and a change clears a server or manual error on the field and the form-level error.
+ * timing. Errors from `mapError` or `setErrors` clear as `setErrors` describes.
  *
  * @stability unstable
  * @since 0.4.0
@@ -371,6 +375,11 @@ export interface Field<V> {
    * touched.
    */
   readonly attrs: FieldAttrs;
+  /**
+   * HTML constraints read from the field's Schema checks, such as `maxlength`, kept out of `attrs`:
+   * spread them on a native input, `<input {...field.attrs} {...field.constraints} />`, for the
+   * browser's own limits too. `Constraints` lists the checks that set each.
+   */
   readonly constraints: Constraints;
   /** What leaving the field does, for a custom control that has no blur event. */
   readonly blur: () => void;
@@ -502,6 +511,9 @@ export type ValidationError = FormValidationError;
  * never compete with the form's errors, and an `onsubmit` that prevents the browser's submit,
  * submits the form, and moves focus to the first field with an error when validation fails.
  *
+ * `attrs.onsubmit` calls `submit()` with no arguments. A form whose `payload` takes arguments needs
+ * its own `onsubmit`.
+ *
  * @stability unstable
  * @since 0.4.0
  * @category models
@@ -549,9 +561,15 @@ export interface Instance<T, D, A, E, Args> extends Group<T> {
    */
   readonly submitResult: AsyncResult.AsyncResult<A, E>;
   /**
-   * A form-level error, on no field: `mapError`'s or `setErrors`' `form`, which shows at once and
-   * clears on any change to the values, at the next submit or on reset; or an error from a check on the whole Struct
-   * that gives no `path`, which shows only after `submit` or a `validate()` of the whole form.
+   * A form-level error, on no field, from one of two sources:
+   *
+   * - **`form` from `mapError` or `setErrors`.** It shows at once, and clears as `setErrors`
+   *   describes.
+   * - **A check on the whole Struct that gives no `path`.** It shows only after `submit` or a
+   *   `validate()` of the whole form. From then on it follows the latest check, clearing once the
+   *   values pass it, or on reset.
+   *
+   * While both are set, the first shows.
    */
   readonly rootError: string | undefined;
   /**
@@ -570,7 +588,10 @@ export interface Instance<T, D, A, E, Args> extends Group<T> {
   }>;
   /** Whether the values differ from the last successful submit's. */
   readonly dirtySinceSubmit: boolean;
-  /** Attributes to spread on the `<form>` element: see `FormAttrs`. */
+  /**
+   * Attributes to spread on the `<form>` element: see `FormAttrs`. `attrs.onsubmit` calls
+   * `submit()` with no arguments. A form whose `payload` takes arguments needs its own `onsubmit`.
+   */
   readonly attrs: FormAttrs;
   /**
    * Decodes the values and, when they decode, writes the submit atom and waits for its result. A
@@ -578,7 +599,8 @@ export interface Instance<T, D, A, E, Args> extends Group<T> {
    * touch the fresh form. Instances that submit to the same `Atom.fn` share its one result: if
    * another instance writes it while this submit runs, this submit resolves with the other's
    * result, so give each instance its own atom. When the `RegistryProvider` that holds the form
-   * is destroyed mid-submit, the submit resolves as interrupted.
+   * is destroyed mid-submit, the submit resolves as interrupted. `attrs.onsubmit` calls `submit()`
+   * with no arguments. A form whose `payload` takes arguments needs its own `onsubmit`.
    */
   readonly submit: (
     ...args: [Args] extends [undefined] ? [] : [args: Args]
@@ -616,8 +638,9 @@ export interface Instance<T, D, A, E, Args> extends Group<T> {
   /**
    * Puts errors on fields or on the form; they show at once, and keep `valid` false while set. A
    * field's error clears when the value at its path changes, including from a change to a parent or
-   * a child path. The form-level error (`form`) clears on any change to the values, and at the
-   * next submit. Both clear on reset; blur, `validate` and a write of the same values leave them.
+   * a child path, and stays across a submit. The form-level error (`form`) clears on any change to
+   * the values, and at the next submit. Both clear on reset; blur, `validate` and a write of the
+   * same values leave them.
    * They don't stop a submit: it checks only the Schema, and the server checks the values again.
    */
   readonly setErrors: (errors: Errors<T>) => void;
@@ -667,8 +690,9 @@ export interface BaseInstanceOptions<T> {
   readonly initialValues: T | (() => T);
   /**
    * Storage for the values that you own, such as an `Atom.kvs` draft that survives a reload. A
-   * write to it from code counts as a change made in code, not as typing. So does a field's write
-   * that the atom hands back changed (trimmed, say): the field loses its own timing for that change.
+   * write to it from code counts as a change made in code, not as input, as with `setValues`. So
+   * does a field write that the atom stores differently, such as trimmed: if the field is already
+   * touched, a broken check shows at once instead of waiting for its own timing.
    */
   readonly values?: Atom.Writable<T> | undefined;
   /**
@@ -697,9 +721,8 @@ export interface InstanceOptions<
   /**
    * Claims a typed failure: return errors to put on fields or the form, or `undefined` to leave
    * the failure in `submitResult`. Defects and interruptions are never passed here. The errors
-   * show at once and keep `valid` false while set. A field's error clears when the value at its
-   * path changes; the form-level one (`form`) on any change to the values. All of them clear at the
-   * next submit and on reset.
+   * show at once and keep `valid` false while set. They clear as `setErrors` describes, and all of
+   * `mapError`'s errors, field errors included, also clear at the next submit.
    */
   readonly mapError?: ((error: E) => Errors<T> | undefined) | undefined;
   /** Submit after each change that validates. Only for a submit that takes no arguments. */

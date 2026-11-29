@@ -1,5 +1,5 @@
-import { TitleTooLong, Todo, TodoNotFound, TodosRpcs } from "@demo/domain";
-import { Effect, Layer, Stream } from "effect";
+import { Todo, TodosRpcs } from "@demo/domain";
+import { Layer } from "effect";
 import { RegistryProvider } from "effect-atom-svelte";
 import { RpcTest } from "effect/rpc";
 import { describe, expect, test } from "vitest";
@@ -8,27 +8,9 @@ import { render } from "vitest-browser-svelte";
 import { TodosRpc } from "#lib/clients.ts";
 
 import Todos from "../rpc/todos.svelte";
+import { makeHandlers } from "./rpc-handlers.ts";
 
-// Handlers for every procedure in the group, keeping todos in an array.
-const makeHandlers = (todos: Todo[]) =>
-  TodosRpcs.toLayer({
-    createTodo: ({ title }) => {
-      if (title.length > 20) {
-        return Effect.fail(new TitleTooLong({ maxLength: 20 }));
-      }
-      const todo = new Todo({ done: false, id: todos.length + 1, title });
-      todos.push(todo);
-      return Effect.succeed(todo);
-    },
-    getTodo: ({ id }) => Effect.fail(new TodoNotFound({ id })),
-    listTodos: () => Effect.sync(() => [...todos]),
-    removeTodo: ({ id }) => Effect.fail(new TodoNotFound({ id })),
-    renameTodo: ({ id }) => Effect.fail(new TodoNotFound({ id })),
-    ticks: () => Stream.empty,
-    toggleTodo: ({ id }) => Effect.fail(new TodoNotFound({ id })),
-  });
-
-// The app's own client class, answered in memory by the handlers above.
+// The app's own client class, answered in memory by makeHandlers.
 const TodosRpcTest = (todos: Todo[]) =>
   Layer.effect(TodosRpc)(RpcTest.makeClient(TodosRpcs, { flatten: true })).pipe(
     Layer.provide(makeHandlers(todos))

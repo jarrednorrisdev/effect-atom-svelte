@@ -115,12 +115,23 @@ const moduleName = (file: string) => file.replace(/(?:\.svelte)?\.ts$/u, "");
 const guides = {
   Form: {
     "/forms#arrays": ["ArrayField", "ArrayItem"],
-    "/forms#creating-an-instance": ["Instance"],
-    "/forms#defining-a-form": ["MakeOptionsWithRuntime", "make"],
+    "/forms#creating-an-instance": [
+      "BaseInstanceOptions",
+      "Instance",
+      "ValidateOnlyOptions",
+    ],
+    "/forms#defining-a-form": ["Decoded", "Encoded", "Form", "isForm", "make"],
     "/forms#fields": ["Constraints", "Field", "FieldAttrs", "FormAttrs"],
     "/forms#groups-of-fields": ["Group"],
+    "/forms#messages-and-checks-that-call-a-service": [
+      "MakeOptionsWithRuntime",
+    ],
     "/forms#server-errors-on-fields": ["Errors"],
-    "/forms#submitting": ["SubmitOptions", "ValidationError"],
+    "/forms#submitting": [
+      "InstanceOptions",
+      "SubmitOptions",
+      "ValidationError",
+    ],
     "/forms#when-errors-show": ["MakeOptions", "Timing"],
     "/forms#without-svelte": ["instance"],
   },
@@ -144,6 +155,28 @@ const guides = {
     "/suspense#awaiting-in-the-script": ["ResultOptions", "useAtomResult"],
     "/sveltekit#starting-values-from-a-component": ["useAtomInitialValues"],
   },
+  Inspector: {
+    "/devtools#building-your-own-tools": [
+      "BuildCause",
+      "Event",
+      "Inspector",
+      "UpdateSource",
+      "inspect",
+      "nameComponent",
+      "registries",
+      "watchRegistries",
+    ],
+    "/devtools#drawing-a-part-of-your-app": [
+      "InspectorScope",
+      "ReaderKind",
+      "ScopeEdge",
+      "ScopeEvent",
+      "ScopeNode",
+      "ScopeReader",
+      "ScopeSnapshot",
+      "provideInspectorScope",
+    ],
+  },
   RegistryContext: {
     "/cookbook#write-atoms-from-a-plain-function": ["getRegistry"],
     "/installation#registry-options": [
@@ -166,9 +199,17 @@ const guides = {
     ],
     "/sveltekit#errors-in-boundaries": [
       "CaughtError",
+      "CaughtErrorWithoutKind",
       "EffectErrorBody",
+      "EffectErrorBodyWithMessage",
       "handleClientError",
       "handleServerError",
+    ],
+    "/sveltekit#remote-queries-as-atoms": [
+      "RemoteLiveQueryLike",
+      "RemoteQueryLike",
+      "RemoteQueryState",
+      "remoteQueryAtom",
     ],
   },
   index: {
@@ -246,6 +287,22 @@ const parseDoc = (comment: string): Doc => {
     }
   }
   return { description: blocks[0]?.lines.join("\n").trim() ?? "", tags };
+};
+
+/** The tags the reference reads. It would drop any other, such as `@see`, without a word. */
+const shownTags = new Set(["category", "example", "since", "stability"]);
+
+/** Fails on a tag the reference doesn't show, so its text is never lost from the page. */
+const checkTags = (doc: Doc | undefined, where: string) => {
+  const dropped = [...(doc?.tags.keys() ?? [])].filter(
+    (tag) => !shownTags.has(tag)
+  );
+  if (dropped.length > 0) {
+    const names = dropped.map((tag) => `@${tag}`).join(", ");
+    throw new Error(
+      `${where}: the API reference doesn't show ${names}; put its text in the description instead`
+    );
+  }
 };
 
 const exampleLabel = /^\*\*Example\*\*(?: \((?<title>.+)\))?$/u;
@@ -509,6 +566,7 @@ export const readApiReference = async (
 
     const tagsOf = (node: ts.Node, name: string) => {
       const doc = docOf(node, source);
+      checkTags(doc, `${file}: export ${name}`);
       const tag = (key: string) => doc?.tags.get(key)?.[0];
       const since = tag("since");
       const category = tag("category");
@@ -679,8 +737,10 @@ export const readApiReference = async (
       }
     }
 
+    const comment = moduleDoc(source);
+    checkTags(comment, `${file}: the module's comment`);
     return {
-      description: moduleDoc(source)?.description ?? "",
+      description: comment?.description ?? "",
       exports: exports.toSorted(
         (a, b) =>
           a.category.localeCompare(b.category) || a.name.localeCompare(b.name)

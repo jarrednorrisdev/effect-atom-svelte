@@ -2,6 +2,12 @@
   import { Effect } from "effect";
   import { Atom } from "effect/reactivity";
 
+  // What the box holds, on every key.
+  const queryAtom = Atom.make("");
+
+  // Follows queryAtom once it has stopped changing for 400 milliseconds.
+  const debouncedAtom = Atom.debounce(queryAtom, "400 millis");
+
   const modules = [
     "Array",
     "Cause",
@@ -11,12 +17,6 @@
     "Schema",
     "Stream",
   ];
-
-  // What the box holds, on every key.
-  const queryAtom = Atom.make("");
-
-  // Follows queryAtom once it has stopped changing for 400 milliseconds.
-  const debouncedAtom = Atom.debounce(queryAtom, "400 millis");
 
   // Stands in for a search request. It runs once per debounced query, and a new
   // query interrupts the one still running.

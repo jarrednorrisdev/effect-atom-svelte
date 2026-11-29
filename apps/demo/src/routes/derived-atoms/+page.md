@@ -38,7 +38,7 @@ Dependencies are recorded again on every run, so a `get` inside a condition coun
 
 <Aside type="tip" title="Shorthand for one dependency">
 
-`countAtom.pipe(Atom.map((n) => n * 2))` computes the same value. When the source is writable, so is the mapped atom: writing to it writes the source.
+`countAtom.pipe(Atom.map((n) => n * 2))` computes the same value. When the source is writable, so is the mapped atom, but a write goes to the source as it is: writing `5` to `countAtom.pipe(Atom.map((n) => n * 2))` sets `countAtom` to 5, and the mapped atom reads 10. To convert on write, use `Atom.writable`, below.
 
 </Aside>
 
@@ -82,7 +82,7 @@ const fahrenheitAtom = Atom.writable(
 );
 ```
 
-Only `celsiusAtom` holds a value. Writing to `fahrenheitAtom` writes to `celsiusAtom`, and `fahrenheitAtom` then computes again from it. In the live example above, both steppers are bound to their hook's `current` with `bind:`, so each press is a write, and they stay in step whichever one you step. Stepping °F leaves °C with a fraction, which the example shows to one decimal place.
+Only `celsiusAtom` stores a value. Writing to `fahrenheitAtom` writes to `celsiusAtom`, and `fahrenheitAtom` then computes again from it. In the live example above, both steppers are bound to their hook's `current` with `bind:`, so each press is a write, and they stay in step whichever one you step. Stepping °F leaves °C with a fraction, which the example shows to one decimal place.
 
 ## When readers are notified
 

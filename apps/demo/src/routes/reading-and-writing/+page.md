@@ -130,7 +130,7 @@ Every hook that takes one atom also accepts a *getter*: a function that returns 
 
 When the hook moves to another atom, it lets go of the old one, and the registry disposes of it if nothing else holds it. In the example, the two readers beside the input hold both atoms, so neither loses its text. See [Lifetimes](/lifetimes).
 
-Passing `followed === "saved" ? savedAtom : draftAtom` directly, without the function, would pick an atom once, when the component is created. [Families](/families) build on getters to give each key its own atom.
+Passing `followed === "saved" ? savedAtom : draftAtom` directly, without the function, would pick an atom once, when the component is created. With a [family](/families), which makes one atom per key, a getter like `() => todoAtom(id)` follows the atom for the current key.
 
 ## Running code on every change
 

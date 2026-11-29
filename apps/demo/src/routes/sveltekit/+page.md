@@ -21,7 +21,7 @@ This page covers what a SvelteKit app needs beyond [Installation](/installation)
 
 A SvelteKit app that renders atoms on the server needs these, each covered in more detail elsewhere:
 
-1. *Svelte's options.* Turn on Svelte's experimental async in `vite.config.ts`, as in [Turn on async mode](/installation#turn-on-async-mode). If you use remote functions, add `experimental: { remoteFunctions: true }` beside `compilerOptions`.
+1. *Svelte's options.* Turn on Svelte's experimental async in `vite.config.ts` if you await atoms with `useAtomResult` or `useAtomSuspense`, as in [Turn on async mode](/installation#turn-on-async-mode). If you use remote functions, add `experimental: { remoteFunctions: true }` beside `compilerOptions`.
 2. *A registry at the root.* Put one `RegistryProvider` in `src/routes/+layout.svelte`, and give it values from the request, such as cookies, through `initialValues`. See [Add a registry](/installation#add-a-registry) and [Starting atoms from request data](#starting-atoms-from-request-data).
 3. *Error hooks.* To tell typed errors apart in `failed` snippets, export the hooks from `src/hooks.client.ts` and `src/hooks.server.ts`, and declare `tag` on `App.Error` in `src/app.d.ts`. On SvelteKit 2, also turn on `handleRenderingErrors`. See [Errors in boundaries](#errors-in-boundaries).
 4. *API clients.* Give the server absolute URLs, and either send the visitor's credentials from the server or leave those queries to the browser. See [On the server](/rpc#on-the-server) and [Sending the visitor's credentials](#sending-the-visitors-credentials).
@@ -77,9 +77,13 @@ The two hooks differ in one way:
 
 Both log the error with `console.error`. They leave errors from `error(...)` and SvelteKit's own errors, such as 404s, as they are. To give an `error(...)` a tag, put it in the body yourself, as in `error(404, { message: "No such todo", tag: "TodoNotFound" })`.
 
-They tell those apart by the `kind` field SvelteKit 3 passes to `handleError`. SvelteKit 2 doesn't pass it, so there the hooks treat every error, SvelteKit's own included, as one your code threw: both keep its tag, and the client hook keeps its message too.
+<Aside type="note" title="On SvelteKit 2">
 
-SvelteKit 2 also runs errors in a boundary through `handleError` only with `kit: { experimental: { handleRenderingErrors: true } }` in `svelte.config.js`. Without it, a boundary's error on the server renders SvelteKit's error page instead of the `failed` snippet, and in the browser the snippet gets the error without its tag.
+SvelteKit 2 runs errors in a boundary through `handleError` only with `kit: { experimental: { handleRenderingErrors: true } }` in `svelte.config.js`. Without it, a boundary's error on the server renders SvelteKit's error page instead of the `failed` snippet, and in the browser the snippet gets the error without its tag.
+
+The hooks tell your errors from SvelteKit's by the `kind` field SvelteKit 3 passes to `handleError`. SvelteKit 2 doesn't pass it, so there the hooks treat every error, SvelteKit's own included, as one your code threw: both keep its tag, and the client hook keeps its message too.
+
+</Aside>
 
 This site uses both hooks. In the example, the `failed` snippet tells the errors apart by their tag, and the panel below it shows the error it received.
 
@@ -122,17 +126,17 @@ A *remote query* is SvelteKit's: a function made with `query` in a `.remote.ts` 
 
 Pass it a function that calls the query. Every change SvelteKit makes to the query reaches the atom:
 
-- *A refresh.* `useAtomRefresh` calls the query's `refresh()`, as does calling `refresh()` yourself or SvelteKit's `refreshAll()`. The atom is `waiting` until the new result arrives.
+- *A refresh.* `useAtomRefresh` calls the query's `refresh()`. A `refresh()` you call yourself, or SvelteKit's `refreshAll()`, reaches the atom too. The atom is `waiting` until the new result arrives.
 - *A command's update.* A command that refreshes or sets the query on the server sends its new result back with its own response, which SvelteKit calls a single-flight update, and the atom takes it without a second request. So does an optimistic `withOverride`, and a `.set()` in the browser.
 - *A live query.* For a `query.live`, the atom takes each value the server pushes, and `useAtomRefresh` reconnects it.
 
-In the example, Add runs `addTodo`, a command whose result carries the new list, so the atom never waits. Refresh runs `getTodos` again, and the atom waits for it. `countAtom` is an ordinary atom that reads `todosAtom`.
+In the example, Add runs `addTodo`, a command that refreshes `getTodos` on the server, so the new list comes back with the command's response and the atom never waits. Refresh runs `getTodos` again, and the atom waits for it. `countAtom` is an ordinary atom that reads `todosAtom`.
 
 <Example files={[{ html: remoteTodosSource, name: "remote-todos.svelte" }, { html: todoAtomsSource, name: "todo-atoms.ts" }, { html: todosRemoteSource, name: "todos.remote.ts" }]} hint="Add a todo: the list arrives with the command's response, and the history shows no waiting. Then click Refresh: the atom waits while getTodos runs again."> <RemoteTodos /> </Example>
 
 This page is prerendered, and SvelteKit can't call a query while it prerenders, so the example starts in the browser and fetches the list once. On a page rendered per request, the server's render calls the query and SvelteKit sends its result with the page, so the browser starts from it and fetches nothing. That holds when the render waits for the atom:
 
-- *Read it with `await useAtomResult` or `useAtomSuspense`.* `useAtomValue` doesn't wait, so the server renders `Initial` while the browser starts from SvelteKit's result. It warns about that in development.
+- *Read it with `await useAtomResult` or `useAtomSuspense`.* `useAtomValue` doesn't wait, so the server renders `Initial` while the browser starts from SvelteKit's result. The server warns about that in development.
 - *A `<svelte:boundary>` with a `pending` snippet* renders that on the server, and the browser then fetches the query.
 
 For a query that takes an argument, make one atom per argument with a family:
@@ -149,7 +153,11 @@ Once nothing reads the atom, it stops following the query. SvelteKit itself keep
 
 <Aside type="note" title="Without remoteQueryAtom">
 
-An atom that only awaits the query, as in `Atom.make(Effect.promise(() => getTodos()))`, starts from the server's result too, but never hears of a refresh or a command: see [An atom that calls a remote query goes stale](/hydration#hydrationboundary). A query that returns a dehydrated registry, passed to a `HydrationBoundary`, follows a command's refresh, but needs a serializable atom, a schema and a boundary per query, and doesn't follow a `.set()`, an override or a live query.
+An atom can instead await the query in its effect, as in `Atom.make(Effect.promise(() => getTodos()))`. It starts from the server's result too, even without `Atom.serializable`, with no second request: SvelteKit writes the query's result into the page, and the browser's `getTodos()` reads it from there. As with `remoteQueryAtom`, that happens only when the server's render waits for the atom: with a `pending` snippet, the server renders the pending state and the browser fetches the query.
+
+But the atom keeps the result it got and never hears when SvelteKit's query changes, through `getTodos().refresh()`, `getTodos().set(...)`, a command's update or a `query.live` push. After `addTodo(text).updates(getTodos())`, `getTodos().current` has the new todo, but a component that reads the atom still shows the old list. Refresh the atom with `useAtomRefresh` once the command finishes, so its effect calls `getTodos()` again and reads SvelteKit's new result.
+
+A query can also return a dehydrated registry for a `HydrationBoundary`. When the boundary reads the query in its markup, as in `<HydrationBoundary state={await todosState()}>`, a command that refreshes the query gives it a new `state`. That needs a serializable atom, a schema and a boundary per query, and doesn't follow a `.set()`, an override or a live query.
 
 </Aside>
 
@@ -269,7 +277,7 @@ httpClient: (get) =>
 
 A page rendered with a visitor's credentials is for that visitor only. See [Prerender or render per request](#prerender-or-render-per-request) for how to keep it out of shared caches.
 
-### Starting values from a component
+## Starting values from a component
 
 `useAtomInitialValues` gives atoms their starting values from a component, as `initialValues` on `RegistryProvider` does from the root. Use it when the value comes from a prop or a page's data rather than the root layout:
 
@@ -285,15 +293,15 @@ A page rendered with a visitor's credentials is for that visitor only. See [Prer
 </script>
 ```
 
-- *Once while the atom is held.* Each atom takes the first value a component gives it. A component that mounts again while something still holds the atom, or gets a new prop, doesn't set it again; once the atom has been disposed, the next component to mount sets it again. To follow a prop, write the atom with `useAtomSet`.
+- *Once while the atom is held.* Each atom takes the first value a component gives it. Once `useAtomInitialValues` has set an atom, another call while the atom stays held doesn't set it again, and neither does a new prop; once it has been disposed, the next component to mount sets it again. To follow a prop, write the atom with `useAtomSet`.
 - *Held while the component lives.* The hook holds its atoms, so a value set in a layout is still there when a page reads it later. It doesn't compute them: the first component to read an atom does, and the atom keeps the value it was given.
 - *Once per render on the server.* Each server render sets its values again, and renders them without running the atom, so an atom that reads `localStorage` or fetches can still be given a value there. Two renders at once on a shared registry share one value: give each request its own registry.
 - *Wrapped and derived atoms.* An atom wrapped with `Atom.withRefresh`, `Atom.swr` or `Atom.debounce` passes the value to its source. The atom starts from the value and still reads its sources, so a derived atom computes again when one of them changes.
-- *Effect and stream atoms.* In the browser, an atom that runs an effect or a stream still runs it when it is first read, and shows the value until the run finishes. To keep the value instead, as for data a `load` function already fetched, give the entry as `Atom.initialValue(atom, value, { skipInitialRun: true })`. The atom then runs once it is refreshed, or once an atom its function reads before returning the effect changes. `initialValues` on `RegistryProvider` takes the same entries.
+- *Effect and stream atoms.* In the browser, an atom that runs an effect or a stream still runs it when it is first read, and shows the value until the run finishes. To keep the value instead, give the entry as `Atom.initialValue(atom, value, { skipInitialRun: true })`, which works as [`skipInitialRun`](/hydration#hydrationboundary) does on a serializable atom. `initialValues` on `RegistryProvider` takes the same entries.
 
 ## Prerender or render per request
 
-A page with `export const prerender = true` is rendered once, at build time. Every visitor gets the same HTML, with the results its serializable atoms had then, until something in the browser refreshes them.
+A page with `export const prerender = true` is rendered once, at build time. Every visitor gets the same HTML, with the results its serializable atoms had then, until something in the browser refreshes them, apart from the [exceptions in Running again after hydration](/hydration#running-again-after-hydration), such as a query with a `staleTime`.
 
 Prerender only pages whose atoms can run at build time. They can't depend on the request, such as its cookies, and any API they call has to be reachable from the build. If a prerendered result shouldn't be as old as the build, run it again in the browser with [`revalidateOnHydrate`](/hydration#running-again-after-hydration).
 

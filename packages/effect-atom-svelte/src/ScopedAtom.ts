@@ -62,8 +62,9 @@ export interface MakeOptions {
  * Creates a scoped atom from a factory, which runs once per providing component.
  *
  * Each provider gets its own atom, so a factory that makes a serializable atom gives every copy of
- * one input the same key, and two such providers on a server-rendered page make the render throw:
- * two different atoms share the serialization key. For a value from the server, return a family's
+ * one input the same key: two providers given the same input make two atoms with one key, and the
+ * server render throws once both are read with `useAtomResult` or `useAtomSuspense`. For a value
+ * from the server, return a family's
  * atom instead, `ScopedAtom.make((id: string) => userAtom(id))`, so every provider of one input
  * holds the same atom.
  *

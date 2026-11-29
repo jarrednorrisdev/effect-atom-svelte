@@ -1,24 +1,15 @@
 import { DemoApi, Todo } from "@demo/domain";
 import { Effect, Layer } from "effect";
 import type { Schema } from "effect";
-import { HttpClient, HttpClientResponse } from "effect/http";
 import { HttpApiClient } from "effect/http-api";
 import { AtomRegistry } from "effect/reactivity";
 import { describe, expect, test } from "vitest";
 
 import { TodosHttp } from "#lib/clients.ts";
 
-// An HttpClient that answers every request itself, without a network.
-const respondWith = (body: Schema.Json, status = 200) =>
-  Layer.succeed(HttpClient.HttpClient)(
-    HttpClient.make((request) =>
-      Effect.succeed(
-        HttpClientResponse.fromWeb(request, Response.json(body, { status }))
-      )
-    )
-  );
+import { respondWith } from "./http-fake.ts";
 
-// The real client class, built from the API definition over the fake HttpClient.
+// The real client class, built from DemoApi over the fake HttpClient.
 const TodosHttpTest = (body: Schema.Json, status?: number) =>
   Layer.effect(TodosHttp)(
     HttpApiClient.make(DemoApi, { baseUrl: "https://test.invalid" })

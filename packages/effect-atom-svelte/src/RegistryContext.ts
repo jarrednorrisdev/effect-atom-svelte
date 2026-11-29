@@ -20,7 +20,8 @@ import { troubleshooting } from "./internal/troubleshooting.ts";
  * - `initialValues`: pairs of an atom and its starting value, such as `[[tokenAtom, token]]`. An
  *   entry can take options as a third element, as `Atom.initialValue(atom, value, options)` makes:
  *   `{ skipInitialRun: true }` keeps an effect or stream atom's value instead of running it on
- *   mount.
+ *   mount. The registry disposes of an atom nothing reads, starting value included, so give an
+ *   atom that is read later `Atom.keepAlive`.
  * - `scheduleTask`: schedules the registry's deferred work, such as disposing of atoms nobody
  *   reads. It takes a task and returns a function that cancels it.
  * - `defaultIdleTTL`: in milliseconds, how long an atom nobody reads is kept before it is disposed
@@ -43,7 +44,9 @@ const [getContextRegistry, setContextRegistry, hasContextRegistry] =
 let browserRegistry: AtomRegistry.AtomRegistry | undefined;
 
 /**
- * Returns the registry from the nearest `provideRegistry` or `RegistryProvider`.
+ * Returns the registry from the nearest `provideRegistry` or `RegistryProvider`. Call it while a
+ * component initializes, as Svelte reads context only then, and keep the registry it returns for
+ * later, such as for an event handler.
  *
  * In the browser a shared default registry is used when none is provided. On the server there is
  * no default: one module-level registry would share atom state between concurrent requests.
@@ -90,9 +93,11 @@ export const getRegistry = (): AtomRegistry.AtomRegistry => {
  */
 export interface ProvideRegistryCommon {
   /**
-   * Run server-rendered async atoms again once the page has hydrated. Defaults to `false`: the
-   * server's value is milliseconds old. Children inherit it; the async hooks' own option overrides
-   * it. `@effect/atom-react` runs every hydrated effect or stream atom again unless the atom sets
+   * Run server-rendered async atoms again once the page has hydrated. Defaults to `false`: on a
+   * page rendered per request the server's result is milliseconds old. Set it on a prerendered
+   * page, whose results are as old as the build. It applies to atoms the hooks hydrate, not to a
+   * `HydrationBoundary`'s. Children inherit it; the async hooks' own option overrides it.
+   * `@effect/atom-react` runs every hydrated effect or stream atom again unless the atom sets
    * `skipInitialRun`.
    */
   readonly revalidateOnHydrate?: boolean | undefined;

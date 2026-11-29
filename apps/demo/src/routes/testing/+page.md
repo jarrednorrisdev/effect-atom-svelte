@@ -14,7 +14,9 @@ description: Test atoms against a registry of their own, render components with 
   import counterSource from "./counter.ts?highlight";
   import forecastTestSource from "./forecast.test.ts?highlight";
   import forecastSource from "./forecast.ts?highlight";
+  import httpFakeSource from "./http-fake.ts?highlight";
   import httpTestSource from "./http.test.ts?highlight";
+  import rpcHandlersSource from "./rpc-handlers.ts?highlight";
   import rpcTestSource from "./rpc.test.ts?highlight";
 </script>
 
@@ -33,7 +35,7 @@ bunx playwright install chromium
 
 The second command downloads the browser Playwright drives. A SvelteKit app already has `@sveltejs/vite-plugin-svelte`.
 
-Vitest needs the Svelte plugin to compile your components. Turn on Svelte's async mode there if your components use `await`, as `useAtomResult` and `useAtomSuspense` do ([Async atoms](/async-atoms)):
+Vitest needs the Svelte plugin to compile your components. Turn on Svelte's async mode there if your components use `await`, or read serializable atoms with `useAtomResult` or `useAtomSuspense` (see [Turn on async mode](/installation#turn-on-async-mode)):
 
 *Example* (A Vitest config for component tests)
 
@@ -89,6 +91,8 @@ A mutation made with `Atom.fn` runs when you write to it. In a test, `registry.s
 
 An atom's effect runs in the registry, with the services of its runtime, not in the test's own fiber. A `TestClock` given to the test's effect doesn't reach it, so `Effect.sleep`, `Atom.debounce` and schedules take real time. Keep durations short in tests, as `savedAtom` does with 10 milliseconds, or put the waiting in a service and give the test a layer without it.
 
+A runtime's atoms do get a `TestClock` from the runtime's layer. Give `runtime.layer` a layer that includes `TestClock.layer()`, as in [Replacing a runtime's layer](#replacing-a-runtimes-layer), and move time on from an atom of the same runtime, such as `runtime.fn(() => TestClock.adjust("1 hour"))`. A `runtime.atom` that sleeps for an hour then finishes as soon as that mutation runs. Atoms made without the runtime, and `Atom.debounce`, which uses `setTimeout`, still take real time.
+
 ## Testing components
 
 Render a component with `render` from vitest-browser-svelte, and wrap it in a `RegistryProvider` with the `wrapper` option. `wrapperProps` are the provider's props, and they give you two ways in:
@@ -96,11 +100,11 @@ Render a component with `render` from vitest-browser-svelte, and wrap it in a `R
 - *`registry`*: a registry made by the test. The test can read what the component wrote and write values for it to show. A registry you pass in is yours to dispose.
 - *`initialValues`*: pairs of an atom and a starting value. The provider makes its own registry from them and disposes it when the component unmounts.
 
+A provider takes one or the other, not both: it throws if it gets a `registry` along with options for a new one. To start a registry of your own from given values, pass `initialValues` to `AtomRegistry.make`.
+
 <Example files={[{ html: counterComponentTestSource, name: "counter-component.test.ts" }, { html: counterSvelteSource, name: "counter.svelte" }]} hint="This is counter.svelte, the component under test. Click the button, as the first test does: both lines change, because the click writes countAtom."> <CounterPart /> </Example>
 
 A component that awaits shows its content once the await settles, not when `render` returns. Assert with `await expect.element(...)`, which retries until the element appears, as the tests on this page do.
-
-A provider takes one or the other, not both: it throws if it gets a `registry` along with options for a new one. To start a registry of your own from given values, pass `initialValues` to `AtomRegistry.make`.
 
 <Aside type="caution" title="Always render inside a provider">
 
@@ -128,15 +132,15 @@ The classes from `AtomRpc.Service` and `AtomHttpApi.Service` have a `runtime` to
 
 ### AtomRpc
 
-`RpcTest.makeClient` from `effect/rpc` builds an RPC client that sends each call straight to handlers in the same process, with no transport and no serialization. Give it handlers with your group's `toLayer`, which checks that you handle every procedure with the right payload and result types. This test renders the todo list from the [RPC page](/rpc) against handlers that keep the todos in an array:
+`RpcTest.makeClient` from `effect/rpc` builds an RPC client that sends each call straight to handlers in the same process, with no transport and no serialization. Give it handlers with your group's `toLayer`, which checks that you handle every procedure with the right payload and result types. Pass `flatten: true`: an `AtomRpc.Service` class holds a flattened client. This test renders the todo list from the [RPC page](/rpc) against handlers that keep the todos in an array:
 
-<Example files={[{ html: rpcTestSource, name: "rpc.test.ts" }]} />
+<Example files={[{ html: rpcTestSource, name: "rpc.test.ts" }, { html: rpcHandlersSource, name: "rpc-handlers.ts" }]} />
 
 ### AtomHttpApi
 
 For an HTTP API client, build the client from your API definition with `HttpApiClient.make`, over an `HttpClient` that answers requests itself. The responses still go through your endpoints' schemas, so a test also catches a body that doesn't decode, and an error status with an error body comes back as the endpoint's typed error:
 
-<Example files={[{ html: httpTestSource, name: "http.test.ts" }]} />
+<Example files={[{ html: httpTestSource, name: "http.test.ts" }, { html: httpFakeSource, name: "http-fake.ts" }]} />
 
 The base URL can be anything absolute, as no request leaves the test. To answer different endpoints differently, look at `request.method` and `request.url` in the function you pass to `HttpClient.make`.
 

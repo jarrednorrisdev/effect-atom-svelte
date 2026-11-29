@@ -4,7 +4,8 @@
   browser one per mount of the provider, disposed of when it unmounts. A root layout's provider
   stays mounted, so its registry lasts the whole visit. Takes the AtomRegistry.make options, or an
   existing `registry`, and `revalidateOnHydrate` to run server-rendered async atoms again once the
-  page has hydrated.
+  page has hydrated. `revalidateOnHydrate` applies to atoms the hooks hydrate, not to a
+  `HydrationBoundary`'s.
 
   The props are read once, when the provider sets up: changing them later doesn't change the
   registry or create a new one. Development builds warn when `registry` or `revalidateOnHydrate`

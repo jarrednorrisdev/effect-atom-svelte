@@ -24,7 +24,7 @@ description: Build a form from one Effect Schema, with errors that show at the r
 
 A form here is built from one Effect *Schema*. You give the Schema; the library gives you the values your inputs bind to, the errors to show under each one, the attributes that wire an input to its error for screen readers, and a `submit` that decodes the values and sends them through a [mutation](/mutations). It draws nothing: the markup and the copy are yours.
 
-This sign-up form checks the email when you leave the field, and once a field has shown an error, it checks again as you type. Under it, *What the form knows* shows each field's latest check, whether you've left the field, and whether its error is on screen: the Schema checks every change, and the timing decides what you see. Create account is always on: a submit shows every error and moves focus to the first one:
+This sign-up form checks every change against the Schema, but shows a field's error only once you leave the field, and from then on as you type. Under it, *What the form knows* shows each field's latest check, whether you've left the field, and whether its error is on screen. Create account is always on: a submit shows every error and moves focus to the first one:
 
 <Example files={[{ html: signUpSource, name: "sign-up.svelte" }, { html: signUpFormSource, name: "sign-up-form.ts" }]} hint="Type a few letters in Email: its check fails at once, but the error waits until you press Tab. Click Create account with the rest empty: every error shows, and focus moves to Email. Fill in the rest, with two passwords that differ, then make them match and watch form.valid turn true."> <div data-testid="sign-up-example"><SignUp /></div> </Example>
 
@@ -58,10 +58,6 @@ export const Login = Form.make(
 
 The sign-up example's own definition, with a confirm field and a terms checkbox, is in its `sign-up-form.ts` tab. The definition holds no state, so it lives in a module beside your atoms and every component that shows the form shares it. If you already have a Schema for the data, such as an RPC's payload, build the form from it: there are no separate field definitions to keep in step.
 
-An error's message comes from the check's `message` annotation, as above. A check without one gets Effect's own message, such as `Expected a value with a length of at most 60`. To write those yourself, pass `leafHook` (for a value of the wrong type, including one outside a `Schema.Literals`, or a missing key) or `checkHook` (for a failed check) to `Form.make`; a `message` annotation still wins over them.
-
-Validation runs the Schema's decoding as an Effect, so a check can call a service, such as one that asks the server whether a username is free. Give `Form.make` a `runtime` (see [Services and runtimes](/services)) that provides it.
-
 ## Creating an instance
 
 `useForm` creates an *instance* of the form in a component: its values, errors and state.
@@ -93,11 +89,17 @@ A field has:
 - `value`: its value, which you can assign, so `bind:value={field.value}` works. Use `bind:checked` for a checkbox.
 - `error`: the message to show, or `undefined`. See [When errors show](#when-errors-show).
 - `attrs`: attributes to spread on a native input: `name`, `id`, and, while there is an error, `aria-invalid` and `aria-describedby` pointing at the error's element, and an `onblur` that marks the field touched.
+- `issue`: the latest check's message, whether or not `error` shows it yet.
+- `id`: the input's id, the one in `attrs`, for a label's `for`.
 - `errorId`: the id to give the element that shows `error`, which `aria-describedby` points at.
 - `touched` (the user has left the field), `dirty` (the value differs from the initial value) and `validating`.
 - `constraints`: HTML attributes read from the Schema's checks, such as `maxlength` from `isMaxLength`, `min` and `max` from `isBetween`, and `required` where the Schema rejects an empty string. Spread them to get the browser's own limits too, such as stopping typing at the maximum length. They are kept out of `attrs`, so using them is your choice.
 
 ```svelte
+<script lang="ts">
+  const email = form.field("email");
+</script>
+
 <label for={email.id}>Email</label>
 <input {...email.attrs} bind:value={email.value} />
 <p class="min-h-5" id={email.errorId}>{email.error ?? ""}</p>
@@ -118,10 +120,9 @@ For a number input, Svelte's `bind:value` on `type="number"` gives a number, or 
 Every change to the values decodes the whole form again, and only the newest run's result is kept. What decides whether a field's error is on screen is its *timing*, set on `Form.make`:
 
 - `validateOn`: when a field's error first shows. `"blur"` by default: once the user leaves the field. `"input"` shows it as they type, and `"submit"` shows nothing before the first submit, not even an error that a change to one field brings on another.
-- `revalidateOn`: when it updates after the field has shown an error, or once the form has been submitted. `"input"` by default.
-- `debounce`: how long to wait after a change before decoding, such as `"300 millis"` for a check that calls the server.
+- `revalidateOn`: when a field's error updates once it has shown, or once the form has been submitted. `"input"` by default.
 
-The defaults are "reward early, validate late": no error while you type into a field for the first time, and once you've seen one, it goes the moment the value is right. An error whose check passes always goes at once, whatever the timing. And an error that a change to another field brings on, such as "Passwords do not match" after you edit the password, shows at once on a field you've already left.
+The defaults are "reward early, punish late": no error while you type into a field for the first time, and once you've seen one, it goes the moment the value is right. An error whose check passes always goes at once, whatever the timing. And an error that a change to another field brings on, such as "Passwords do not match" after you edit the password, shows at once on a field you've already left.
 
 Keep the space for each error's line, with an element that is always there, as the `min-h-5` paragraph above does: an error that appears as the user leaves a field otherwise pushes what's under it down, so a click on the submit button below can start on the button and end beside it, and never submit.
 
@@ -130,6 +131,38 @@ A submit shows every error, and after it, with `revalidateOn: "input"`, errors s
 Each field knows more than it shows. `field.issue` is the latest check's message for a field, whether or not its error shows yet. It's what the sign-up example's table reads, and what a live password checklist would read. For a form that shows every error as you type, use `validateOn: "input"`.
 
 The form as a whole knows two things. `form.valid` is false while the values fail the Schema, while a check is still running, and while an error from the server or `setErrors` is set, whatever is on screen. `form.errors` lists the errors on show, in the Schema's order, for a summary at the top. The sign-up example leaves its button on rather than `disabled={!form.valid}`, so a click shows the user what to fix.
+
+### Messages and checks that call a service
+
+An error's message comes from the check's `message` annotation, as in `Login` above. A check without one gets Effect's own message, such as `Expected a value with a length of at most 60`. To write those yourself, pass `leafHook` (for a value of the wrong type, including one outside a `Schema.Literals`, or a missing key) or `checkHook` (for a failed check) to `Form.make`; a `message` annotation still wins over them.
+
+Validation runs the Schema's decoding as an Effect, so a check can call a service, such as one that asks the server whether a username is free. Give `Form.make` a `runtime` (see [Services and runtimes](/services)) that provides it, and a `debounce`: how long to wait after a change before decoding, so the server isn't asked on every keystroke.
+
+*Example* (A username check that asks the server)
+
+```ts
+class Usernames extends Context.Service<Usernames, {
+  readonly isFree: (name: string) => Effect.Effect<boolean>;
+}>()("app/Usernames") {}
+
+const Username = Schema.String.pipe(
+  Schema.decode({
+    decode: SchemaGetter.checkEffect((name: string) =>
+      Usernames.use((usernames) => usernames.isFree(name)).pipe(
+        Effect.map((free) => free || "That username is taken")
+      )
+    ),
+    encode: SchemaGetter.passthrough(),
+  })
+);
+
+export const SignUp = Form.make(Schema.Struct({ username: Username }), {
+  debounce: "300 millis",
+  runtime: Atom.runtime(UsernamesLayer),
+});
+```
+
+`SchemaGetter.checkEffect`, from Effect, runs an effect on the value: `true` passes it, and a string fails it with that message. `UsernamesLayer` is your layer that builds `Usernames`. While the check waits out its debounce or for the server, `form.validating` and every field's `validating` are true, and `form.valid` is false. Without a `runtime`, `Form.make` is a type error, as the Schema needs a service that nothing provides.
 
 ## Submitting
 
@@ -164,11 +197,24 @@ await form.submit(projectId);
 
 `form.submit` resolves with the mutation's `Exit`, an Effect value that is either the success or the failure. When the values don't decode, the submit atom isn't called and the `Exit` fails with `Form.ValidationError`, whose `_tag` is `"FormValidationError"`. A second submit while one runs doesn't start another: it gets the running one's result.
 
+`form.attrs`' `onsubmit` calls `form.submit()` with no arguments, so a form like this one needs its own:
+
+```svelte
+<form
+  {...form.attrs}
+  onsubmit={async (event) => {
+    event.preventDefault();
+    const exit = await form.submit(projectId);
+    if (Exit.isFailure(exit)) form.focusFirstError();
+  }}
+>
+```
+
 A submit holds its atom until it settles, as `useAtomSet`'s promise modes do (see [Mutations](/mutations#waiting-for-the-result)). A save started in a dialog still finishes if the dialog closes, and reopening it creates a fresh instance.
 
 <Aside type="caution" title="Two instances, one atom">
 
-Writes to one `Atom.fn` share its single result: a new call interrupts one still running, and every call still waiting resolves with the newest call's result. So if two instances submit to the same atom at once, the first one's submit resolves with the second one's result, and its form takes that as its own success, although its values were never saved. Give each instance its own atom where two can submit at once: an `Atom.fn` created in the component's script is one per instance. An RPC or HTTP client's `mutation(...)` is not: it returns the same atom for the same procedure wherever it's called, so for one per instance build it from the client's `runtime.fn` in the component's script.
+Writes to one `Atom.fn` share its single result: a new call interrupts one still running, and every call still waiting resolves with the newest call's result. So if two instances submit to the same atom at once, the first one's submit resolves with the second one's result, and its form takes that as its own success, although its own save was interrupted and may or may not have reached the server. Give each instance its own atom where two can submit at once: an `Atom.fn` created in the component's script is one per instance. An RPC or HTTP client's `mutation(...)` is not: it returns the same atom for the same procedure wherever it's called, so for one per instance build it from the client's `runtime.fn` in the component's script.
 
 </Aside>
 
@@ -189,19 +235,25 @@ mapError: (error) => {
 },
 ```
 
-A field error from `mapError` shows at once and goes when the user edits that field. The form error is `form.rootError`, which goes when the user changes any value, or at the next submit. A failure that `mapError` returns `undefined` for stays in `submitResult`, for the app to show its own way, such as a toast. A claimed failure never appears there, so it isn't shown twice. Defects and interruptions are never passed to `mapError`.
+A field error from `mapError` shows at once and clears when the user edits that field. The form error is `form.rootError`, which clears when the user changes any value. Every error `mapError` set, field errors included, clears at the next submit. A failure that `mapError` returns `undefined` for stays in `submitResult`, for the app to show its own way, such as a toast. A claimed failure never appears there, so it isn't shown twice. Defects and interruptions are never passed to `mapError`.
 
-`form.setErrors({ fields, paths, form })` puts errors on the form from anywhere else. They clear the same way: a field's error when that field changes, and the form error when any value changes. They don't stop a submit, which checks only the Schema: if the user submits again without changing anything, the server sees the values again and decides.
+`form.setErrors({ fields, paths, form })` puts errors on the form from anywhere else. Errors from `form.setErrors` clear when their field changes, or for the form error when any value changes or the form is submitted; a field's `setErrors` error stays across a submit. They don't stop a submit, which checks only the Schema: if the user submits again without changing anything, the server sees the values again and decides.
 
 ## Edit forms
 
 An edit form starts from data that is already saved. Give `initialValues` as a function, and the form follows it: when the data changes, such as when a query fetches again, a form you haven't edited takes the new values, and one you have keeps your edits.
 
-After a successful submit, the submitted values become the initial values, `form.initialValues`, so the form is clean again and `form.dirty` is false. `form.lastSubmitted` holds them, encoded and decoded, and `form.revertToLastSubmit()` goes back to them, or to the initial values before any submit. `form.reset()` goes back to the initial values too, but also clears `lastSubmitted` and `submitResult`. For a form that creates something instead, `resetOnSuccess: true` goes back to `initialValues` after each save, keeping `lastSubmitted` and `submitResult`.
+After a successful submit, the submitted values become the initial values, `form.initialValues`, so the form is clean again and `form.dirty` is false. `form.lastSubmitted` holds them, encoded and decoded. Three things put earlier values back:
 
-This form renames a todo on the demo API, and its Undo button calls `revertToLastSubmit`. Another todo is already called "Write a Svelte adapter", and the server refuses a second one with a `DuplicateTitle` error, which `mapError` puts on the field. A claimed failure isn't kept in `submitResult`, so the panel shows it as `Initial`:
+| Call or option | Values go back to | Clears |
+| --- | --- | --- |
+| `form.revertToLastSubmit()` | The last successful submit's, or the initial values before any submit | Nothing: touched state stays, and errors from `mapError` or `setErrors` clear where a value changes |
+| `form.reset()` | The initial values, which after a submit are the submitted ones | `lastSubmitted`, `submitResult`, touched state and every error |
+| `resetOnSuccess: true`, for a form that creates something | `initialValues`, after each successful submit | Touched state and every error, keeping `lastSubmitted` and `submitResult` |
 
-<Example files={[{ html: renameTodoSource, name: "rename-todo.svelte" }, { html: renameFormSource, name: "rename-form.ts" }]} hint="Rename the todo: dirty turns true. Save it: the new title becomes initialValues and lastSubmitted, and dirty is false again. Type another title and click Undo: the saved one comes back. Then type Write a Svelte adapter and save: the server's error lands on the field, and submitResult is Initial. Leave a change unsaved and click a link in the sidebar: the page asks first."> <div data-testid="rename-example"><RenameTodo /></div> </Example>
+This form renames a todo on the demo API, and its Undo button calls `revertToLastSubmit`. The example loads and saves through the demo's RPC client, which [RPC](/rpc) covers. Another todo is already called "Write a Svelte adapter", and the server refuses a second one with a `DuplicateTitle` error, which `mapError` puts on the field. A claimed failure isn't kept in `submitResult`, so the panel shows it as `Initial`:
+
+<Example files={[{ html: renameTodoSource, name: "rename-todo.svelte" }, { html: renameFormSource, name: "rename-form.ts" }]} hint="Rename the todo and save it: dirty turns true, then false once the new title is initialValues and lastSubmitted. Type another title and click Undo: the saved one comes back. Save Write a Svelte adapter: the server's error lands on the field, and submitResult is Initial."> <div data-testid="rename-example"><RenameTodo /></div> </Example>
 
 ### Asking before leaving
 
@@ -215,7 +267,7 @@ useUnsavedChangesGuard(form, {
 });
 ```
 
-It uses SvelteKit's `beforeNavigate`, which runs before every navigation. For a link, a `goto`, or the back and forward buttons, it cancels the navigation, awaits `confirm`, and on yes navigates again. `confirm` can open your own dialog, as it is awaited. Closing the tab, reloading and typing a new address show the browser's own dialog instead: a page can't show its own then.
+The rename example above uses it: leave a change unsaved and click a link in the sidebar, and the page asks first. The guard uses SvelteKit's `beforeNavigate`, which runs before every navigation. For a link, a `goto`, or the back and forward buttons, it cancels the navigation, awaits `confirm`, and on yes navigates again. `confirm` can open your own dialog, as it is awaited. Closing the tab, reloading and typing a new address show the browser's own dialog instead: a page can't show its own then.
 
 SvelteKit doesn't call `beforeNavigate` for back and forward over history entries a page added itself (with `pushState`, or by changing the hash), or for a link to a hash on the same page, so those leave without asking.
 
@@ -242,7 +294,7 @@ Effect runs a Struct's check only once every field of that Struct decodes. So pu
 
 ## Arrays
 
-`form.array("items")` is an array field. `append`, `remove`, `move` and `replace` change it, and `items` lists its items, each with its own fields. Each item has a `key` that stays with it when items move, so its errors and touched state move with it, its fields' `dirty` compares with that item's initial values, and a keyed `{#each}` keeps its inputs. An item added since has no initial values, so its fields are dirty:
+`form.array("items")` is an array field. `append`, `remove`, `move` and `replace` change it, and `items` lists its items, each with its own fields. Each item has a `key` that stays with it when items move, so its errors and touched state move with it, its fields' `dirty` compares with that item's initial values, and a keyed `{#each}` keeps its inputs. An item that isn't in the initial values, such as one you append, has none of its own, so its fields are dirty:
 
 <Example files={[{ html: lineItemsSource, name: "line-items.svelte" }, { html: orderFormSource, name: "order-form.ts" }]} hint="Place the order: Ink has no quantity. Move Ink to the top: its key, and its error, go with it. Click Add item: the blank row's errors show at once, as after a submit every error shows. Remove every item to see the array's own error."> <div data-testid="order-example"><LineItems /></div> </Example>
 

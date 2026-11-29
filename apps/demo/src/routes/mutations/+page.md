@@ -20,7 +20,7 @@ description: Run an Effect when the user does something, and refresh what it cha
   import optimisticSource from "./optimistic.svelte?highlight";
 </script>
 
-An async atom runs its effect when something reads it. A *mutation* runs its effect when you write to it, such as saving a form or deleting a row. Its state is an `AsyncResult`, so a component can show that a save is in progress, what it returned, or why it failed.
+An async atom runs its effect when something reads it. A *mutation* runs its effect when you write to it, such as saving a form or deleting a row. Its state is an `AsyncResult`, as an async atom's is, so the same markup shows a save in progress, its result or its error.
 
 This form saves a todo with a pretend save that takes a second. Under the form, the mutation's type lists what a call can end with: a todo or a `TitleTooLong` error. The side the last call ended on lights up, and a badge beside it shows the mutation's state:
 
@@ -38,7 +38,7 @@ import { Atom } from "effect/reactivity";
 const saveAtom = Atom.fn((todo: Todo) => saveTodo(todo));
 ```
 
-Writing an argument to the atom runs the effect. Reading the atom gives its `AsyncResult`: `Initial` before the first call, then `waiting` while a call runs, then `Success` or `Failure`.
+Writing an argument to the atom runs the effect. Reading the atom gives its `AsyncResult`: `Initial` before the first call. While a call runs, `waiting` is `true`. Then `Success` or `Failure`.
 
 If you write again while a call is still running, the new call interrupts the old one.
 
@@ -88,10 +88,12 @@ The `mode` option decides what calling the setter gives back. Below, one slow mu
 | `mode` | The setter returns |
 | --- | --- |
 | `"value"` (default) | Nothing. Read the atom to see how the call goes. |
-| `"promise"` | A promise of the value. It rejects with the error if the effect fails. |
+| `"promise"` | A promise of the value. It rejects with `Cause.squash` of the cause: the typed error, otherwise the defect, or an `Error` for an interruption. |
 | `"promiseExit"` | A promise of the `Exit`, the effect's success or its failure with a [`Cause`](/effect-basics#exit-and-cause), which never rejects. |
 
 A form that clears itself only when the save succeeds, as the example at the top does, awaits `"promiseExit"` and finds the typed error in the `Exit`'s cause: [Mutations: promise and promiseExit](/errors#mutations-promise-and-promiseexit) on the Errors page shows how.
+
+### Calls that overlap
 
 The promise settles with the mutation's next result. If a second call interrupts the first, both promises settle with the second call's result: click *Call twice* in a promise column and both lines resolve with the second draft.
 
@@ -106,7 +108,11 @@ A concurrent mutation still has one result. While the calls succeed, it changes 
 
 A failure doesn't wait: if either call fails while the other is still running, the result becomes that `Failure` at once, and both promises settle with it. A call made once the others have finished gets its own result.
 
+`Atom.Interrupt` and `Atom.Reset` don't stop a concurrent mutation's calls: the result changes at once, but the calls run on until the mutation is disposed, and a call made while they run waits for them too.
+
 </Aside>
+
+### Stopping the wait
 
 To stop waiting, pass an `AbortSignal` as the setter's second argument, `save(todo, { signal })`. Aborting stops the wait, not the call:
 
@@ -118,7 +124,7 @@ To stop the call itself, write `Atom.Interrupt`, below.
 
 <Aside type="caution" title="Use a promise mode for writes that must finish">
 
-With `"promise"` or `"promiseExit"`, a mutation still running when its component is destroyed runs to the end, because the promise keeps the atom alive, as long as its registry lives on. If the RegistryProvider that created the registry is destroyed, the call is interrupted and the promise settles as interrupted. A registry you pass in yourself is yours to dispose of; disposing of it leaves pending promises waiting. With the default mode nothing keeps the atom alive, so the registry disposes of the atom and interrupts the call. Navigating away mid-save then abandons the save.
+With the default mode, nothing holds a mutation once its component is destroyed, so navigating away mid-save interrupts the save. With `"promise"` or `"promiseExit"`, the pending promise holds the atom, so the call runs to the end, unless the `RegistryProvider` is destroyed first: then the call is interrupted and the promise settles as interrupted. A registry you pass in yourself is yours to dispose of, and disposing of it leaves pending promises waiting.
 
 To keep a mutation whatever the mode, make it with `Atom.keepAlive`, as in `Atom.fn(saveTodo).pipe(Atom.keepAlive)`. The registry then never disposes of it, so its calls finish and its last result stays.
 
@@ -126,7 +132,7 @@ To keep a mutation whatever the mode, make it with `Atom.keepAlive`, as in `Atom
 
 ### Canceling and resetting
 
-Write `Atom.Interrupt` to a mutation to interrupt the call in flight, and `Atom.Reset` to put it back to `Initial`:
+Write `Atom.Interrupt` to a mutation to interrupt the call in flight (for a `concurrent` mutation, see [Calls that overlap](#calls-that-overlap)), and `Atom.Reset` to put it back to `Initial`:
 
 ```ts
 const setSave = useAtomSet(saveAtom);
@@ -137,7 +143,7 @@ setSave(Atom.Reset);
 
 After *Cancel*, the mutation's state is a `Failure` whose cause is an interruption, so every promise waiting on it settles as interrupted: `"promise"` rejects, and `"promiseExit"` resolves with a failed `Exit`. Try it in the example above, during a save.
 
-Reset with a `"value"` setter. After a reset the state is `Initial`, which a promise would wait on forever, so the promise modes don't accept `Atom.Reset`: TypeScript rejects it, and if a call gets past the types, its promise rejects. A reset written while a promise-mode call is pending settles that promise as interrupted. To cancel a call, write `Atom.Interrupt`, as above.
+Reset with a `"value"` setter. After a reset the state is `Initial`, which a promise would wait on forever, so the promise modes don't accept `Atom.Reset`: TypeScript rejects it, and if a call gets past the types, its promise rejects. A reset written while a promise-mode call is pending settles that promise as interrupted.
 
 ## Reporting progress
 
@@ -187,9 +193,9 @@ export const uploadAtom = Atom.fn((file: File) =>
 );
 ```
 
-`fetch` can't report an upload's progress, so this uses `XMLHttpRequest`. Read the mutation with `useAtomValue`: while `current` is a `Success` with `waiting` set, `current.value.sent` and `current.value.total` say how far it has got.
+`fetch` can't report an upload's progress, so this uses `XMLHttpRequest`. Read the mutation with `useAtomValue`: while `current` is a `Success` with `waiting` set, `current.value.sent` and `current.value.total` say how far it has got. The upload listener makes a request to another origin send a CORS preflight first, so the server must answer it.
 
-Offer at least one item: a stream that ends without one ends on the previous call's value, or fails with `NoSuchElementError` if no call has succeeded yet. A new call also starts from the previous call's last value, marked `waiting`, so a second upload shows the first one's full bar until its first progress event. Writing `Atom.Interrupt` stops the stream, and its release aborts the request. The upload listener makes a request to another origin send a CORS preflight first, so the server must answer it.
+Offer at least one item: a call whose stream ends without one fails with `NoSuchElementError`, even after an earlier call succeeded, whose value stays only as the failure's previous success. A new call also starts from the previous call's last value, marked `waiting`, so a second upload shows the first one's full bar until its first progress event. Writing `Atom.Interrupt` stops the stream, and its release aborts the request.
 
 ## Refreshing what changed
 
@@ -209,7 +215,9 @@ A round trip to the server can make the page feel slow. An *optimistic update* s
 
 `Atom.optimistic` wraps the atom to update, and `Atom.optimisticFn` wraps the mutation with a `reducer` that computes the provisional value from the current value and the mutation's argument. Read the optimistic atom instead of the original, and call the wrapped mutation instead of the original one.
 
-While the mutation runs, the optimistic atom holds the reducer's value, marked `waiting`. When the mutation succeeds, the optimistic atom refreshes the original atom, so the mutation needs no `reactivityKeys` for it. When it fails, it goes back to the original atom's value, and the wrapped mutation's state is the `Failure`, so you can say what happened. As with any mutation, a second call interrupts the first. Its reducer starts from the screen, so the first change stays there until the second save finishes, then the original atom is fetched again, and the first change goes if the server never got it. The example disables its checkboxes while a save runs, so no change is lost that way.
+While the mutation runs, the optimistic atom holds the reducer's value, marked `waiting`. When the mutation succeeds, the optimistic atom refreshes the original atom, so the mutation needs no `reactivityKeys` for it. When it fails, it goes back to the original atom's value, and the wrapped mutation's state is the `Failure`, so you can say what happened.
+
+As with any mutation, a second call interrupts the first. Its reducer starts from the screen, so the first change stays there until the second save finishes, then the original atom is fetched again, and the first change goes if the server never got it. The example disables its checkboxes while a save runs, so no change is lost that way.
 
 The example fails on purpose without sending anything: its mutation checks a flag before it calls the pretend server. A real failure, such as a lost connection, rolls back the same way. It reads the same `todosAtom` as the example above, so a todo you added there shows up here.
 

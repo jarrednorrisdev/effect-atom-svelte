@@ -20,7 +20,7 @@ description: The parts of Effect these docs use, for Svelte developers who haven
 
 From here on, atoms run Effects: to fetch data, to save it, to follow a stream. You don't need to know all of Effect to use them. This page covers the parts these docs use, each with a link to [Effect's own documentation](https://effect.website/docs/v4) for the rest. If you've used Effect before, skip to [Async atoms](/async-atoms).
 
-The examples on this page run their effects through atoms, with a badge for each atom's state. [Async atoms](/async-atoms), the next page, explains how that works; here, watch the effects. The first wraps a promise API, the browser's `crypto.subtle.digest`, in an Effect. Click `MD5`, which Web Crypto doesn't support, to see a typed error.
+The examples on this page run their effects through atoms, with a badge for each atom's state. [Async atoms](/async-atoms), the next page, explains how that works; here, watch the effects. The first wraps a promise API, the browser's `crypto.subtle.digest`, in an Effect.
 
 <Example files={[{ html: hashSource, name: "hash.svelte" }]} hint="Type some text and watch the hash follow it, with the success side of the type lit up. Then click MD5: the promise rejects, the atom fails with the typed error, and the error side lights up instead."> <Hash /> </Example>
 
@@ -36,7 +36,11 @@ Effect<Success, Error, Requirements>;
 - `Error` is how it is expected to fail. `never` means it doesn't.
 - `Requirements` are the services it needs before it can run. `never` means none.
 
-Unlike a promise, an effect is lazy. Creating one runs nothing: it runs when something runs it, and it can be run again. In these docs, that something is an atom: [Async atoms](/async-atoms) says when it runs.
+Unlike a promise, an effect is lazy: creating one does no work, and each run does the work again. In these docs, atoms run effects; [Async atoms](/async-atoms) says when.
+
+The example below creates a promise and an effect that each roll a die, and runs the effect with `Effect.runPromise`.
+
+<Example files={[{ html: lazySource, name: "lazy.svelte" }]} hint="Await the promise a few times: you get the same number every time, and its die was rolled once, when the page loaded. Then run the effect a few times: each run rolls the die again."> <Lazy /> </Example>
 
 *Example* (Effects that succeed and fail)
 
@@ -54,10 +58,6 @@ const sum = Effect.gen(function* () {
   return a + b;
 }); // Effect<number, never, never>
 ```
-
-The example creates a promise and an effect when it loads, each rolling a die. The promise has already run, and awaiting it again gives the same number. The effect runs only when something runs it, here `Effect.runPromise`, and each run rolls again.
-
-<Example files={[{ html: lazySource, name: "lazy.svelte" }]} hint="Await the promise a few times: you get the same number every time, and its die was rolled once, when the page loaded. Then run the effect a few times: each run rolls the die again."> <Lazy /> </Example>
 
 Read more in [The Effect Type](https://effect.website/docs/v4/getting-started/the-effect-type) and [Using Generators](https://effect.website/docs/v4/getting-started/using-generators).
 
@@ -83,13 +83,13 @@ const getJson = (url: string) =>
   }); // Effect<any, FetchFailed, never>
 ```
 
-`try` receives an `AbortSignal`, which Effect aborts if the effect is interrupted. Pass it on, as above, and an atom that nobody reads any more cancels its request.
+Without `catch`, as in `Effect.tryPromise(() => fetch(url))`, a rejection becomes an `UnknownError`. When a promise can't reject, `Effect.promise` wraps it without an error type.
+
+`try` receives an `AbortSignal`, which Effect aborts if the effect is interrupted. Pass it on, as above, and interrupting the effect cancels the request.
 
 The example below wraps a pretend slow API that takes an `AbortSignal`, as `fetch` does, in an async atom. The atom sends the request when `<Reader>` mounts. Stop reading it before the answer arrives, and the registry interrupts the effect, which aborts the signal: the server's log shows the request being dropped.
 
 <Example files={[{ html: requestSource, name: "request.svelte" }, { html: readerSource, name: "reader.svelte" }]} hint="Turn on Read requestAtom, then turn it off before the two seconds are up: the server drops the request. Then turn it on and let it finish."> <Request /> </Example>
-
-Without `catch`, as in `Effect.tryPromise(() => fetch(url))`, a rejection becomes an `UnknownError`. When a promise can't reject, `Effect.promise` wraps it without an error type.
 
 Read more in [Creating Effects](https://effect.website/docs/v4/getting-started/creating-effects).
 
@@ -132,7 +132,7 @@ An effect can fail in three ways, and only the first is in its type:
 - *A defect*, an exception nobody expected, such as a bug that throws inside `Effect.gen` or `Effect.sync`, or an `Effect.die`.
 - *An interruption*, when something stops the effect before it finishes.
 
-A `Cause` records which of these happened. When an async atom fails, its `AsyncResult` is a `Failure` whose `cause` is a `Cause`, as in the failures above. `Cause.findErrorOption(cause)` gives the typed error, as an [`Option`](https://effect.website/docs/v4/data-types/option): `Option.isSome(error)` says whether there is one, and `error.value` is the error. `Cause.pretty(cause)` renders the whole cause as text for logs. [Errors](/errors#what-a-failure-holds) covers the rest, and how to handle each kind in a component.
+A `Cause` records which of these happened. When an atom's effect fails, the atom keeps its `Cause`, as in the failures above. `Cause.findErrorOption(cause)` gives the typed error, as an [`Option`](https://effect.website/docs/v4/data-types/option): `Option.isSome(error)` says whether there is one, and `error.value` is the error. `Cause.pretty(cause)` renders the whole cause as text for logs. [Errors](/errors#what-a-failure-holds) covers the rest, and how to handle each kind in a component.
 
 Once an effect has finished, an `Exit` says how it ended: `Exit.Success` with its value, or `Exit.Failure` with its `Cause`. It plays the part of the `{ status, value }` or `{ status, reason }` objects `Promise.allSettled` gives, but typed: an `Exit<A, E>` keeps the effect's success and error types, and never throws. You get one from `Effect.runPromiseExit`, and from a mutation's setter with `mode: "promiseExit"`, as [Mutations](/mutations#waiting-for-the-result) shows.
 

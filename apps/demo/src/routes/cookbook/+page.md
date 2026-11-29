@@ -15,6 +15,7 @@ description: Recipes for common tasks, from route params and infinite scroll to 
   import LoadCount from "./load-count.svelte";
   import loadCountSource from "./load-count.svelte?highlight";
   import loadSource from "./+page.server.ts?highlight";
+  import eventsSource from "./events.ts?highlight";
   import messagesSource from "./messages.svelte?highlight";
   import Socket from "./socket.svelte";
   import socketSource from "./socket.svelte?highlight";
@@ -32,7 +33,7 @@ description: Recipes for common tasks, from route params and infinite scroll to 
   import todosSource from "./todos.ts?highlight";
 </script>
 
-Each recipe on this page solves one common task with the pieces from the rest of the guide. The live ones call the same demo server as the [RPC](/rpc) page, so a todo you add in one shows up in the others.
+The live recipes call the same demo server as the [RPC](/rpc) page, so a todo you add in one shows up in the others.
 
 ## Queries
 
@@ -72,7 +73,7 @@ Sometimes one request needs the result of another, such as fetching a todo's det
 
 <Example files={[{ html: firstOpenSource, name: "first-open.svelte" }, { html: todosSource, name: "todos.ts" }]} hint="Click Done: the list is fetched again, then firstOpenAtom fetches the next open todo."> <FirstOpen /> </Example>
 
-`get.result` fails the atom if the list fails, so the error reaches the component without any extra code. With `suspendOnWaiting`, it waits for a list that is being fetched again, rather than using the old one. Because the atom read `todosAtom`, it runs again when the list changes. Click *Done*: the mutation invalidates `"todos"`, the list is fetched again, and the atom moves on to the next open todo.
+`get.result` fails the atom if the list fails, so the error reaches the component without any extra code. With `suspendOnWaiting`, it waits for a list that is being fetched again, rather than using the old one. Because the atom read `todosAtom`, it runs again when the list changes.
 
 If the second request only needs a value the component already has, a getter is enough: `useAtomValue(() => TodosRpc.query("getTodo", { id: selected }))`.
 
@@ -194,7 +195,7 @@ With an API that takes a cursor, build the stream with `Stream.paginate` around 
 
 A socket pushes messages whenever it likes. `Stream.callback` turns that into a stream: it hands you a queue, and you offer each message to it. An atom made from the stream holds the latest value. This one listens to server-sent events from the demo server with an `EventSource`:
 
-<Example files={[{ html: messagesSource, name: "messages.svelte" }, { html: socketSource, name: "socket.svelte" }]} hint="Click Connect: a message arrives every 600 milliseconds. Disconnect, then connect again: a new connection counts from 1."> <Socket /> </Example>
+<Example files={[{ html: messagesSource, name: "messages.svelte" }, { html: eventsSource, name: "events.ts" }, { html: socketSource, name: "socket.svelte" }]} hint="Click Connect: a message arrives every 600 milliseconds. Disconnect, then connect again: a new connection counts from 1."> <Socket /> </Example>
 
 The connection opens when something first reads `messagesAtom`. When the last reader goes, the registry stops the stream, which closes the scope, and the release closes the `EventSource`. `Stream.scan` keeps a count and the last five messages rather than only the latest. Keep such a list capped: a connection left open would otherwise grow it forever. `Atom.withServerValueInitial` keeps the connection closed on the server, where it has nothing to show.
 
@@ -239,7 +240,7 @@ Add the token to each request in the client's `transformClient`, as on [HTTP API
 
 <Example files={[{ html: authSource, name: "auth.svelte" }]} hint="Send GET /api/me: without the header, the server answers 401. Turn on Signed in and send it again: the same client now adds the header."> <Auth /> </Example>
 
-The example keeps the token in module state, which is safe only in the browser: a module-level client serves every request on the server. To send each visitor's token from the server, see [On the server](/rpc#on-the-server).
+The example keeps the token in module state, which is safe only in the browser: a module-level client serves every request on the server. To send each visitor's token from the server, see [Sending the visitor's credentials](/sveltekit#sending-the-visitors-credentials).
 
 ### Sign in again after a 401
 

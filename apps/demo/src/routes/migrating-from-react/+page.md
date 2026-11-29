@@ -20,9 +20,10 @@ effect-atom-svelte follows `@effect/atom-react`: the same atoms, the same regist
 | `useAtomSet(atom, { mode })` | The same, but the promise modes reject `Atom.Reset`: reset with a `"value"` setter. Promise setters also take `{ signal }` |
 | `useAtomSuspense(atom)`, which suspends | `useAtomSuspense(atom)`, whose `current` you `await` in markup |
 | None | `await useAtomResult(atom)` in the script |
+| None | `useForm`, for [forms](/forms) |
 | `useAtomMount`, `useAtomRefresh` | The same |
 | `useAtomSubscribe` | The same |
-| `useAtomInitialValues` | Also holds its atoms while the component lives, and gives a wrapped atom's value to its source, as `initialValues` does. See [Starting atoms from request data](/sveltekit#starting-atoms-from-request-data) |
+| `useAtomInitialValues` | Also holds its atoms while the component lives, and gives a wrapped atom's value to its source, as `initialValues` does. A value applies once while the atom is held, and again after it is disposed, where atom-react applies it once per registry; entries can take `{ skipInitialRun: true }`, through `Atom.initialValue`. See [Starting values from a component](/sveltekit#starting-values-from-a-component) |
 | `useAtomRef(ref)`, `useAtomRefPropValue(ref, prop)` | The same, read through `current` |
 | `useAtomRefProp(ref, prop)` | The same |
 
@@ -104,6 +105,7 @@ Here, `useAtomSuspense` returns a promise that you `await` in markup, inside a `
 | `useContext(RegistryContext)` | `getRegistry()` |
 | No provider: a module-level default registry, on the server too | No provider: a shared default registry in the browser, and an error on the server, so one visitor's state can't reach another's page |
 | Registry work runs on React's scheduler, at low priority. The default registry also has `defaultIdleTTL: 400` | Effect's default scheduler, and no idle TTL unless you pass `defaultIdleTTL` |
+| `RegistryProvider` disposes of its registry 500 milliseconds after it unmounts | `RegistryProvider` disposes of its registry as soon as it is destroyed |
 
 So an atom nothing reads lasts 400 milliseconds in React's default registry, but is dropped here once the current task ends. React's `RegistryProvider` has no idle TTL either, unless you pass one.
 
@@ -115,9 +117,9 @@ With React, you dehydrate a registry on the server and pass the state to a `Hydr
 
 `HydrationBoundary` exists here too, with the same `state` prop, for data that comes from a `load` function or a remote function. See [HydrationBoundary](/hydration#hydrationboundary).
 
-<Aside type="caution" title="Nothing runs again after hydration by default">
+<Aside type="caution" title="The hooks keep the server's result by default">
 
-`@effect/atom-react` runs effect and stream atoms again straight after hydration, unless their `Atom.serializable` sets `skipInitialRun: true`. Here, the hooks run nothing again unless you set `revalidateOnHydrate`. `HydrationBoundary` behaves like React's. See [Running again after hydration](/hydration#running-again-after-hydration).
+`@effect/atom-react` runs effect and stream atoms again straight after hydration, unless their `Atom.serializable` sets `skipInitialRun: true`. Here, the hooks keep the server's result unless you set `revalidateOnHydrate`, apart from [two other exceptions](/hydration#running-again-after-hydration). `HydrationBoundary` behaves like React's.
 
 </Aside>
 

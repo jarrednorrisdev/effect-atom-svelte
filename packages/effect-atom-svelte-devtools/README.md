@@ -34,7 +34,9 @@ The panel renders nothing in a production build, so leaving out the `DEV` check 
 
 In production it shows the registry of the nearest `RegistryProvider`, or the one you pass, with no picker: only development keeps the list of every provider's registry. Declarations aren't links to your editor, which only the dev server can open, and atoms have names only if `atomLabels({ builds: true })` labels the build.
 
-Closed, it's a small "Atoms" button in the corner with the registry's count. Open, drag its top line to make it taller or shorter (double-click to reset; with the keyboard, focus it and use the arrow keys), or enlarge it to most of the window; the page gets room below it while it's open, and Escape closes it while focus is inside it. It's drawn in hairlines with mono labels, in your page's colours and fonts where it has them (see [Theming](#theming)), and in zinc and amber, light or dark, where it doesn't. Its bar counts the registry's atoms, readers, updates and interruptions.
+Closed, it's a small "Atoms" button in the corner with the registry's count. Open, drag its top line to make it taller or shorter (double-click to reset; with the keyboard, focus it and use the arrow keys), or enlarge it to most of the window. The page gets room below it while it's open, and Escape closes it while focus is inside it.
+
+It's drawn in hairlines with mono labels, in your page's colors and fonts where it has them (see [Theming](#theming)), and in zinc and amber, light or dark, where it doesn't. Its bar counts the registry's atoms, readers, updates and interruptions.
 
 Alt+Shift+A opens and closes it from anywhere on the page. Set the app's own with the `shortcut` prop (`<AtomDevtools shortcut="ctrl+shift+f2" />`); whoever uses the panel can change it in its settings.
 
@@ -49,9 +51,9 @@ It follows the registry of the nearest `RegistryProvider`, or a `registry` you p
 
 ### Theming
 
-The panel takes its colours and fonts from CSS variables. It reads the ones a Tailwind or shadcn app already has, so it often matches your app with no setup:
+The panel takes its colors and fonts from CSS variables. It reads the ones a Tailwind or shadcn app already has, so it often matches your app with no setup:
 
-| Variable | What it colours or sets |
+| Variable | What it colors or sets |
 | --- | --- |
 | `--background`, `--foreground` | The panel, and its text |
 | `--muted-foreground`, `--subtle-foreground` | Quieter text: labels, notes, timestamps |
@@ -61,7 +63,7 @@ The panel takes its colours and fonts from CSS variables. It reads the ones a Ta
 | `--font-mono` | Labels, names and values |
 | `--font-serif` | The italic notes |
 
-Any it doesn't find fall back to zinc and amber, a monospace and the system serif. To give the panel colours or fonts of its own, different from the page's, set the variables on `[data-atom-devtools]`:
+Any it doesn't find fall back to zinc and amber, a monospace and the system serif. To give the panel colors or fonts of its own, different from the page's, set the variables on `[data-atom-devtools]`:
 
 ```css
 [data-atom-devtools] {
@@ -77,7 +79,8 @@ Any it doesn't find fall back to zinc and amber, a monospace and the system seri
 The graph the panel draws is also yours to use, from `effect-atom-svelte-devtools/graph`. It has no dependencies beyond Svelte, so unlike the panel it can go in production pages: the effect-atom-svelte docs draw each example's atoms with it, from an inspector scope.
 
 - `layoutGraph({ atoms, links, readers }, width)` lays atoms, the links between them and the components that read them out on tracks.
-- `<AtomGraph graph={…} />` draws a layout live. Call its `pulse(id, tone)` when an atom's value changes and `interrupt(id)` when its effect is interrupted; give it `onselect` to make atoms clickable.
+- `<AtomGraph graph={{ atoms, links, readers }} />` lays out and draws that input live. Call its `pulse(id, tone)` when an atom's value changes and `interrupt(id)` when its effect is interrupted; give it `onselect` to make atoms clickable.
+- `toneOf(state, waiting)` turns an atom's state into a pulse's tone: `"success"` for a `Success`, `"failure"` for a `Failure`, and none while it is waiting.
 - `<FrameGraph nodes={…} edges={…} />` draws nodes and edges you place yourself, on a frame's 1px lines.
 
 It reads the same variables as the panel ([Theming](#theming)) and falls back to a neutral palette.
@@ -102,17 +105,17 @@ export default defineConfig({
 });
 ```
 
-- Only the dev server applies it, unless you pass `builds: true`: then production builds are labelled too (without keeping values across reloads, which builds don't have), for a page that shows atoms' names in production.
+- Only the dev server applies it, unless you pass `builds: true`: then production builds are labeled too (without keeping values across reloads, which builds don't have), for a page that shows atoms' names in production.
 - Put it before `sveltekit()` or `svelte()`, so it sees components before they are compiled. It warns if it comes after.
 - `include` and `exclude` pick the files it labels, as Vite filter patterns. By default it labels Svelte components and JavaScript and TypeScript modules, and leaves anything in `node_modules` alone.
-- The atom is labelled in place and keeps its identity. `Atom.withLabel` would return a copy.
+- The atom is labeled in place and keeps its identity. `Atom.withLabel` would return a copy.
 - A label your code sets with `Atom.withLabel` wins. The one an `Atom.serializable` atom takes from its key (an RPC query's `AtomRpc:listTodos:home-todos`) gives way to the variable's name.
-- Members of an `Atom.family` are labelled with their argument, as `todoAtom(3)`.
+- Members of an `Atom.family` are labeled with their argument, as `todoAtom(3)`.
 - A call to a function whose name ends in `Atom` (`mapDraftAtom(key)`, `makeSessionAtom(user)`) names the atom it returns after the call and its arguments, as `mapDraftAtom({"doc":1})`. Every call's atom is named, so two atoms made for equal keys share a name: what a hand-rolled cache that keeps making new atoms looks like. A more specific label wins: a family's, a top-level variable's, or one your code set. Only plain calls count, not methods (`store.todoAtom(1)`).
-- It wraps any top-level `const x = f(...)` and checks at run time whether the value is an atom, so `runtime.atom(...)`, `TodosRpc.query(...)` and your own helpers are labelled too. Runes and `use*` hooks are left alone.
+- It wraps any top-level `const x = f(...)` and checks at run time whether the value is an atom, so `runtime.atom(...)`, `TodosRpc.query(...)` and your own helpers are labeled too. Runes and `use*` hooks are left alone.
 - An atom in a top-level object literal is named by its path: `const pair = { todosAtom: Atom.make(...) }` labels `pair.todosAtom`.
-- Inside functions, only `Atom.*` calls are labelled, so a function that makes atoms names them without every other call in it being wrapped.
-- Atoms in mdsvex (`.md`) pages aren't labelled.
+- Inside functions, only `Atom.*` calls are labeled, so a function that makes atoms names them without every other call in it being wrapped.
+- Atoms in mdsvex (`.md`) pages aren't labeled.
 - Each component's instance script also starts by naming the component (`Counter`, from `counter.svelte`), so an inspector scope (`provideInspectorScope` in `effect-atom-svelte/inspector`) can say which component reads each atom.
 
 ## State across hot reloads

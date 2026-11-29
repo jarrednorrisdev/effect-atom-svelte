@@ -23,7 +23,7 @@ You don't need `load` functions or server files for this. A component that await
 
 <Aside type="note" title="Before you start">
 
-Server rendering needs Svelte's experimental async and a `RegistryProvider` at the root. See [Installation](/installation).
+Server rendering needs a `RegistryProvider` at the root, and Svelte's experimental async if you await atoms with `useAtomResult` or `useAtomSuspense`. See [Installation](/installation).
 
 </Aside>
 
@@ -80,11 +80,11 @@ export const currentUser = AtomRef.make<{ name: string } | null>(null);
 
 Alice signs in and loads a page: the server sets `currentUser` to Alice. Bob, who isn't signed in, loads a page next. His render doesn't set the ref, so it reads Alice, and his page says "Signed in as Alice". Setting it on every request, `null` included, doesn't fix it. With async rendering, requests take turns at each `await`, so Bob's render can read the ref just after Alice's has set it.
 
-Module state is fine when it is the same for every visitor. Configuration, feature flags, constants, a cache of public data, a connection pool, a rate limiter or metrics can all live in a module. Reading shared state is fine. The danger is writing anything that belongs to one visitor or one request. Atom definitions are safe at module level for the same reason: an atom holds no value, and its values live in the request's registry.
+Module state is fine when it is the same for every visitor, such as configuration, feature flags, constants, a cache of public data, a connection pool, a rate limiter or metrics. The danger is writing anything that belongs to one visitor or one request. Atom definitions are safe at module level because an atom holds no value: its values live in the request's registry.
 
 For per-visitor state, use one of these instead:
 
-- *An atom read through the hooks.* Each request gets its own registry, so each gets its own value. Give it the request's data with `initialValues` on `RegistryProvider` (see [Registry options](/installation#registry-options)) or [`useAtomInitialValues`](/sveltekit#starting-atoms-from-request-data).
+- *An atom read through the hooks.* Each request gets its own registry, so each gets its own value. Give it the request's data with `initialValues` on `RegistryProvider` (see [Registry options](/installation#registry-options)) or [`useAtomInitialValues`](/sveltekit#starting-values-from-a-component).
 - *A ref created inside a component.* A ref made in a component's script is new for each render. Pass it down as a prop, or through context.
 - *A [scoped atom](/scoped-atoms),* for state that belongs to one part of the page, such as each open editor's draft.
 - *A write in the browser only.* Event handlers and `$effect` never run on the server, so a module-level ref they write is shared only within one visitor's tab.
@@ -101,6 +101,8 @@ A server render waits for the promises it awaits, and for nothing else. Whether 
 | `{await todos.current}` in markup, with `const todos = useAtomSuspense(atom)` in the script | Waits, unless it is inside a `<svelte:boundary>` with a `pending` snippet. |
 | `useAtomSuspense` in a component inside a boundary with `pending` | Renders the `pending` snippet, and leaves the content to the browser. |
 | `useAtomValue(atom)` | Doesn't wait, but still starts the atom. Renders whatever result the atom has when the render reaches it. |
+
+An atom nothing has started, such as an `Atom.fn` no one has called, never leaves `Initial`. On the server, `useAtomResult` and `useAtomSuspense` reject for it with an error that says so, rather than holding the response open. In the browser they wait, since something may still write it.
 
 `useAtomValue` starts the atom on the server as soon as the component sets up, so the result it renders depends on timing. Usually that is `Initial`, but if the atom finishes while the render waits on something else, it renders the value. The browser's first render usually starts from `Initial` again, so the two can disagree, and hydration can mismatch. Read data the first paint needs with one of the other hooks.
 
@@ -167,10 +169,6 @@ For an async atom, `Atom.withServerValueInitial` makes the server read it as `In
 
 In the browser, the hook runs the atom and waits for it as usual, so the component hydrates with the browser's result in place of the server's `Initial`.
 
-An atom nothing has started, such as an `Atom.fn` no one has called, never leaves `Initial` either. On the server, `useAtomResult` and `useAtomSuspense` reject for it with an error that says so, rather than holding the response open. In the browser they wait, since something may still write it.
-
-[Browser atoms](/browser) covers browser-only atoms in detail.
-
 <Example files={[{ html: serverValuesSource, name: "server-values.svelte" }]} hint="Compare each value with what the HTML has: the server rendered 1024 and Initial. Then resize the window and watch the width follow."> <ServerValues /> </Example>
 
 <Aside type="caution" title="Server values and getters">
@@ -178,3 +176,5 @@ An atom nothing has started, such as an `Atom.fn` no one has called, never leave
 A server value changes what the server renders, so the browser's first render can differ from the server's. That matters when the value picks which atom a component reads. See [A getter must pick the same atom](/hydration#a-getter-must-pick-the-same-atom).
 
 </Aside>
+
+[Browser atoms](/browser) covers browser-only atoms in detail.
