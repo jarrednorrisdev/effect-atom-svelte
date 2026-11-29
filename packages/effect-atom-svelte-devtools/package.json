@@ -1,6 +1,6 @@
 {
   "name": "effect-atom-svelte-devtools",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Developer tools for effect-atom-svelte: atom names from your source, and a live view of the registry",
   "keywords": [
     "devtools",
@@ -69,7 +69,7 @@
   },
   "peerDependencies": {
     "effect": "~4.1.0",
-    "effect-atom-svelte": "^0.5.0",
+    "effect-atom-svelte": "^0.5.1",
     "svelte": "^5.57.2",
     "vite": ">=5.0.0"
   },
