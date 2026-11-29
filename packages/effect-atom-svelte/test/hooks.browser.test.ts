@@ -312,6 +312,27 @@ describe(useAtomSet, () => {
     expect(exit).toMatchObject({ _tag: "Failure" });
   });
 
+  test("an Atom.fn that throws before returning its Effect: promiseExit resolves with the defect, promise rejects with it", async () => {
+    const bug = new Error("negative");
+    const check = Atom.fn((n: number) => {
+      if (n < 0) {
+        throw bug;
+      }
+      return Effect.succeed(n);
+    });
+    let runExit!: (n: number) => Promise<Exit.Exit<number>>;
+    let run!: (n: number) => Promise<number>;
+    await render(Harness, {
+      setup: () => {
+        runExit = useAtomSet(check, { mode: "promiseExit" });
+        run = useAtomSet(check, { mode: "promise" });
+        return () => "";
+      },
+    });
+    await expect(runExit(-1)).resolves.toStrictEqual(Exit.die(bug));
+    await expect(run(-1)).rejects.toBe(bug);
+  });
+
   test("an abort signal interrupts the waiting promise", async () => {
     const slow = Atom.fn(() => Effect.never);
     let run!: (

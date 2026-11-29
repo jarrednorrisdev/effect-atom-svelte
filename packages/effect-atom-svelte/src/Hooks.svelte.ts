@@ -755,7 +755,9 @@ export const useAtomMount = (input: AtomInput<Atom.Atom<unknown>>): void => {
  * running keeps going (send `Atom.Interrupt` to stop it). A signal that is already aborted settles
  * the call as interrupted without writing, as `fetch` does. Calls on one `Atom.fn` share its single
  * result, so a new call supersedes one in flight and every pending call resolves with the latest
- * call's result. `Atom.Reset` has no result to wait for, so these modes leave it out of their
+ * call's result. A write that throws, as an `Atom.fn` that throws before returning its Effect does,
+ * settles the call as that defect: `promiseExit` resolves with `Exit.die`, `promise` rejects with
+ * the error. `Atom.Reset` has no result to wait for, so these modes leave it out of their
  * types and reject it; reset with a `value` mode setter. A reset written while a promise-mode call
  * is pending settles that promise as interrupted. To cancel a call, send `Atom.Interrupt`.
  *
@@ -817,6 +819,8 @@ export function useAtomSet(
       registry.set(atom, updateFrom(registry.get(atom)));
     };
   }
+  const settle = (exit: Exit.Exit<unknown, unknown>) =>
+    mode === "promiseExit" ? exit : valueOrThrow(exit);
   return async (value: unknown, writeOptions?: WriteOptions) => {
     if (value === Atom.Reset) {
       // Excluded by the types: a reset result is Initial, which never settles, so the wait would
@@ -840,7 +844,13 @@ export function useAtomSet(
     } else {
       // oxlint-disable-next-line effecttsgo/global-date -- compared with an AsyncResult's timestamp, which Effect takes from Date.now
       const start = Date.now();
-      registry.set(atom, value);
+      try {
+        registry.set(atom, value);
+      } catch (error) {
+        // As an Atom.fn that throws before returning its Effect does: a defect, so promiseExit mode
+        // still resolves, with it.
+        return settle(Exit.die(error));
+      }
       // A provider disposing of its registry ends the call without a last result, so the wait ends
       // there too, as interrupted.
       const controller = new AbortController();
@@ -856,7 +866,7 @@ export function useAtomSet(
         writeOptions?.signal?.removeEventListener("abort", abort);
       }
     }
-    return mode === "promiseExit" ? exit : valueOrThrow(exit);
+    return settle(exit);
   };
 }
 

@@ -1,17 +1,20 @@
 // useForm in components: attributes, timing in the DOM, submit, lifetimes and hydration.
+import { Cause, Effect, Exit, Schema, SchemaGetter } from "effect";
 import { hydrate, unmount } from "svelte";
 import type { Component } from "svelte";
 import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
 import { commands, userEvent } from "vitest/browser";
 
+import { Form, useForm } from "../src/index.ts";
 import { useUnsavedChangesGuard } from "../src/SvelteKit.ts";
-import { makeSlowSave } from "./fixtures/form-atoms.ts";
+import { Rename, makeSlowSave } from "./fixtures/form-atoms.ts";
 import FormBilling from "./fixtures/form-billing.svelte";
 import FormDialog from "./fixtures/form-dialog.svelte";
 import FormSignIn from "./fixtures/form-sign-in.svelte";
 import FormSsr from "./fixtures/form-ssr.svelte";
 import FormTupleRow from "./fixtures/form-tuple-row.svelte";
+import Toggle from "./fixtures/toggle.svelte";
 import { sleep } from "./helpers.ts";
 import { recorded } from "./stubs/app-navigation.ts";
 
@@ -148,6 +151,124 @@ describe("lifetimes", () => {
     await expect
       .element(view.getByRole("status"))
       .toHaveTextContent("clean Success");
+  });
+});
+
+describe("a form whose RegistryProvider goes away while it submits", () => {
+  // A dialog with its own RegistryProvider, closed while its form submits: the provider disposes
+  // of its registry, which ends what the submit was waiting on.
+
+  /** Collects the page's unhandled rejections for the rest of the test; vitest then doesn't fail on them. */
+  const collectRejections = (): unknown[] => {
+    const reasons: unknown[] = [];
+    const onRejection = (event: PromiseRejectionEvent) => {
+      event.preventDefault();
+      reasons.push(event.reason);
+    };
+    window.addEventListener("unhandledrejection", onRejection);
+    onTestFinished(() => {
+      window.removeEventListener("unhandledrejection", onRejection);
+    });
+    return reasons;
+  };
+
+  const timedOut = Symbol("timed out");
+  const within = async <A>(promise: Promise<A>) =>
+    await Promise.race([
+      promise,
+      (async () => {
+        await sleep("1 second");
+        return timedOut;
+      })(),
+    ]);
+
+  const expectInterrupted = (exit: unknown) => {
+    expect(
+      Exit.isExit(exit) &&
+        Exit.isFailure(exit) &&
+        Cause.hasInterruptsOnly(exit.cause)
+    ).toBe(true);
+  };
+
+  interface Submitting {
+    readonly submit: () => Promise<Exit.Exit<unknown, unknown>>;
+    readonly validate: () => Promise<boolean>;
+    readonly submitting: boolean;
+    readonly attrs: { readonly onsubmit: (event: Event) => void };
+  }
+
+  /** Mounts the form `create` makes under a provider of its own, which `close` unmounts. */
+  const openDialog = async (create: () => Submitting) => {
+    let form!: Submitting;
+    const screen = await render(Toggle, {
+      // No registry: the provider makes its own, and disposes of it on close.
+      registry: undefined as never,
+      setup: () => {
+        form = create();
+        return () => "";
+      },
+      show: true,
+    });
+    const close = async () => {
+      await screen.rerender({ show: false });
+    };
+    return { close, form };
+  };
+
+  const renameForm = (save: ReturnType<typeof makeSlowSave>) => () =>
+    useForm(Rename, {
+      id: "rename",
+      initialValues: { title: "Feed the cat" },
+      submit: { atom: save },
+    });
+
+  test("a save in flight ends the submit as interrupted", async () => {
+    const log: string[] = [];
+    const { close, form } = await openDialog(renameForm(makeSlowSave(log)));
+    const pending = form.submit();
+    await expect.poll(() => form.submitting).toBe(true);
+    await close();
+    expectInterrupted(await within(pending));
+  });
+
+  test("closing while the form's own submit handler saves leaves no unhandled rejection", async () => {
+    const rejections = collectRejections();
+    const { close, form } = await openDialog(renameForm(makeSlowSave([])));
+    form.attrs.onsubmit(new Event("submit"));
+    await expect.poll(() => form.submitting).toBe(true);
+    await close();
+    await sleep("100 millis");
+    expect(rejections).toStrictEqual([]);
+  });
+
+  test("a submit waiting on an async check ends as interrupted, and the save never runs; validate ends false", async () => {
+    const SlowCheck = Form.make(
+      Schema.Struct({
+        title: Schema.String.pipe(
+          Schema.decode({
+            decode: SchemaGetter.checkEffect<string>(() =>
+              Effect.sleep("200 millis").pipe(Effect.as(undefined))
+            ),
+            encode: SchemaGetter.passthrough(),
+          })
+        ),
+      })
+    );
+    const log: string[] = [];
+    const { close, form } = await openDialog(() =>
+      useForm(SlowCheck, {
+        id: "rename",
+        initialValues: { title: "Feed the cat" },
+        submit: { atom: makeSlowSave(log) },
+      })
+    );
+    const pending = form.submit();
+    const validated = form.validate();
+    await close();
+    expectInterrupted(await within(pending));
+    await expect(within(validated)).resolves.toBe(false);
+    await sleep("100 millis");
+    expect(log).toStrictEqual([]);
   });
 });
 
