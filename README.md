@@ -252,7 +252,7 @@ The devtools panel and the Vite plugin that names atoms after their variables ar
 
 | Package | Supported | Notes |
 | --- | --- | --- |
-| `effect` | `~4.1.0` | Pinned to 4.1.x, not `^4.1.0`: the bindings use parts of the atom registry that aren't public API, which a minor release of `effect` can change. Load one copy of `effect` in your app: see [Two copies of effect](https://atom.jarrednorris.dev/troubleshooting#two-copies-of-effect). |
+| `effect` | `~4.1.0` | Pinned to 4.1.x, not `^4.1.0`: the bindings use parts of the atom registry that aren't public API, which a minor release of `effect` can change. A daily CI run tests each new minor release, and a release of effect-atom-svelte adds it to the range once the tests pass. For `effect` 4.0, use effect-atom-svelte 0.4 (and effect-atom-svelte-devtools 0.3). Load one copy of `effect` in your app: see [Two copies of effect](https://atom.jarrednorris.dev/troubleshooting#two-copies-of-effect). |
 | `svelte` | `^5.57.2` | `experimental.async` is needed for `useAtomSuspense` and `useAtomResult`. The other hooks work without it, on the server too. |
 | `@sveltejs/kit` | `^3.0.0` or `^2.0.0`, optional | The docs site and its tests run on SvelteKit 3. On SvelteKit 2, the `effect-atom-svelte/sveltekit` error hooks work with less detail and need `kit.experimental.handleRenderingErrors` to reach boundaries, and imports use `$lib` where the docs use `#lib`: see [Errors in boundaries](https://atom.jarrednorris.dev/sveltekit#errors-in-boundaries). `remoteQueryAtom` needs SvelteKit 3 with `experimental.remoteFunctions`. |
 
