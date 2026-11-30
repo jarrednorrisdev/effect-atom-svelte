@@ -1,5 +1,13 @@
 # effect-atom-svelte
 
+## 0.5.1
+
+### Patch Changes
+
+- 00a334e: A `HydrationBoundary` no longer runs a hydrated atom's effect again during the server render. An effect or stream atom whose `Success` or `Failure` a `load` function dehydrated now renders that result on the server without repeating the request, as it did before Effect 4.1, with or without `skipInitialRun`. A promise-encoded `Initial` (`Hydration.dehydrate(registry, { encodeInitialAs: "promise" })`) is still waited for during the render, and so is a stream's `Success` that is still waiting when read with `useAtomResult` or `useAtomSuspense` and `suspendOnWaiting: true`: the stream runs again, and the settled result is what the server renders and sends. The browser is unchanged: there, the atom runs again once read unless its `Atom.serializable` sets `skipInitialRun: true`.
+- 5c9f007: Correct the API docs that ship with the packages, as editors show them on hover, and the package READMEs. The hooks say they hold an atom, instead of "mounted" or "kept alive"; `useAtomSet` says how concurrent `Atom.fn` calls settle, and that `Atom.Interrupt` and `Atom.Reset` don't stop them; `useAtomResult` and `useAtomSuspense` say when a hydrated atom runs again in the browser, and that they must be called before a component's first `await`; `HydrationBoundary` says an effect or stream atom it hydrates runs again once read unless it sets `skipInitialRun`; and the form docs say which errors clear when. The README says only the async hooks need Svelte's experimental async. The "This atom value is read-only" error also names `useAtomResult`.
+- 68f2584: On the server, `useAtomSuspense` with `suspendOnWaiting` renders a still-waiting value from `useAtomInitialValues` as is, as `useAtomResult` already does, instead of running the atom and waiting for it. With a synchronous effect, that wait never ended and the server render hung.
+
 ## 0.5.0
 
 ### Minor Changes
