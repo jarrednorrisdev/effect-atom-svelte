@@ -102,6 +102,23 @@ A server render waits for the promises it awaits, and for nothing else. Whether 
 | `useAtomSuspense` in a component inside a boundary with `pending` | Renders the `pending` snippet, and leaves the content to the browser. |
 | `useAtomValue(atom)` | Doesn't wait, but still starts the atom. Renders whatever result the atom has when the render reaches it. |
 
+An `await` in the script holds back only the markup that uses what it declared. Svelte works out which parts of the markup depend on which `await`, and renders the rest straight away, child components included. A child that reads the same atom with `useAtomValue` renders `Initial` on the server, though its parent awaited the atom. Pass the child the value as a prop, have the child await the atom itself, or await in the parent's markup:
+
+*Example* (Holding back a child that reads the atom itself)
+
+```svelte
+<script lang="ts">
+  import { useAtomResult } from "effect-atom-svelte";
+
+  const todos = useAtomResult(todosAtom);
+</script>
+
+<!-- TodoCount reads todosAtom with useAtomValue. -->
+{#if await todos}
+  <TodoCount />
+{/if}
+```
+
 An atom nothing has started, such as an `Atom.fn` no one has called, never leaves `Initial`. On the server, `useAtomResult` and `useAtomSuspense` reject for it with an error that says so, rather than holding the response open. In the browser they wait, since something may still write it.
 
 `useAtomValue` starts the atom on the server as soon as the component sets up, so the result it renders depends on timing. Usually that is `Initial`, but if the atom finishes while the render waits on something else, it renders the value. The browser's first render usually starts from `Initial` again, so the two can disagree, and hydration can mismatch. Read data the first paint needs with one of the other hooks.
