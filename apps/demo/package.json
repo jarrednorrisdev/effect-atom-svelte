@@ -20,7 +20,7 @@
   "dependencies": {
     "@demo/domain": "workspace:*",
     "@fontsource-variable/geist": "^5.3.0",
-    "effect": "4.1.7",
+    "effect": "4.2.0",
     "effect-atom-svelte": "workspace:*",
     "motion": "^14.0.0",
     "tone": "^15.1.22"
@@ -29,7 +29,7 @@
     "@alchemy.run/cloudflare": "2.0.0-beta.87",
     "@alchemy.run/frontend-frameworks": "2.0.0-beta.87",
     "@demo/api": "workspace:*",
-    "@effect/platform-bun": "4.1.7",
+    "@effect/platform-bun": "4.2.0",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@internationalized/date": "^3.12.0",
     "@lucide/svelte": "^1.52.0",
