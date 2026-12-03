@@ -12,7 +12,7 @@ Setting up takes three steps: install the packages, turn on Svelte's experimenta
 
 ## Install the packages
 
-effect-atom-svelte needs `effect` 4.1.x alongside it. Atoms come from `effect/reactivity`, which is part of `effect` itself. The commands pin `effect@~4.1.0`: the bindings use parts of Effect's atom registry that aren't public API, and a minor release of Effect can change those without notice. So the library's peer range lists only the minor releases its tests pass on. A daily CI run tests each new one, such as 4.2, and a release of effect-atom-svelte adds it to the range once the tests pass. For Effect 4.0, use effect-atom-svelte 0.4 (and effect-atom-svelte-devtools 0.3).
+effect-atom-svelte needs `effect` 4.1.x or 4.2.x alongside it. Atoms come from `effect/reactivity`, which is part of `effect` itself. The commands pin `effect@~4.2.0`: the bindings use parts of Effect's atom registry that aren't public API, and a minor release of Effect can change those without notice. So the library's peer range lists only the minor releases its tests pass on. A daily CI run tests each new one, such as 4.3, and a release of effect-atom-svelte adds it to the range once the tests pass. For Effect 4.0, use effect-atom-svelte 0.4 (and effect-atom-svelte-devtools 0.3).
 
 <InstallCommand />
 
