@@ -1,5 +1,11 @@
 # effect-atom-svelte
 
+## 0.5.2
+
+### Patch Changes
+
+- d29afe5: Support `effect` 4.2. The peer range is now `~4.1.0 || ~4.2.0`, and the install commands pin `effect@~4.2.0`.
+
 ## 0.5.1
 
 ### Patch Changes
