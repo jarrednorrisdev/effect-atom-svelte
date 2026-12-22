@@ -1,6 +1,6 @@
 ---
 title: Cookbook
-description: Recipes for common tasks, from route params and infinite scroll to sockets and auth headers.
+description: Recipes for common tasks, from route params and infinite scroll to sockets, auth headers and sign-in with Yielded Auth.
 ---
 
 <script>
@@ -266,6 +266,225 @@ const signInOn401 = HttpClient.tap((response) =>
 Pass it as `transformClient` to `AtomHttpApi.Service`, or to `RpcClient.layerProtocolHttp` for RPC. Combine it with the token's `mapRequest` from [Auth headers](#auth-headers) using `pipe`: with `const addToken = HttpClient.mapRequest(...)`, pass `transformClient: (client) => client.pipe(addToken, signInOn401)`. The query still fails as it would have, so its component shows the failure until the navigation happens. Only the browser navigates: on the server, check the session in the `handle` hook of `hooks.server.ts`, which can redirect before the page renders. To clear what the previous visitor's atoms hold, see [Reset state when the user changes](#reset-state-when-the-user-changes).
 
 Declare the 401 as an error on the endpoint or its middleware, as `GET /api/me` does with `Unauthorized`. An `AtomHttpApi` query turns a response it can't decode into a defect, not a typed error: see [Typed errors](/http#typed-errors).
+
+## Auth libraries
+
+### Yielded Auth
+
+[Yielded Auth](https://yielded.dev/auth/) is an auth library built on Effect: sessions, passwords, passkeys and OAuth, served as an Effect `HttpApi`. Its browser client, `AuthAtom.make`, returns ordinary Effect Atom atoms. `auth.session` holds the visitor's session as an `AsyncResult`, with a `null` value when they're signed out, and `auth.signIn` and `auth.signOut` are mutations. The hooks read them as they read any atom.
+
+This recipe covers the SvelteKit side: serving Yielded Auth's routes, rendering the signed-in page on the server, and signing in and out in the browser. It starts where Yielded Auth's [getting started](https://yielded.dev/auth/guide/getting-started/) ends, with a shared contract (`AuthApi`), the server's `AppAuth` and its `AuthLive` layer.
+
+<Aside type="caution" title="Tested with a beta">
+
+This recipe was tested with `@yielded/auth` 0.1.0-beta.50, `effect` 4.2.0, effect-atom-svelte 0.5.2 and SvelteKit 3.4. Yielded Auth's API can change between betas: if a step here no longer matches, its [client guide](https://yielded.dev/auth/guide/client/) is the reference.
+
+</Aside>
+
+*Serve the routes.* Yielded Auth's routes become a web handler, and the `handle` hook passes them every request under `/auth/`. The same file builds a runtime for reading sessions elsewhere on the server. A shared memo map makes the routes and the runtime build `AuthLive` once, so they read the same session store:
+
+*Example* (Yielded Auth's routes in SvelteKit)
+
+```ts
+// src/lib/server/auth.ts
+import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
+import { dev } from "$app/env";
+import { Http } from "@yielded/auth";
+import { Layer, ManagedRuntime } from "effect";
+import { HttpRouter } from "effect/http";
+
+import { AppAuth, AuthLive } from "./auth-setup.ts";
+
+// Secure cookies need HTTPS, so development turns them off, which also drops
+// the cookie name's __Host- prefix.
+const secure = !dev;
+export const sessionCookie = secure
+  ? "__Host-effect-auth-session"
+  : "effect-auth-session";
+
+const memoMap = Layer.makeMemoMapUnsafe();
+
+export const runtime = ManagedRuntime.make(AuthLive, { memoMap });
+
+const http = Http.make(AppAuth, {
+  origin: dev ? "http://localhost:5173" : "https://app.example.com",
+  cookie: { secure },
+});
+
+export const authHandler = HttpRouter.toWebHandler(
+  http.routes().pipe(
+    Layer.provide(AuthLive),
+    Layer.provide(NodeHttpServer.layerHttpServices)
+  ),
+  { memoMap }
+);
+```
+
+```ts
+// src/hooks.server.ts
+import type { Handle } from "@sveltejs/kit/hooks";
+
+import { authHandler } from "#lib/server/auth.ts";
+
+export const handle: Handle = ({ event, resolve }) =>
+  event.url.pathname.startsWith("/auth/")
+    ? authHandler.handler(event.request)
+    : resolve(event);
+```
+
+*Read the session on the server.* For the first page to render signed in, the server reads the visitor's session from their cookie. Yielded Auth's `getSession` works only inside its own HTTP middleware, which a SvelteKit page doesn't run in, so call `verifySession` with the cookie's value instead. It fails with `SessionInvalid` for a cookie that has expired or been signed out, which the query turns into `null`. A remote query does the reading: SvelteKit writes its result into the page, so the browser doesn't ask for it again.
+
+*Example* (The visitor's session from their cookie)
+
+```ts
+// src/lib/session.remote.ts
+import { getRequestEvent, query } from "$app/server";
+import { Effect, Redacted, Schema } from "effect";
+
+import { AuthApi } from "#lib/auth-contract.ts";
+import { AppAuth } from "#lib/server/auth-setup.ts";
+import { runtime, sessionCookie } from "#lib/server/auth.ts";
+
+const Session = AuthApi.actions.getSession.route.operation.rpc.successSchema;
+
+export const getInitialSession = query(async () => {
+  const credential = getRequestEvent().cookies.get(sessionCookie);
+  if (credential === undefined) return null;
+
+  return runtime.runPromise(
+    Effect.gen(function* () {
+      const auth = yield* AppAuth;
+      const session = yield* auth
+        .verifySession(Redacted.make(credential))
+        .pipe(Effect.catchTag("SessionInvalid", () => Effect.succeed(null)));
+      return yield* Schema.encodeEffect(Session)(session);
+    })
+  );
+});
+```
+
+The result is written into the page, where any script can read it. It holds only the public session, which Yielded Auth treats as display data, not proof of who the visitor is.
+
+*Make the atoms for each visitor.* `AuthAtom.make` takes the session as its `initialSession`, so on the server each request needs atoms of its own: module-level atoms would serve one visitor's session to the next, as [Module state is shared between visitors](/server-rendering#module-state-is-shared-between-visitors) explains. Make them in a component and pass them down through context. The client needs a full URL, so it takes the page's origin:
+
+*Example* (Auth atoms in context)
+
+```ts
+// src/lib/auth.ts
+import { Atom as AuthAtom, Client } from "@yielded/auth";
+import { createContext } from "svelte";
+
+import { AuthApi } from "./auth-contract.ts";
+
+export const makeAuth = (origin: string, initialSession: unknown) =>
+  AuthAtom.make(Client.make(AuthApi, { baseUrl: origin }), { initialSession });
+
+export const [getAuth, setAuth] = createContext<ReturnType<typeof makeAuth>>();
+```
+
+```svelte
+<!-- src/routes/auth-provider.svelte -->
+<script lang="ts">
+  import { page } from "$app/state";
+  import { useAtomResult } from "effect-atom-svelte";
+  import { untrack, type Snippet } from "svelte";
+
+  import { makeAuth, setAuth } from "#lib/auth.ts";
+
+  const { initialSession, children }: { initialSession: unknown; children: Snippet } =
+    $props();
+
+  const auth = makeAuth(page.url.origin, untrack(() => initialSession));
+  setAuth(auth);
+  const ready = useAtomResult(auth.runtime);
+</script>
+
+<!-- The children render once the client has started, so they read the session. -->
+{#if await ready}
+  {@render children()}
+{/if}
+```
+
+```svelte
+<!-- src/routes/+layout.svelte -->
+<script lang="ts">
+  import { RegistryProvider } from "effect-atom-svelte";
+
+  import { getInitialSession } from "#lib/session.remote.ts";
+
+  import AuthProvider from "./auth-provider.svelte";
+
+  const { children } = $props();
+</script>
+
+<RegistryProvider>
+  <AuthProvider initialSession={await getInitialSession()}>
+    {@render children()}
+  </AuthProvider>
+</RegistryProvider>
+```
+
+Two details matter here:
+
+- *The layout awaits in its markup, not its script.* A context set after an `await` in a component's script doesn't reach its children, which then fail with `missing_context`. Awaiting the session in the markup, and setting the context in a component that has it as a prop, keeps `setAuth` ahead of any `await`.
+- *The provider awaits the client in its markup too.* `useAtomResult(auth.runtime)` starts Yielded Auth's client, which reads the session it was given, and `{#if await ready}` renders the children only once it has. A top-level `await useAtomResult(...)` in the script isn't enough. On the server, that `await` holds back only markup that uses what it declared, and `{@render children()}` uses none of it, so a page would read the session before the client had started, and a signed-in visitor would get the sign-in form. See [What the render waits for](/server-rendering#what-the-render-waits-for).
+
+Awaiting in a component needs Svelte's async mode: see [Turn on async mode](/installation#turn-on-async-mode). Remote functions need `experimental: { remoteFunctions: true }`, as in [Setting up an app](/sveltekit#setting-up-an-app).
+
+*Use the session in a page.* `getAuth()` returns the atoms, and the hooks do the rest:
+
+*Example* (Signing in and out)
+
+```svelte
+<script lang="ts">
+  import { useAtom, useAtomValue } from "effect-atom-svelte";
+
+  import { getAuth } from "#lib/auth.ts";
+
+  const auth = getAuth();
+  const session = useAtomValue(auth.session);
+  const signIn = useAtom(auth.signIn);
+  const signOut = useAtom(auth.signOut);
+
+  // Initial appears only after signing out or a failed sign-in, which both
+  // end signed out, so it shows as signed out rather than as loading.
+  const user = $derived(
+    session.current._tag === "Success" ? session.current.value : null
+  );
+
+  let email = $state("");
+  let password = $state("");
+</script>
+
+{#if session.current._tag === "Failure"}
+  <p role="alert">Couldn't check your session.</p>
+{:else if user === null}
+  <form
+    onsubmit={(event) => {
+      event.preventDefault();
+      signIn.current = { email, password };
+    }}
+  >
+    <input type="email" bind:value={email} />
+    <input type="password" bind:value={password} />
+    <button disabled={signIn.current.waiting}>Sign in</button>
+  </form>
+{:else}
+  <p>Hello, {user.claims.displayName}</p>
+  <button
+    disabled={signOut.current.waiting}
+    onclick={() => (signOut.current = undefined)}
+  >
+    Sign out
+  </button>
+{/if}
+```
+
+The session the server rendered stays `waiting` until the browser checks it with Yielded Auth's server, once per page load. Its value is there the whole time, so read `.value` and don't treat `waiting` as loading. After a sign-out or a failed sign-in, Yielded Auth briefly sets the session back to `Initial` while it checks again. That's why the page treats `Initial` as signed out: a loading state there would flash.
+
+Leave the auth atoms out of [`HydrationBoundary`](/hydration#hydrationboundary). The session reaches the browser through `initialSession`, and Yielded Auth's docs warn against hydrating its atoms any other way.
+
+Without async mode, read the session in the root layout's `+layout.server.ts`, with the same code as the remote query, and pass `data.initialSession` to `AuthProvider`. Drop `ready` and its `{#if}`, and render the children directly. The server still renders the session today, because Yielded Auth's client starts at once, but Yielded Auth doesn't promise that. A client that took a moment to start would give a signed-in visitor the sign-in form in the server's HTML, until the browser caught up.
 
 ## Structuring an app
 
