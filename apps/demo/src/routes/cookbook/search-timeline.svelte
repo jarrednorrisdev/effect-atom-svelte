@@ -97,12 +97,12 @@
 
 <div class="search-timeline">
   <p class="counts">
-    <span
-      ><FlashValue data-testid="search-keys" value={keys} /> key presses</span
-    >
-    <span
-      ><FlashValue data-testid="search-runs" value={searches} /> searches</span
-    >
+    <span>
+      <FlashValue data-testid="search-keys" value={keys} /> key presses
+    </span>
+    <span>
+      <FlashValue data-testid="search-runs" value={searches} /> searches
+    </span>
   </p>
   <Timeline
     data-testid="search-timeline"

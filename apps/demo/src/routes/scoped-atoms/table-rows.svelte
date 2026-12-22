@@ -31,7 +31,8 @@
               (table.current = {
                 ...table.current,
                 expanded: open ? undefined : row.id,
-              })}
+              })
+            }
           >
             {open ? "▾" : "▸"}
           </button>
@@ -60,7 +61,9 @@
       </tr>
     {/if}
   {:else}
-    <tr><td class="text-muted-foreground" colspan="99">No matches.</td></tr>
+    <tr>
+      <td class="text-muted-foreground" colspan="99">No matches.</td>
+    </tr>
   {/each}
 </tbody>
 

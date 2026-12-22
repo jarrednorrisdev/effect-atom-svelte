@@ -46,9 +46,9 @@
   </div>
   {#snippet pending()}
     <p>
-      <ResultChip kind="message" label="getTodo" tone="running"
-        >Loading…</ResultChip
-      >
+      <ResultChip kind="message" label="getTodo" tone="running">
+        Loading…
+      </ResultChip>
     </p>
   {/snippet}
 </svelte:boundary>

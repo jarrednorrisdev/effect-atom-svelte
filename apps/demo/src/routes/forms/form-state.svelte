@@ -62,9 +62,9 @@
     <dd>
       <StateBadge data-testid="state-result" {result} />
       {#if claimed && result._tag === "Initial"}
-        <span class="muted" data-testid="state-claimed"
-          >claimed by mapError, so it's on the field instead</span
-        >
+        <span class="muted" data-testid="state-claimed">
+          claimed by mapError, so it's on the field instead
+        </span>
       {/if}
     </dd>
   </dl>

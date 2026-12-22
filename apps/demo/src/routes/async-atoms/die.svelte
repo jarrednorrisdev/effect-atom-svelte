@@ -58,9 +58,9 @@
       <span data-testid="die-failure">The die fell off the table.</span>
     </ResultChip>
   {:else}
-    <ResultChip kind="message" label="dieAtom" tone="running"
-      >Rolling…</ResultChip
-    >
+    <ResultChip kind="message" label="dieAtom" tone="running">
+      Rolling…
+    </ResultChip>
   {/if}
   <StateBadge data-testid="die-state" result={die.current} />
 </div>

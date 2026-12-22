@@ -28,7 +28,8 @@
       class="w-full"
       data-testid="autosave-draft"
       placeholder="A note"
-      rows="2"></textarea>
+      rows="2"
+    ></textarea>
     {#snippet actions()}
       <button aria-pressed={withGet} onclick={() => (withGet = !withGet)}>
         Read with get

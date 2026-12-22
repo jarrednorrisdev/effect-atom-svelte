@@ -45,9 +45,9 @@
 <p data-testid="todos">{describe(todos.current)}</p>
 <button onclick={refresh}>useAtomRefresh</button>
 <button onclick={() => getTodos().refresh()}>getTodos().refresh()</button>
-<button onclick={() => getTodos().set(["set by the page"])}
-  >getTodos().set()</button
->
+<button onclick={() => getTodos().set(["set by the page"])}>
+  getTodos().set()
+</button>
 <button onclick={() => addTodo(next("single-flight"))}>addTodo</button>
 <button onclick={() => addTodoRequested(next("requested")).updates(getTodos())}>
   addTodoRequested

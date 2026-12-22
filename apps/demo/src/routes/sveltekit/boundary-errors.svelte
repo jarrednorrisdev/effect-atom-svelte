@@ -73,9 +73,9 @@
     <span data-testid="boundary-todo">{await todo.current}</span>
   </ResultChip>
   {#snippet pending()}
-    <ResultChip kind="message" label="todoAtom" tone="running"
-      >Loading…</ResultChip
-    >
+    <ResultChip kind="message" label="todoAtom" tone="running">
+      Loading…
+    </ResultChip>
   {/snippet}
   {#snippet failed(error)}
     {const { message, tag } = $derived(error as App.Error)}

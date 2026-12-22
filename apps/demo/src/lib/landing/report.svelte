@@ -33,9 +33,9 @@
   let shown = $state(false);
 </script>
 
-<button aria-pressed={shown} onclick={() => (shown = !shown)}
-  >Show the report</button
->
+<button aria-pressed={shown} onclick={() => (shown = !shown)}>
+  Show the report
+</button>
 <!-- The hook holds reportAtom only while this markup reads it. -->
 {#if shown}
   <div class="mt-3">

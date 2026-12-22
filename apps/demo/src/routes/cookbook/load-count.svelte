@@ -24,7 +24,8 @@
       <FlashValue
         data-testid="load-live-count"
         value={todos.current.value.length}
-      /> todos
+      />
+      todos
     {:else}
       <span aria-busy="true">Loading…</span>
     {/if}

@@ -59,9 +59,9 @@
     bind:value={title}
     data-testid="create-read-title"
   />
-  <button data-cue="start" disabled={result.current.waiting}
-    >Create and read</button
-  >
+  <button data-cue="start" disabled={result.current.waiting}>
+    Create and read
+  </button>
   <button onclick={() => (title = "x".repeat(70))} type="button">
     Paste a long title
   </button>

@@ -51,9 +51,9 @@
   <span>
     <FlashValue
       data-testid="feed-count"
-      value={feed.current._tag === "Success"
-        ? feed.current.value.items.length
-        : 0}
+      value={
+        feed.current._tag === "Success" ? feed.current.value.items.length : 0
+      }
     />
     of {total} entries loaded
   </span>

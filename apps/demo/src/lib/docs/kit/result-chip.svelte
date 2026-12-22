@@ -114,7 +114,10 @@
   >
     <span class="content">{@render children()}</span>
     {#if duration !== undefined && tone === "running"}
-      <span aria-hidden="true" class="progress" style:--duration="{duration}ms"
+      <span
+        aria-hidden="true"
+        class="progress"
+        style:--duration="{duration}ms"
       ></span>
     {/if}
   </span>

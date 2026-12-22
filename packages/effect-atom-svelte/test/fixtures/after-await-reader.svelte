@@ -18,16 +18,14 @@
   $effect.pre(() => record("suspense", suspended));
 </script>
 
-<output
-  >{kept.current._tag === "Success"
-    ? kept.current.value
-    : kept.current._tag}</output
->
-<output
-  >{afterAwait.current._tag === "Success"
+<output>
+  {kept.current._tag === "Success" ? kept.current.value : kept.current._tag}
+</output>
+<output>
+  {afterAwait.current._tag === "Success"
     ? afterAwait.current.value
-    : afterAwait.current._tag}</output
->
-<output
-  >{suspended._tag === "Success" ? suspended.value : suspended._tag}</output
->
+    : afterAwait.current._tag}
+</output>
+<output>
+  {suspended._tag === "Success" ? suspended.value : suspended._tag}
+</output>

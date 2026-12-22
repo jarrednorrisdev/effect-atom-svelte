@@ -41,9 +41,7 @@
 </script>
 
 <Cue cue="tick" on={received.count} />
-<p>
-  <FlashValue data-testid="socket-count" value={received.count} /> messages
-</p>
+<p><FlashValue data-testid="socket-count" value={received.count} /> messages</p>
 <ol class="flex list-none flex-wrap gap-1.5 p-0" data-testid="socket-messages">
   <!-- Keyed by arrival: the server numbers its messages again after a reconnect. -->
   {#each received.latest as message (message.n)}

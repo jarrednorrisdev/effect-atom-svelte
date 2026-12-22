@@ -48,9 +48,13 @@
     −1
   </button>
   <FlashValue {...rest} value={format(value)} />
-  <button aria-label="{label}: add 1" data-cue="up" onclick={() => (value += 1)}
-    >+1</button
+  <button
+    aria-label="{label}: add 1"
+    data-cue="up"
+    onclick={() => (value += 1)}
   >
+    +1
+  </button>
   <button
     aria-label="{label}: add 10"
     data-cue="up"

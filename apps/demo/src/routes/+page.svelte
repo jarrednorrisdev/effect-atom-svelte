@@ -169,10 +169,10 @@
         "shared-effect"
       )}
       <p class="text-muted-foreground mt-4">
-        In one component, <code class="font-mono text-[0.9em]"
-          >Effect.runPromise</code
-        > is enough. Once a second component needs the result, you want one run, shared,
-        and a way to run it again for both.
+        In one component,
+        <code class="font-mono text-[0.9em]">Effect.runPromise</code> is enough.
+        Once a second component needs the result, you want one run, shared, and
+        a way to run it again for both.
       </p>
       <p class="text-muted-foreground mt-4">
         An atom gives you that. It's defined once, in a plain module, and any
@@ -209,14 +209,14 @@
         <code class="font-mono text-[0.9em]">Effect.runPromise</code> throws, so
         a component gets an <code class="font-mono text-[0.9em]">unknown</code>.
         An atom holds an
-        <code class="font-mono text-[0.9em]">AsyncResult</code> instead, with the
-        error typed by the effect.
+        <code class="font-mono text-[0.9em]">AsyncResult</code> instead, with
+        the error typed by the effect.
       </p>
       <p class="text-muted-foreground mt-4">
         Here the type comes from the server's RPC schema, so the component
         matches on
-        <code class="font-mono text-[0.9em]">TodoNotFound</code> instead of guessing
-        from whatever was thrown.
+        <code class="font-mono text-[0.9em]">TodoNotFound</code> instead of
+        guessing from whatever was thrown.
       </p>
       {@render links([
         { href: "/errors", title: "Errors" },
@@ -246,10 +246,10 @@
       <p class="text-muted-foreground mt-4">
         When the last component reading an atom goes away, its finalizers run,
         and its effect is interrupted if it is still running: a request is
-        canceled, a stream stops, a socket closes. With one component, an <code
-          class="font-mono text-[0.9em]">$effect</code
-        >'s teardown does this. When several share the work, the registry counts
-        the readers for you.
+        canceled, a stream stops, a socket closes. With one component, an
+        <code class="font-mono text-[0.9em]">$effect</code>'s teardown does
+        this. When several share the work, the registry counts the readers for
+        you.
       </p>
       <p class="text-muted-foreground mt-4">
         The trade-off: an atom nothing reads loses its value, unless you keep it
@@ -281,19 +281,18 @@
         "typed-backend"
       )}
       <p class="text-muted-foreground mt-4">
-        If your server speaks Effect RPC or <code class="font-mono text-[0.9em]"
-          >HttpApi</code
-        >,
+        If your server speaks Effect RPC or
+        <code class="font-mono text-[0.9em]">HttpApi</code>,
         <code class="font-mono text-[0.9em]">AtomRpc</code> and
-        <code class="font-mono text-[0.9em]">AtomHttpApi</code> turn it into atoms
-        for queries and mutations, using the server's own schemas, with no fetch layer
-        to write.
+        <code class="font-mono text-[0.9em]">AtomHttpApi</code> turn it into
+        atoms for queries and mutations, using the server's own schemas, with no
+        fetch layer to write.
       </p>
       <p class="text-muted-foreground mt-4">
-        Tag a query with a key such as <code class="font-mono text-[0.9em]"
-          >"todos"</code
-        >. When a mutation with the same key succeeds, the query fetches again,
-        and every atom derived from it follows, here
+        Tag a query with a key such as
+        <code class="font-mono text-[0.9em]">"todos"</code>. When a mutation
+        with the same key succeeds, the query fetches again, and every atom
+        derived from it follows, here
         <code class="font-mono text-[0.9em]">openCountAtom</code>. The registry
         tracks those links for you: the mutation names only its key, not the
         queries or what derives from them.
@@ -311,7 +310,9 @@
         graph={false}
         cap={17}
         files={[{ html: todoListSource, name: "todo-list.svelte" }]}
-        hint={'Add a todo, or click a todo\'s checkbox: the mutation invalidates "todos", todosAtom fetches again, and openCountAtom, derived from it, follows.'}
+        hint={
+          'Add a todo, or click a todo\'s checkbox: the mutation invalidates "todos", todosAtom fetches again, and openCountAtom, derived from it, follows.'
+        }
       >
         <TodoList />
       </Example>
@@ -333,17 +334,17 @@
       </h2>
       <p class="text-muted-foreground mt-3">
         Install the package, turn on Svelte's async mode and put one provider in
-        your root layout. If you have used <code class="font-mono text-[0.9em]"
-          >@effect/atom-react</code
-        >, you already know the atoms; only the hooks change.
+        your root layout. If you have used
+        <code class="font-mono text-[0.9em]">@effect/atom-react</code>, you
+        already know the atoms; only the hooks change.
       </p>
       <div class="mt-6 flex flex-wrap gap-3">
-        <Button class="px-4" href="/installation"
-          >Installation <ArrowRightIcon /></Button
-        >
-        <Button class="px-4" href="/first-atom" variant="outline"
-          >Your first atom</Button
-        >
+        <Button class="px-4" href="/installation">
+          Installation <ArrowRightIcon />
+        </Button>
+        <Button class="px-4" href="/first-atom" variant="outline">
+          Your first atom
+        </Button>
         <Button class="px-4" href="/migrating-from-react" variant="ghost">
           Coming from React
         </Button>
@@ -393,8 +394,10 @@
             <li>
               <a
                 class="text-muted-foreground hover:text-brand-text"
-                href={item.href}>{item.title}</a
+                href={item.href}
               >
+                {item.title}
+              </a>
             </li>
           {/each}
         </ul>
@@ -409,10 +412,12 @@
       effect-atom-svelte is a community project by
       <a
         class="underline underline-offset-4"
-        href="https://github.com/jarrednorrisdev">Jarred Norris</a
-      >, MIT licensed. It is not part of Effect and is not made or endorsed by
-      the Effect team. It is at 0.x, so a minor release can change its API: see
-      the
+        href="https://github.com/jarrednorrisdev"
+      >
+        Jarred Norris
+      </a>, MIT licensed. It is not part of Effect and is not made or endorsed
+      by the Effect team. It is at 0.x, so a minor release can change its API:
+      see the
       <a class="underline underline-offset-4" href={changelogUrl}>changelog</a>.
       The docs are also Markdown, for AI assistants:
       <a class="underline underline-offset-4" href="/llms.txt">llms.txt</a>.

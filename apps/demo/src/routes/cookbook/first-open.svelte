@@ -49,7 +49,8 @@
       <button
         disabled={toggling.current.waiting || firstOpen.current.waiting}
         onclick={() =>
-          toggle({ payload: { id: todo.id }, reactivityKeys: ["todos"] })}
+          toggle({ payload: { id: todo.id }, reactivityKeys: ["todos"] })
+        }
       >
         Done
       </button>

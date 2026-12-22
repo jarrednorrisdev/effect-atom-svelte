@@ -112,9 +112,8 @@
             </span>
             <span class="text">{row.text}</span>
             <span class="kind">
-              {row.kind}, {row.reason === "Fail"
-                ? "in the error type"
-                : "not in the type"}
+              {row.kind},
+              {row.reason === "Fail" ? "in the error type" : "not in the type"}
             </span>
           </li>
         {/each}

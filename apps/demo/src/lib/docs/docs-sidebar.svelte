@@ -56,9 +56,9 @@
         {#each nav as section, index (section.title)}
           <Sidebar.Group class="docs-group px-4 py-5">
             <Sidebar.GroupLabel class="docs-label mb-2 h-auto gap-2.5 px-0">
-              <span aria-hidden="true" class="text-brand-text tabular-nums"
-                >{String(index + 1).padStart(2, "0")}</span
-              >
+              <span aria-hidden="true" class="text-brand-text tabular-nums">
+                {String(index + 1).padStart(2, "0")}
+              </span>
               {section.title}
             </Sidebar.GroupLabel>
             <Sidebar.GroupContent>
@@ -71,9 +71,9 @@
                     >
                       {#snippet child({ props })}
                         <a
-                          aria-current={page.url.pathname === item.href
-                            ? "page"
-                            : undefined}
+                          aria-current={
+                            page.url.pathname === item.href ? "page" : undefined
+                          }
                           href={item.href}
                           {...props}
                         >

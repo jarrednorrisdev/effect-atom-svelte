@@ -48,16 +48,20 @@
   class="effect-type not-prose"
   data-testid="effect-type"
   data-tag={result._tag}
-  >{#if name}<span class="muted">{name}:&nbsp;</span>{/if}<span class="muted"
-    >Effect&lt;</span
-  ><span class="side success">{success}</span><span class="muted">{", "}</span
-  >{#each members as member, index (member)}{#if index > 0}<span class="muted"
-        >{" | "}</span
-      >{/if}<span
-      class={["side", member === failed && "failed"]}
-      data-member={member}>{member}</span
-    >{/each}<span class="muted">&gt;</span></code
 >
+  {#if name}<span class="muted">{name}:&nbsp;</span>{/if}<span class="muted">
+    Effect&lt;
+  </span><span class="side success">{success}</span><span class="muted">
+    {", "}
+  </span>{#each members as member, index (member)}
+    {#if index > 0}<span class="muted">{" | "}</span>{/if}<span
+      class={["side", member === failed && "failed"]}
+      data-member={member}
+    >
+      {member}
+    </span>
+  {/each}<span class="muted">&gt;</span>
+</code>
 
 <style>
   .effect-type {

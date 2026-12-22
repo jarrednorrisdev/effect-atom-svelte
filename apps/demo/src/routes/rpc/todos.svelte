@@ -100,9 +100,9 @@
         data-testid="rpc-draft"
         placeholder="New todo"
       />
-      <button data-testid="rpc-add" disabled={creating.current.waiting}
-        >Add</button
-      >
+      <button data-testid="rpc-add" disabled={creating.current.waiting}>
+        Add
+      </button>
     </form>
     <p class="flex flex-wrap items-center gap-2">
       <button onclick={() => (draft = "x".repeat(70))} type="button">

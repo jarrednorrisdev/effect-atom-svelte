@@ -29,9 +29,11 @@
 {/snippet}
 
 <PageDescription
-  description={module.name === "index"
-    ? "The API reference for effect-atom-svelte: its entry points, and every export with its signature and examples."
-    : `The ${title} module in the effect-atom-svelte API reference: every export, with its signature and examples.`}
+  description={
+    module.name === "index"
+      ? "The API reference for effect-atom-svelte: its entry points, and every export with its signature and examples."
+      : `The ${title} module in the effect-atom-svelte API reference: every export, with its signature and examples.`
+  }
 />
 
 <div class="prose prose-effect max-w-none">
@@ -51,17 +53,21 @@
     {@render section("entry-points", "Entry points")}
     <p>
       An app imports from these entry points, the <code>exports</code> in the
-      package's
-      <code>package.json</code>:
+      package's <code>package.json</code>:
     </p>
     <table>
       <thead>
-        <tr><th>Import from</th><th>What it has</th></tr>
+        <tr>
+          <th>Import from</th>
+          <th>What it has</th>
+        </tr>
       </thead>
       <tbody>
         {#each module.entryPoints as entry (entry.from)}
           <tr>
-            <td><a href={entry.href}><code>{entry.from}</code></a></td>
+            <td>
+              <a href={entry.href}><code>{entry.from}</code></a>
+            </td>
             <td>{@html entry.summary}</td>
           </tr>
         {/each}
@@ -89,8 +95,9 @@
       {/if}
       {#each entry.examples as example, index (index)}
         <p>
-          <strong>Example</strong
-          >{#if example.title}&nbsp;({example.title}){/if}
+          <strong>Example</strong>{#if example.title}
+            &nbsp;({example.title})
+          {/if}
         </p>
         {@html example.html}
       {/each}
@@ -108,15 +115,20 @@
     </p>
     <table>
       <thead>
-        <tr><th>Module</th><th>Guide</th><th>Source</th></tr>
+        <tr>
+          <th>Module</th>
+          <th>Guide</th>
+          <th>Source</th>
+        </tr>
       </thead>
       <tbody>
         {#each group.modules as entry (entry.name)}
           <tr id={entry.name}>
             <td><code>{entry.name}</code></td>
             <td>
-              {#if entry.guide}<a href={entry.guide.href}>{entry.guide.title}</a
-                >{/if}
+              {#if entry.guide}
+                <a href={entry.guide.href}>{entry.guide.title}</a>
+              {/if}
             </td>
             <td><a href={entry.source}>{group.from}/{entry.name}.ts</a></td>
           </tr>
@@ -129,8 +141,8 @@
 
 {#snippet since(entry: { since: string; stability?: string | undefined })}
   <p class="text-muted-foreground text-sm">
-    Since v{entry.since}{#if entry.stability}&ensp;·&ensp;{capitalize(
-        entry.stability
-      )}{/if}
+    Since v{entry.since}{#if entry.stability}
+      &ensp;·&ensp;{capitalize(entry.stability)}
+    {/if}
   </p>
 {/snippet}

@@ -76,11 +76,11 @@
   {@attach change}
 >
   <span aria-hidden="true" class="icon"></span>
-  <span
-    >{result._tag}{tone === "interrupted" ? ", interrupted" : ""}{result.waiting
+  <span>
+    {result._tag}{tone === "interrupted" ? ", interrupted" : ""}{result.waiting
       ? ", waiting"
-      : ""}</span
-  >
+      : ""}
+  </span>
 </output>
 
 <style>

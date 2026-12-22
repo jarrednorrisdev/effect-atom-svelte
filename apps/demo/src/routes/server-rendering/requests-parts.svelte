@@ -30,10 +30,8 @@
     <Arrow both direction="down" label="every request" pulse={added} />
     <Part code data-testid="module-state" label="addedRef" tone="idle">
       <p class="m-0">
-        Module state: <FlashValue
-          aria-label="Added in all requests"
-          value={added}
-        />
+        Module state:
+        <FlashValue aria-label="Added in all requests" value={added} />
         added in all requests
       </p>
     </Part>

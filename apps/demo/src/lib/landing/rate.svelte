@@ -15,7 +15,8 @@
 
 <svelte:boundary>
   <p class="m-0">
-    1 EUR = <FlashValue data-testid="{name}-rate" value={await rate.current} /> USD
+    1 EUR =
+    <FlashValue data-testid="{name}-rate" value={await rate.current} /> USD
   </p>
   <button class="mt-3" onclick={refresh}>Refresh</button>
   {#snippet pending()}

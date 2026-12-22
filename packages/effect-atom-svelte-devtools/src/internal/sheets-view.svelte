@@ -150,35 +150,31 @@
         <h3 class="key">VALUES</h3>
         <p class="states">
           {#each states as [state, count] (state)}
-            <span
-              ><b>{count}</b> {state === "Value" ? "plain values" : state}</span
-            >
+            <span>
+              <b>{count}</b> {state === "Value" ? "plain values" : state}
+            </span>
           {/each}
         </p>
         <p class="caption">
-          {model.totals.plumbing} of the {model.totals.atoms} atoms are plumbing:
-          made by a runtime, a mutation or a store rather than declared by the app.
-          They have no label, and the sheets and graph {showPlumbing
-            ? "show them, last"
-            : "leave them out"}. Counts of computations and updates start when
-          the panel does.
+          {model.totals.plumbing} of the {model.totals.atoms} atoms are
+          plumbing: made by a runtime, a mutation or a store rather than
+          declared by the app. They have no label, and the sheets and graph
+          {showPlumbing ? "show them, last" : "leave them out"}. Counts of
+          computations and updates start when the panel does.
         </p>
       </section>
     {:else}
       <header class="strip">
         <span><b>SHEET {pad(number)}</b> OF {pad(sheets.length)}</span>
-        <span
-          >{current.live
-            ? current.plumbing
-              ? "PLUMBING"
-              : "ATOM"
-            : "REMOVED"}</span
-        >
+        <span>
+          {current.live ? (current.plumbing ? "PLUMBING" : "ATOM") : "REMOVED"}
+        </span>
       </header>
 
       <section class="value block">
         <h3 class="key">
-          VALUE{#if current.state._tag !== "Value"}<span
+          VALUE{#if current.state._tag !== "Value"}
+            <span
               class={[
                 "badge",
                 {
@@ -188,8 +184,11 @@
                     current.state._tag === "Success" && !current.state.waiting,
                   waiting: current.state.waiting,
                 },
-              ]}>{stateText(current.state)}</span
-            >{/if}
+              ]}
+            >
+              {stateText(current.state)}
+            </span>
+          {/if}
         </h3>
         {#if current.hasValue}
           <pre>{detail(current.value)}</pre>
@@ -205,9 +204,11 @@
             <p class="caption">Nothing: it is a source.</p>
           {:else}
             <ul>
-              {#each current.parents as id (id)}<li>
+              {#each current.parents as id (id)}
+                <li>
                   {@render link(id)}
-                </li>{/each}
+                </li>
+              {/each}
             </ul>
           {/if}
         </section>
@@ -217,9 +218,11 @@
             <p class="caption">No atom reads it.</p>
           {:else}
             <ul>
-              {#each current.children as id (id)}<li>
+              {#each current.children as id (id)}
+                <li>
                   {@render link(id)}
-                </li>{/each}
+                </li>
+              {/each}
             </ul>
           {/if}
         </section>
@@ -227,7 +230,8 @@
 
       <section class="block">
         <h3 class="key">
-          LATELY · {current.builds} COMPUTATIONS, {current.updates} UPDATES, {current.interruptions}
+          LATELY · {current.builds} COMPUTATIONS, {current.updates} UPDATES,
+          {current.interruptions}
           INTERRUPTIONS
         </h3>
         {#if recent.length === 0}
@@ -238,10 +242,11 @@
               <li class={{ alert: entry.tag === "Interrupted" }}>
                 <span class="when">{time(entry)}</span>
                 <span class="what">{verbs[entry.tag]}</span>
-                <span class="detail"
-                  >{entry.detail}{#if entry.source}
-                    ({entry.source}){/if}</span
-                >
+                <span class="detail">
+                  {entry.detail}{#if entry.source}
+                    ({entry.source})
+                  {/if}
+                </span>
               </li>
             {/each}
           </ol>
@@ -260,8 +265,10 @@
                 class="link"
                 onclick={() => void openInEditor(place)}
                 title="Open {place.file}:{place.line} in the editor"
-                type="button">{shortPlace(place)}</button
+                type="button"
               >
+                {shortPlace(place)}
+              </button>
             {:else}
               <span title="{place.file}:{place.line}">{shortPlace(place)}</span>
             {/if}

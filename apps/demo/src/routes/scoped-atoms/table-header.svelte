@@ -41,18 +41,20 @@
     </th>
     {#each table.current.columns as column (column.key)}
       <th
-        aria-sort={table.current.sort === column.key
-          ? table.current.descending
-            ? "descending"
-            : "ascending"
-          : undefined}
+        aria-sort={
+          table.current.sort === column.key
+            ? table.current.descending
+              ? "descending"
+              : "ascending"
+            : undefined
+        }
         class={column.format ? "text-right" : "text-left"}
       >
         <button class="sort" onclick={() => sortBy(column.key)}>
           {column.label}
-          {#if table.current.sort === column.key}{table.current.descending
-              ? "↓"
-              : "↑"}{/if}
+          {#if table.current.sort === column.key}
+            {table.current.descending ? "↓" : "↑"}
+          {/if}
         </button>
       </th>
     {/each}

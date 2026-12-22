@@ -52,7 +52,11 @@
     {#if lane !== undefined}<span class="lane">{lane}</span>{/if}
     <div class="track-box">
       <ol aria-label={lane ?? "Timeline"} class="track">
-        {#each entries.filter((entry) => lane === undefined || entry.lane === lane) as entry (entry.id)}
+        {#each
+          entries.filter(
+            (entry) => lane === undefined || entry.lane === lane
+          ) as entry (entry.id)
+        }
           <li
             class="dot"
             data-tone={entry.tone}

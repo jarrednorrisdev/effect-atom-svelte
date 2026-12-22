@@ -25,26 +25,28 @@
   <p class="knows-title">What the form knows</p>
   <table>
     <thead>
-      <tr
-        ><th>field</th><th>latest check</th><th>touched</th
-        ><th>on screen</th></tr
-      >
+      <tr>
+        <th>field</th>
+        <th>latest check</th>
+        <th>touched</th>
+        <th>on screen</th>
+      </tr>
     </thead>
     <tbody>
       {#each Object.entries(fields) as [name, field] (name)}
         <tr data-testid="knows-{name}">
           <td><code>{name}</code></td>
-          <td class={field.issue ? "bad" : "ok"}
-            >{field.issue ?? "passes"}</td
-          >
+          <td class={field.issue ? "bad" : "ok"}>
+            {field.issue ?? "passes"}
+          </td>
           <td>{field.touched ? "yes" : "no"}</td>
-          <td
-            >{field.error
+          <td>
+            {field.error
               ? "shown"
               : field.issue
                 ? "hidden"
-                : "—"}</td
-          >
+                : "—"}
+          </td>
         </tr>
       {/each}
     </tbody>
@@ -53,8 +55,10 @@
     <code>form.valid</code>:
     <span
       class={valid ? "ok" : "bad"}
-      data-testid="knows-valid">{valid}</span
+      data-testid="knows-valid"
     >
+      {valid}
+    </span>
   </p>
 </section>
 

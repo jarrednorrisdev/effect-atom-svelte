@@ -54,9 +54,9 @@
         variant="line"
       >
         {#each managers as name (name)}
-          <Tabs.Trigger class="example-tab after:hidden" value={name}
-            >{name}</Tabs.Trigger
-          >
+          <Tabs.Trigger class="example-tab after:hidden" value={name}>
+            {name}
+          </Tabs.Trigger>
         {/each}
       </Tabs.List>
     </div>

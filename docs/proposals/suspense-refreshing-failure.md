@@ -23,8 +23,10 @@ A refreshing `Success` resolving straight away is the point of the default: the 
     onclick={() => {
       refresh();
       reset();
-    }}>Try again</button
+    }}
   >
+    Try again
+  </button>
 {/snippet}
 ```
 

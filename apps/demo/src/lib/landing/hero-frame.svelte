@@ -126,9 +126,9 @@
     <!-- Row 1: labels. -->
     <div bind:contentRect={labelsRect} class="row labels">
       <div class="cell">
-        <span aria-hidden="true">A</span><span
-          >One Effect → one atom → every component that reads it</span
-        >
+        <span aria-hidden="true">A</span><span>
+          One Effect → one atom → every component that reads it
+        </span>
       </div>
       <div class="cell hidden lg:flex">
         <span aria-hidden="true">B</span><span>When to reach for atoms</span>

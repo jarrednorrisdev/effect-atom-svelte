@@ -51,8 +51,10 @@
         aria-expanded={sidebar.openMobile}
         aria-label="Docs menu"
         onclick={() => sidebar.toggle()}
-        type="button"><MenuIcon aria-hidden="true" class="size-4" /></button
+        type="button"
       >
+        <MenuIcon aria-hidden="true" class="size-4" />
+      </button>
     </div>
     <div class="start">
       <div class="cell brand">
@@ -67,9 +69,9 @@
     <div class="tools">
       <!-- The landing page's way into the docs, beside the search. -->
       {#if landing}
-        <a class="cell docs-link" href="/introduction"
-          >Docs <ArrowRightIcon aria-hidden="true" class="size-3.5" /></a
-        >
+        <a class="cell docs-link" href="/introduction">
+          Docs <ArrowRightIcon aria-hidden="true" class="size-3.5" />
+        </a>
       {/if}
       <div class="cell search">
         <SearchButton />

@@ -30,8 +30,12 @@
     cartAtom: <FlashValue aria-label="Request {id} cart" value={cart.current} />
   </p>
   <p class="mt-2 mb-0">
-    <button aria-label="Add to cart in Request {id}" data-cue="up" onclick={add}
-      >Add to cart</button
+    <button
+      aria-label="Add to cart in Request {id}"
+      data-cue="up"
+      onclick={add}
     >
+      Add to cart
+    </button>
   </p>
 </Part>

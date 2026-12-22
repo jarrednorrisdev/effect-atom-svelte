@@ -126,9 +126,9 @@
         {/each}
       </ul>
     {:else if todos.current._tag === "Failure"}
-      <ResultChip kind="message" tone="failure"
-        >Couldn't reach the server</ResultChip
-      >
+      <ResultChip kind="message" tone="failure">
+        Couldn't reach the server
+      </ResultChip>
     {/if}
   </Part>
   <Part code label="openCountAtom">
