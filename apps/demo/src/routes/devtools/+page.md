@@ -88,6 +88,8 @@ Render `<AtomDevtools />` inside your `RegistryProvider`, behind `import.meta.en
 
 Vite replaces `import.meta.env.DEV` with `false` in a build, so the import is left out of production. SvelteKit's `dev` would leave the panel's code in the build, unused.
 
+If your app turns on Svelte's experimental async, Svelte 5.62 and later warns that `{#await}` is deprecated. The warning is harmless here: the block still works.
+
 Closed, the panel is an *Atoms* button in the corner with the registry's count of atoms. Open, it docks along the bottom of the window, and the page gets room below it. Drag its top line to resize it, or enlarge it to most of the window. Its bar counts the registry's atoms, readers, updates and interruptions.
 
 *Alt+Shift+A* opens and closes it from anywhere on the page. Pass `shortcut` to give your app another default:

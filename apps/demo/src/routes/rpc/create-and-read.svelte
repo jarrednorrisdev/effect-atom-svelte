@@ -77,7 +77,7 @@
   <StateBadge data-testid="create-read-state" result={result.current} />
 </p>
 {#if result.current._tag === "Success"}
-  {@const todo = result.current.value}
+  {const todo = $derived(result.current.value)}
   <ResultChip kind="message" label="createAndReadAtom" tone="success">
     <span data-testid="create-read">Todo {todo.id}: {todo.title}</span>
   </ResultChip>

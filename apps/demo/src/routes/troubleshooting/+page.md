@@ -85,7 +85,7 @@ On the server, `useAtomResult` or `useAtomSuspense` read an atom whose result is
 
 ### "got no value from the server, so it runs again in the browser"
 
-A `useAtomResult` or `useAtomSuspense` call came after a top-level `await` in its component's script, where Svelte has stopped hydrating, so it missed the result the server sent. Call it before the first `await`, and await several hooks together with `Promise.all`. See [Call hooks before the first await](/hydration#call-hooks-before-the-first-await). The warning is shown in development only.
+A `useAtomResult` or `useAtomSuspense` call came after a top-level `await` in its component's script, where Svelte before 5.62 no longer reads the results the server sent. Upgrade Svelte to 5.62 or later, or call the hook before the first `await`, awaiting several together with `Promise.all`. See [Hooks after an await](/hydration#hooks-after-an-await). The warning is shown in development only.
 
 ### "read a remoteQueryAtom on the server before its query returned"
 

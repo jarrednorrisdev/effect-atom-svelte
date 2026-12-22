@@ -407,7 +407,7 @@
 
 {#if enabled && mounted && model}
   <!-- data-atom-devtools: where an app sets the panel's own colours and fonts (README, Theming). -->
-  <div class="devtools" class:dark data-atom-devtools>
+  <div class={["devtools", { dark }]} data-atom-devtools>
     {#if open}
       <!-- A region of the page, not a modal: the page stays usable with it open. Escape from anything
            in it closes it. -->
@@ -462,7 +462,8 @@
           <span class="cell count"
             >Updates <b>{pad(model.totals.updates)}</b></span
           >
-          <span class="cell count" class:alert={model.totals.interruptions > 0}
+          <span
+            class={["cell count", { alert: model.totals.interruptions > 0 }]}
             >Interrupted <b>{pad(model.totals.interruptions)}</b></span
           >
           {#if registries.length > 1}

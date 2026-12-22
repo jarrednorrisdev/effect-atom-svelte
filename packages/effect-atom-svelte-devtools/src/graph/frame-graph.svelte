@@ -92,9 +92,7 @@
   {@attach draw}
   aria-hidden="true"
   bind:contentRect={rect}
-  class="graph"
-  class:drawn
-  class:interactive
+  class={["graph", { drawn, interactive }]}
 >
   {#if width}
     {#each edges as edge, index (edge.id ?? index)}

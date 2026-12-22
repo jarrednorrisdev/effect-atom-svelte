@@ -76,7 +76,7 @@
       </ResultChip>
       {#snippet failed(error, reset)}
         <!-- What SvelteKit's handleError hook kept: the tag, but not the id. -->
-        {@const kept = error as App.Error}
+        {const kept = $derived(error as App.Error)}
         <ResultChip kind="message" tone="failure">
           <span data-testid="places-boundary">{kept.tag}</span>
         </ResultChip>
@@ -99,7 +99,7 @@
 
   <Part code label="includeFailure">
     <svelte:boundary>
-      {@const result = await inPlace.current}
+      {const result = $derived(await inPlace.current)}
       {#if result._tag === "Success"}
         <ResultChip kind="message" tone="success">
           <span data-testid="places-in-place">{result.value}</span>

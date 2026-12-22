@@ -194,7 +194,7 @@
 {#snippet code(entry: ExampleFile)}
   <!-- Highlighted at build time by vite/highlight.ts from the example's own files, copy button
        included. Capped lines stay in the page, so search and the copy button still see them. -->
-  {@const capped = long(entry) && !expanded}
+  {const capped = $derived(long(entry) && !expanded)}
   <div
     class="source"
     data-capped={capped || undefined}

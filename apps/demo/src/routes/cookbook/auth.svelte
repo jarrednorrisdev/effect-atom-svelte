@@ -67,7 +67,7 @@
       </span>
     </ResultChip>
   {:else if me.current._tag === "Failure"}
-    {@const error = Cause.findErrorOption(me.current.cause)}
+    {const error = $derived(Cause.findErrorOption(me.current.cause))}
     <!-- Unauthorized is the endpoint's typed error, a 401. -->
     {#if Option.isSome(error)}
       <ResultChip kind="message" label="401 Unauthorized" tone="failure">

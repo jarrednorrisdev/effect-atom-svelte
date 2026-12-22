@@ -599,46 +599,74 @@ describe("hydrating server output", () => {
       );
     });
 
-    // Pins today's behavior. Svelte's hydratable reads the server's values only while it is
-    // hydrating, and it stops hydrating at a component script's first await, so a hook called after
-    // one gets no seed: its atom runs in the browser like one without a serialization key, and the
-    // component keeps the server's markup until it has the browser's result. The development build
-    // warns, once per key, and not for a later render that reads the same keys (JND-96).
-    test("a hook called after a top-level await gets no seed, and warns", async () => {
-      resetRevalidate();
+    const missedSeeds = () => {
       const warn = vi.spyOn(console, "warn").mockReturnValue(undefined);
       onTestFinished(() => {
         warn.mockRestore();
       });
-      const missed = () =>
-        warn.mock.calls.filter(([message]) =>
-          String(message).includes("got no value from the server")
-        );
+      return () =>
+        warn.mock.calls
+          .map(([message]) => String(message))
+          .filter((message) =>
+            message.includes("got no value from the server")
+          );
+    };
+
+    // Needs Svelte 5.62 (sveltejs/svelte#19698): before it, hydratable stopped reading the server's
+    // values at a component script's first await (JND-96).
+    test("hooks called after a top-level await use the server's results", async () => {
+      resetRevalidate();
+      const missed = missedSeeds();
       const target = await hydrateFromServer(
         "/test/fixtures/ssr-after-await.svelte",
         SsrAfterAwait
       );
 
-      await expect.poll(outputs(target)).toStrictEqual(["server", "browser"]);
-      expect(revalidateSeen).toStrictEqual({
-        "after-await": ["browser"],
-        kept: ["server"],
-      });
-      expect(revalidateComputed).toStrictEqual(["after-await"]);
-      expect(missed()).toHaveLength(1);
-      expect(String(missed()[0]?.[0])).toContain('"revalidate-after-await"');
-
-      // As after client-side navigation: the server's values are still on the page, but each key
-      // has had its chance.
-      const again = await render(SsrAfterAwait);
       await expect
-        .poll(() =>
-          [...again.container.querySelectorAll("output")].map(
-            (o) => o.textContent
-          )
-        )
-        .toStrictEqual(["browser", "browser"]);
+        .poll(() => revalidateSeen)
+        .toStrictEqual({
+          "after-await": ["server"],
+          kept: ["server"],
+          suspense: ["server"],
+        });
+      expect(outputs(target)()).toStrictEqual(["server", "server", "server"]);
+      await sleep(afterSweep);
+      expect(revalidateComputed).toStrictEqual([]);
+      expect(missed()).toStrictEqual([]);
+    });
+
+    // What an older Svelte does to a hook after an await: the page has the server's value, but
+    // hydratable doesn't return it. Mounting without hydrating does the same on any version.
+    test("a hook that misses the server's result warns, once per key", async () => {
+      resetRevalidate();
+      const missed = missedSeeds();
+      const page = Object.getOwnPropertyDescriptor(globalThis, "__svelte");
+      onTestFinished(() => {
+        if (page) {
+          Object.defineProperty(globalThis, "__svelte", page);
+        } else {
+          Reflect.deleteProperty(globalThis, "__svelte");
+        }
+      });
+      Object.defineProperty(globalThis, "__svelte", {
+        configurable: true,
+        value: { h: new Map([["revalidate-after-await", "sent"]]) },
+        writable: true,
+      });
+
+      const mountAndUnmount = async () => {
+        const screen = await render(SsrAfterAwait);
+        await expect
+          .poll(outputs(screen.container))
+          .toStrictEqual(["browser", "browser", "browser"]);
+        await screen.unmount();
+      };
+      await mountAndUnmount();
       expect(missed()).toHaveLength(1);
+      await mountAndUnmount();
+      expect(missed()).toHaveLength(1);
+      expect(missed()[0]).toContain('"revalidate-after-await"');
+      expect(missed()[0]).toContain("upgrade svelte");
     });
   });
 

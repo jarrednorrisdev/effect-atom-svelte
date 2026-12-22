@@ -86,7 +86,7 @@
 </p>
 <Parts columns={2}>
   {#each stores as { draft, id, name }, index (id)}
-    {@const atoms = made[index]?.size ?? 0}
+    {const atoms = $derived(made[index]?.size ?? 0)}
     <!-- More atoms than keys: some key's earlier atom is still stored, but nothing can reach it. -->
     <Part code label={name} tone={atoms > keys.size ? "failure" : "idle"}>
       <textarea

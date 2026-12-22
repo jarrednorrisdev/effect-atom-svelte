@@ -68,7 +68,7 @@
   <StateBadge data-testid="add-state" result={creating.current} />
 </p>
 {#if creating.current._tag === "Success"}
-  {@const todo = creating.current.value}
+  {const todo = $derived(creating.current.value)}
   <ResultChip kind="message" label="createAtom" tone="success">
     <span data-testid="add-created">#{todo.id} {todo.title}</span>
   </ResultChip>

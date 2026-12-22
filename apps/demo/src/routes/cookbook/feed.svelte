@@ -61,7 +61,7 @@
 </p>
 <ul class="h-48 overflow-y-auto rounded-md border" data-testid="feed">
   {#if feed.current._tag === "Success"}
-    {@const { done, items } = feed.current.value}
+    {const { done, items } = $derived(feed.current.value)}
     {#each items as entry (entry)}<li>{entry}</li>{/each}
     {#if done}
       <li>That's everything.</li>

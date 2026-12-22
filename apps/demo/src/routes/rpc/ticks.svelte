@@ -44,7 +44,7 @@
   <StateBadge result={ticks.current} />
 </p>
 {#if ticks.current._tag === "Success" && !restarting}
-  {@const { done, items } = ticks.current.value}
+  {const { done, items } = $derived(ticks.current.value)}
   <!-- Each pull's numbers together: wait before a pull and several arrive at once. -->
   <Chunks data-testid="ticks" end={done ? "done" : undefined} {items} />
 {:else}

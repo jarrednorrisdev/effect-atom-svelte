@@ -47,10 +47,17 @@
   // Marks the page as hydrated, for the e2e tests: input typed before hydration can be lost.
   // The atom devtools, for visitors to watch the examples' atoms: loaded once the page is idle, so
   // they cost the page's first load nothing.
-  let devtools =
-    $state<Promise<typeof import("effect-atom-svelte-devtools")>>();
-  const load = () => {
-    devtools = import("effect-atom-svelte-devtools");
+  let AtomDevtools =
+    $state.raw<
+      (typeof import("effect-atom-svelte-devtools"))["AtomDevtools"]
+    >();
+  const load = async () => {
+    try {
+      ({ AtomDevtools } = await import("effect-atom-svelte-devtools"));
+    } catch {
+      // A failed download leaves the page without them: a lost connection, or a reload while it is
+      // in flight, which WebKit cancels.
+    }
   };
 
   onMount(() => {
@@ -187,15 +194,9 @@
   </Sidebar.Provider>
   <!-- The atom devtools, in production too: the site shows its own atoms (/devtools). Not on
        phones, which have no room for the panel. -->
-  {#if devtools}
-    {#await devtools then { AtomDevtools }}
-      <div class="hidden md:contents">
-        <AtomDevtools production />
-      </div>
-    {:catch}
-      <!-- A failed download leaves the page without them: a lost connection, or a reload while
-           it is in flight, which WebKit cancels. Without this block, Svelte rethrows the
-           rejection as an uncaught error. -->
-    {/await}
+  {#if AtomDevtools}
+    <div class="hidden md:contents">
+      <AtomDevtools production />
+    </div>
   {/if}
 </RegistryProvider>

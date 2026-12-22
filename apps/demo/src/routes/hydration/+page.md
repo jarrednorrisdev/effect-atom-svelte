@@ -124,7 +124,7 @@ The encoded results are plain text in the page's HTML, where anyone who gets the
 
 `useAtomResult` and `useAtomSuspense` do the work. On the server, each one waits for the atom's result and hands it to Svelte's `hydratable`, which writes it into the page. In the browser, the same hook finds the result there and puts it in the registry before the atom computes, so the atom's effect never runs.
 
-Only those two hooks send results, and only when they are called before the script's first `await`: see [Call hooks before the first await](#call-hooks-before-the-first-await). `useAtomValue` takes no part in hydration, so an atom read only with it is computed again in the browser. It can also cost a second fetch when another component reads the same atom with one of the two hooks: the `useAtomValue` read can start the atom in the browser before the server's result arrives. Read server-rendered data with `useAtomResult` or `useAtomSuspense` everywhere it appears, including small parts of the page such as a header's badge. In development, the server warns once per serialization key when `useAtomValue` or `useAtom` reads a serializable async atom that is still running and that the page doesn't send.
+Only those two hooks send results. Before Svelte 5.62, they also had to be called before the script's first `await`: see [Hooks after an await](#hooks-after-an-await). `useAtomValue` takes no part in hydration, so an atom read only with it is computed again in the browser. It can also cost a second fetch when another component reads the same atom with one of the two hooks: the `useAtomValue` read can start the atom in the browser before the server's result arrives. Read server-rendered data with `useAtomResult` or `useAtomSuspense` everywhere it appears, including small parts of the page such as a header's badge. In development, the server warns once per serialization key when `useAtomValue` or `useAtom` reads a serializable async atom that is still running and that the page doesn't send.
 
 The server sends nothing, and the browser computes the atom, when:
 
@@ -142,29 +142,29 @@ The example reads three atoms that record where they ran. All three were in the 
 
 <Example files={[{ html: travelSource, name: "travel.svelte" }]} hint="Compare In the HTML with the result now: only the first row still has the server's result. Open another page from the sidebar and come back: all three run in the browser, as only the first page load is hydrated."> <Travel /> </Example>
 
-## Call hooks before the first await
+## Hooks after an await
 
-Svelte reads the results in the page only while it is hydrating, and in a component whose script has a top-level `await`, hydrating stops at that `await`. As of November 2026, this is an open Svelte bug, with a fix proposed in [sveltejs/svelte#18927](https://github.com/sveltejs/svelte/pull/18927). A hook called after it gets nothing from the server: its atom runs again in the browser, and the page keeps the server's HTML until the browser's result arrives.
+A hook called after a top-level `await` in the script gets the server's result like any other. This needs Svelte 5.62 or later.
 
-Call every `useAtomResult` and `useAtomSuspense` before the script's first `await`. To wait for several results, await them together:
+Hooks awaited one after another still load one after another on the server, which holds up the page. When the atoms don't depend on each other, await them together:
 
 ```svelte
 <script lang="ts">
   import { useAtomResult } from "effect-atom-svelte";
 
-  // Both get the server's result.
+  // Both load at the same time.
   const [todos, user] = await Promise.all([
     useAtomResult(todosAtom),
     useAtomResult(userAtom),
   ]);
-
-  // Not like this: userAtom runs again in the browser.
-  // const todos = await useAtomResult(todosAtom);
-  // const user = await useAtomResult(userAtom);
 </script>
 ```
 
-`useAtomSuspense` returns its promise without waiting, so a `useAtomSuspense` call is only affected if an `await` comes before it in the script. In development, a hook that misses the server's result warns in the browser's console, naming the atom's serialization key.
+<Aside type="note" title="Before Svelte 5.62">
+
+Older versions of Svelte stop reading the results in the page at a script's first top-level `await` ([sveltejs/svelte#18936](https://github.com/sveltejs/svelte/issues/18936)). A hook called after it gets nothing from the server: its atom runs again in the browser, and the page keeps the server's HTML until the browser's result arrives. Upgrade Svelte, or call every `useAtomResult` and `useAtomSuspense` before the first `await`, as above. In development, a hook that misses the server's result warns in the browser's console, naming the atom's serialization key.
+
+</Aside>
 
 ## Running again after hydration
 

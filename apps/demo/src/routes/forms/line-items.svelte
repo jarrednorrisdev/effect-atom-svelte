@@ -29,8 +29,10 @@
     <!-- Keyed by item.key, which stays with the item when it
          moves, and so do its errors. -->
     {#each items.items as item (item.key)}
-      {@const name = item.fields.field("name")}
-      {@const quantity = item.fields.field("quantity")}
+      {const name = $derived(item.fields.field("name"))}
+      {const quantity = $derived(
+        item.fields.field("quantity")
+      )}
       <li
         class="flex flex-wrap items-center gap-1"
         data-testid="order-item"
@@ -84,7 +86,7 @@
   </p>
 </form>
 {#if form.lastSubmitted._tag === "Some"}
-  {@const order = form.lastSubmitted.value.decoded}
+  {const order = $derived(form.lastSubmitted.value.decoded)}
   <ResultChip kind="message" label="decoded" tone="success">
     <span data-testid="order-placed">
       {order.items.map(line).join(", ")}

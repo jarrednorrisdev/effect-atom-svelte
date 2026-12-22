@@ -78,7 +78,7 @@
     >
   {/snippet}
   {#snippet failed(error)}
-    {@const { message, tag } = error as App.Error}
+    {const { message, tag } = $derived(error as App.Error)}
     <ResultChip kind="message" label="failed snippet" tone="failure">
       <span data-testid="boundary-failed">
         {#if tag === "TodoNotFound"}

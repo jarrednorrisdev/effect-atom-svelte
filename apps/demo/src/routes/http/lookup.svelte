@@ -51,9 +51,9 @@
 </p>
 
 <svelte:boundary>
-  {@const result = await todo.current}
+  {const result = $derived(await todo.current)}
   <!-- $effect.pending() counts the boundary's unfinished awaits: the next todo. -->
-  {@const busy = $effect.pending() > 0}
+  {const busy = $derived($effect.pending() > 0)}
   <p>
     {#if result._tag === "Success"}
       <ResultChip

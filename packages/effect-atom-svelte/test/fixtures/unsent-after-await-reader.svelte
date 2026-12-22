@@ -4,7 +4,7 @@
   import { defectAtom } from "./unsent-seed.ts";
 
   const kept = await useAtomResult(keptAtom);
-  // After the first await: no seed, but the server sent none for a defect either.
+  // After the first await, where a hook can miss its seed: the server sent none for a defect.
   const defect = await useAtomResult(defectAtom);
 </script>
 
