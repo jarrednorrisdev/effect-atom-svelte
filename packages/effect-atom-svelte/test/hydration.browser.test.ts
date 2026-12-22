@@ -163,13 +163,14 @@ describe("HydrationBoundary", () => {
       }
       return source;
     });
-    const served = Hydration.dehydrate(
-      AtomRegistry.make({
-        initialValues: sources.map(
-          (source) => [source, AsyncResult.success("from the server")] as const
-        ),
-      })
-    );
+    const server = AtomRegistry.make({
+      initialValues: sources.map(
+        (source) => [source, AsyncResult.success("from the server")] as const
+      ),
+    });
+    const served = Hydration.dehydrate(server);
+    // So the delayed runs it started never finish: they'd count as the browser's.
+    server.dispose();
     expect(served).toHaveLength(2);
     swrComputed.length = 0;
     const screen = await render(Hydrate, {
