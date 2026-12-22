@@ -125,6 +125,8 @@ export const test = base.extend<
             "--port",
             new URL(web).port,
             "--strictPort",
+            // Vite otherwise refuses a second preview of the site, and each worker runs its own.
+            "--bypass-lock",
           ],
           {
             cwd: demoDir,

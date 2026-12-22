@@ -59,9 +59,9 @@
   {:else}
     <ol
       aria-labelledby="{id}-label"
-      style:grid-template-rows={reserve
-        ? `repeat(${max}, minmax(1lh, auto))`
-        : undefined}
+      style:grid-template-rows={
+        reserve ? `repeat(${max}, minmax(1lh, auto))` : undefined
+      }
     >
       {#each shown as entry (entry.id)}
         <li

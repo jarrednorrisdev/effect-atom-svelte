@@ -127,8 +127,10 @@
   <Sidebar.Provider class="flex-col">
     <a
       class="focus:bg-background focus:ring-ring sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:px-3 focus:py-2 focus:ring-2"
-      href="#content">Skip to content</a
+      href="#content"
     >
+      Skip to content
+    </a>
     <SiteHeader />
     {#if landing}
       <!-- The sidebar is only the small screens' drawer here, opened from the header. -->
@@ -165,13 +167,15 @@
                   effect-atom-svelte is a community project by
                   <a
                     class="underline underline-offset-4"
-                    href="https://github.com/jarrednorrisdev">Jarred Norris</a
-                  >, MIT licensed. It is not part of Effect and is not made or
-                  endorsed by the Effect team. The docs are also Markdown, for
-                  AI assistants:
-                  <a class="underline underline-offset-4" href="/llms.txt"
-                    >llms.txt</a
-                  >.
+                    href="https://github.com/jarrednorrisdev"
+                  >
+                    Jarred Norris
+                  </a>, MIT licensed. It is not part of Effect and is not made
+                  or endorsed by the Effect team. The docs are also Markdown,
+                  for AI assistants:
+                  <a class="underline underline-offset-4" href="/llms.txt">
+                    llms.txt
+                  </a>.
                 </footer>
               </div>
             </div>

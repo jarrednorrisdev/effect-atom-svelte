@@ -62,7 +62,7 @@ jobs:
     runs-on: ubuntu-latest
     # The image CI's check job uses, with all three browsers: see ci.yml.
     container:
-      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
       options: --user 1001
     timeout-minutes: 20
     strategy:

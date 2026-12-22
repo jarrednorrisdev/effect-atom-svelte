@@ -5,8 +5,8 @@
   const result = useAtomValue(reactiveQuery);
 </script>
 
-<output
-  >{result.current._tag === "Success"
+<output>
+  {result.current._tag === "Success"
     ? result.current.value
-    : result.current._tag}</output
->
+    : result.current._tag}
+</output>

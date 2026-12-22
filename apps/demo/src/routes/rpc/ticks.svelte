@@ -33,9 +33,11 @@
 
 <p class="flex flex-wrap items-center gap-2">
   <button
-    disabled={ticks.current._tag !== "Success" ||
+    disabled={
+      ticks.current._tag !== "Success" ||
       ticks.current.value.done ||
-      ticks.current.waiting}
+      ticks.current.waiting
+    }
     onclick={() => pull()}
   >
     Pull next
@@ -48,7 +50,7 @@
   <!-- Each pull's numbers together: wait before a pull and several arrive at once. -->
   <Chunks data-testid="ticks" end={done ? "done" : undefined} {items} />
 {:else}
-  <ResultChip kind="message" label="ticksAtom" tone="running"
-    >Starting…</ResultChip
-  >
+  <ResultChip kind="message" label="ticksAtom" tone="running">
+    Starting…
+  </ResultChip>
 {/if}

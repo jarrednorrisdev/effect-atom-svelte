@@ -24,7 +24,8 @@
   <button
     aria-pressed={todo.current.done}
     onclick={() =>
-      (todo.current = { ...todo.current, done: !todo.current.done })}
+      (todo.current = { ...todo.current, done: !todo.current.done })
+    }
   >
     Done
   </button>

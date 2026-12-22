@@ -180,9 +180,9 @@
     variant="line"
   >
     {#each files as entry (entry.name)}
-      <Tabs.Trigger class="example-tab after:hidden" value={entry.name}
-        >{entry.name}</Tabs.Trigger
-      >
+      <Tabs.Trigger class="example-tab after:hidden" value={entry.name}>
+        {entry.name}
+      </Tabs.Trigger>
     {/each}
   </Tabs.List>
 {/snippet}

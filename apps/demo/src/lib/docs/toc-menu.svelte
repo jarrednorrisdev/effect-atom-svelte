@@ -25,14 +25,15 @@
     class="toc-menu bg-background sticky top-14 z-[16] -mt-10 mb-8 border-b text-sm xl:hidden"
   >
     <summary class="flex h-11 cursor-pointer list-none items-center gap-2">
-      <span class="text-navigation-heading font-semibold whitespace-nowrap"
-        >On this page</span
-      >
+      <span class="text-navigation-heading font-semibold whitespace-nowrap">
+        On this page
+      </span>
       <ChevronRightIcon
         class="toc-menu-chevron text-muted-foreground size-4 shrink-0 transition-transform"
       />
-      {#if current}<span class="text-muted-foreground truncate">{current}</span
-        >{/if}
+      {#if current}
+        <span class="text-muted-foreground truncate">{current}</span>
+      {/if}
     </summary>
     <nav
       aria-label="On this page"

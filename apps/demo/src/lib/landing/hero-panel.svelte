@@ -21,9 +21,9 @@
 
 <Tabs.Root bind:value={view} class="min-w-0 gap-2">
   <Tabs.List aria-label="Hero view">
-    <Tabs.Trigger class="px-3" value="table"
-      >When to reach for atoms</Tabs.Trigger
-    >
+    <Tabs.Trigger class="px-3" value="table">
+      When to reach for atoms
+    </Tabs.Trigger>
     <Tabs.Trigger class="px-3" value="code">Code</Tabs.Trigger>
   </Tabs.List>
 

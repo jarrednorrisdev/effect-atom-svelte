@@ -10,5 +10,6 @@
 </script>
 
 <output>{total.current}</output>
-<button onclick={() => setCount((count) => count + 1)} type="button">add</button
->
+<button onclick={() => setCount((count) => count + 1)} type="button">
+  add
+</button>

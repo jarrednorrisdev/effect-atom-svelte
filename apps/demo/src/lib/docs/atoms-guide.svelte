@@ -21,9 +21,9 @@
     </caption>
     <thead class="text-muted-foreground text-xs">
       <tr>
-        <th class="w-[40%] px-4 py-2 font-medium sm:px-5" scope="col"
-          >You need</th
-        >
+        <th class="w-[40%] px-4 py-2 font-medium sm:px-5" scope="col">
+          You need
+        </th>
         <th class="px-4 py-2 font-medium sm:px-5" scope="col">Reach for</th>
       </tr>
     </thead>
@@ -32,9 +32,9 @@
         <tr class="border-t align-top">
           <th class="px-4 py-2 font-medium sm:px-5" scope="row">{row.need}</th>
           <td class="px-4 py-2 sm:px-5">
-            <span class={["font-medium", row.atoms && "text-brand-text"]}
-              >{row.tool}</span
-            >:
+            <span class={["font-medium", row.atoms && "text-brand-text"]}>
+              {row.tool}
+            </span>:
             <span class="text-muted-foreground">{row.why}</span>
           </td>
         </tr>

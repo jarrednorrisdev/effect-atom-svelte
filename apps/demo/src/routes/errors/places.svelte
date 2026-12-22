@@ -81,9 +81,8 @@
           <span data-testid="places-boundary">{kept.tag}</span>
         </ResultChip>
         <p class="text-sm break-all">
-          Received <code data-testid="places-received"
-            >{JSON.stringify(kept)}</code
-          >
+          Received
+          <code data-testid="places-received">{JSON.stringify(kept)}</code>
         </p>
         <button
           onclick={() => {

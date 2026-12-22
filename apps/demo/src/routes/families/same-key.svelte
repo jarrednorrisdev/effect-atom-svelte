@@ -68,16 +68,16 @@
 <p>
   <span class="button-group">
     {#each [1, 2] as value (value)}
-      <button aria-pressed={doc === value} onclick={() => (doc = value)}
-        >doc: {value}</button
-      >
+      <button aria-pressed={doc === value} onclick={() => (doc = value)}>
+        doc: {value}
+      </button>
     {/each}
   </span>
   <span class="button-group">
     {#each ["en", "fr"] as value (value)}
-      <button aria-pressed={lang === value} onclick={() => (lang = value)}
-        >lang: "{value}"</button
-      >
+      <button aria-pressed={lang === value} onclick={() => (lang = value)}>
+        lang: "{value}"
+      </button>
     {/each}
   </span>
 </p>
@@ -93,7 +93,8 @@
         aria-label="{name} draft"
         bind:value={draft.current}
         class="h-20 w-full resize-none"
-        placeholder="Type a draft"></textarea>
+        placeholder="Type a draft"
+      ></textarea>
       <p class="mt-2 mb-0 text-sm" data-testid="made-{id}">
         <FlashValue
           class={[atoms > keys.size && "text-(--tone-failure-text)"]}

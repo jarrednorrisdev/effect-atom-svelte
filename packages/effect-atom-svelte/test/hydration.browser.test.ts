@@ -126,15 +126,15 @@ describe("HydrationBoundary", () => {
       );
     const plain = make("plain", false);
     const skip = make("skip", true);
-    // As the server would send them. The delayed runs this registry starts never finish.
-    const served = Hydration.dehydrate(
-      AtomRegistry.make({
-        initialValues: [
-          [plain, AsyncResult.success("plain: from server")],
-          [skip, AsyncResult.success("skip: from server")],
-        ],
-      })
-    );
+    // As the server would send them. Disposed, so the delayed runs this registry starts never finish.
+    const server = AtomRegistry.make({
+      initialValues: [
+        [plain, AsyncResult.success("plain: from server")],
+        [skip, AsyncResult.success("skip: from server")],
+      ],
+    });
+    const served = Hydration.dehydrate(server);
+    server.dispose();
     expect(served).toHaveLength(2);
     const screen = await render(Hydrate, {
       registry: AtomRegistry.make(),
@@ -163,13 +163,14 @@ describe("HydrationBoundary", () => {
       }
       return source;
     });
-    const served = Hydration.dehydrate(
-      AtomRegistry.make({
-        initialValues: sources.map(
-          (source) => [source, AsyncResult.success("from the server")] as const
-        ),
-      })
-    );
+    const server = AtomRegistry.make({
+      initialValues: sources.map(
+        (source) => [source, AsyncResult.success("from the server")] as const
+      ),
+    });
+    const served = Hydration.dehydrate(server);
+    // So the delayed runs it started never finish: they'd count as the browser's.
+    server.dispose();
     expect(served).toHaveLength(2);
     swrComputed.length = 0;
     const screen = await render(Hydrate, {

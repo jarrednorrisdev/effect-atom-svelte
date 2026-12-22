@@ -38,9 +38,9 @@
   >
     <p class="line">
       <ServerIcon aria-hidden="true" class="icon" />
-      <strong
-        >{fromServer ? "Rendered on the server" : "Not this result"}</strong
-      >
+      <strong>
+        {fromServer ? "Rendered on the server" : "Not this result"}
+      </strong>
     </p>
     <p class="note">
       {fromServer

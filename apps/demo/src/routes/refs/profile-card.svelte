@@ -21,4 +21,5 @@
 </div>
 <pre
   class="text-muted-foreground mt-3 mb-0 overflow-x-auto text-xs"
-  data-testid="profile-value">{JSON.stringify(current.current, null, 1)}</pre>
+  data-testid="profile-value"
+  >{JSON.stringify(current.current, null, 1)}</pre>

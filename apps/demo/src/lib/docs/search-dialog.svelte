@@ -82,22 +82,24 @@
             value={result.url}
           >
             <!-- Pagefind's excerpts are escaped page text with the matches wrapped in <mark>. -->
-            <span class="search-excerpt line-clamp-2"
-              >{@html result.excerpt}</span
-            >
+            <span class="search-excerpt line-clamp-2">
+              {@html result.excerpt}
+            </span>
           </Command.Item>
-          {#each result.sub_results
-            .filter((sub) => sub.url !== result.url)
-            .slice(0, 3) as sub (sub.url)}
+          {#each
+            result.sub_results
+              .filter((sub) => sub.url !== result.url)
+              .slice(0, 3) as sub (sub.url)
+          }
             <Command.Item
               onSelect={() => select(routeUrl(sub.url))}
               value={sub.url}
             >
               <span class="flex flex-col gap-0.5">
                 <span class="font-medium">{sub.title}</span>
-                <span class="search-excerpt text-muted-foreground line-clamp-1"
-                  >{@html sub.excerpt}</span
-                >
+                <span class="search-excerpt text-muted-foreground line-clamp-1">
+                  {@html sub.excerpt}
+                </span>
               </span>
             </Command.Item>
           {/each}

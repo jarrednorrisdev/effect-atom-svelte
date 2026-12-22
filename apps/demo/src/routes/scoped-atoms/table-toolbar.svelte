@@ -15,7 +15,8 @@
         ...table.current,
         page: 0,
         query: event.currentTarget.value,
-      })}
+      })
+    }
     placeholder={`Search ${table.current.name.toLowerCase()}…`}
     value={table.current.query}
   />
@@ -23,7 +24,8 @@
     <span class="text-sm">{table.current.selected.size} selected</span>
     <button
       onclick={() =>
-        (table.current = { ...table.current, selected: new Set() })}
+        (table.current = { ...table.current, selected: new Set() })
+      }
     >
       Clear
     </button>

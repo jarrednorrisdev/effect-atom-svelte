@@ -16,9 +16,9 @@
     {table.current.name.toLowerCase()} · page {view.page + 1} of {view.pages}
   </span>
   <span>
-    <button disabled={view.page === 0} onclick={() => goTo(view.page - 1)}
-      >Prev</button
-    >
+    <button disabled={view.page === 0} onclick={() => goTo(view.page - 1)}>
+      Prev
+    </button>
     <button
       class="mr-0!"
       disabled={view.page >= view.pages - 1}

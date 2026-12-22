@@ -17,9 +17,9 @@
   const value = $derived(await delayed.current);
 </script>
 
-<span data-testid="async-{id}"
-  >{value}
+<span data-testid="async-{id}">
+  {value}
   {await delayedLabel.current}
   {await forCount.current}
-  {label.current}</span
->
+  {label.current}
+</span>

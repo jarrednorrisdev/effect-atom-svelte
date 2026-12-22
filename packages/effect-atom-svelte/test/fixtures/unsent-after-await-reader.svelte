@@ -8,13 +8,11 @@
   const defect = await useAtomResult(defectAtom);
 </script>
 
-<output
-  >{kept.current._tag === "Success"
-    ? kept.current.value
-    : kept.current._tag}</output
->
-<output
-  >{defect.current._tag === "Success"
+<output>
+  {kept.current._tag === "Success" ? kept.current.value : kept.current._tag}
+</output>
+<output>
+  {defect.current._tag === "Success"
     ? defect.current.value
-    : defect.current._tag}</output
->
+    : defect.current._tag}
+</output>

@@ -133,9 +133,9 @@
     >
       {model.paused ? "resume" : "pause"}
     </button>
-    <button class="tool" onclick={() => model.clearTimeline()} type="button"
-      >clear</button
-    >
+    <button class="tool" onclick={() => model.clearTimeline()} type="button">
+      clear
+    </button>
   </div>
 
   {#if rows.length === 0}
@@ -166,12 +166,16 @@
           <span class="detail">
             {#if entry.tag === "Built" && entry.related.length > 0}
               because
-              {#each entry.related as id, index (id)}{#if index > 0},{/if}
+              {#each entry.related as id, index (id)}
+                {#if index > 0},{/if}
                 <button
                   class="atom inline"
                   onclick={() => pick(id)}
-                  type="button">{nameOf(id)}</button
-                >{/each}
+                  type="button"
+                >
+                  {nameOf(id)}
+                </button>
+              {/each}
               changed
             {:else if entry.tag === "Built"}
               {entry.detail === "first read"

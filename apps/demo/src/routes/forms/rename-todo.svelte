@@ -78,9 +78,9 @@
   </p>
   <p class="mt-1 flex flex-wrap items-center gap-2">
     <!-- Nothing to save until the title changes. -->
-    <button disabled={!form.dirty || form.submitting}
-      >Save</button
-    >
+    <button disabled={!form.dirty || form.submitting}>
+      Save
+    </button>
     <!-- Back to the last saved title, or the first one. -->
     <button
       type="button"

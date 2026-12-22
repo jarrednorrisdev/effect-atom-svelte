@@ -111,8 +111,9 @@
     <div class="state">
       <p class="status" data-testid="lifetimes-{name}-status">
         {status}
-        {#if ttl !== undefined}<span class="ttl">idle TTL {ttl / 1000} s</span
-          >{/if}
+        {#if ttl !== undefined}
+          <span class="ttl">idle TTL {ttl / 1000} s</span>
+        {/if}
       </p>
       {#if idle && ttl !== undefined}
         <div class="bar" style:--ttl="{ttl}ms"></div>

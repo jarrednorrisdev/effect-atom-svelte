@@ -37,12 +37,12 @@
 
 <div class="frame not-prose">
   <div class="chrome">
-    <span aria-hidden="true" class="dots"
-      ><span></span><span></span><span></span></span
-    >
-    <span class="address" data-testid="frame-address"
-      >{address ?? `example.app/${page}`}</span
-    >
+    <span aria-hidden="true" class="dots">
+      <span></span><span></span><span></span>
+    </span>
+    <span class="address" data-testid="frame-address">
+      {address ?? `example.app/${page}`}
+    </span>
   </div>
   {#if pages}
     <nav aria-label="Pages" class="links">

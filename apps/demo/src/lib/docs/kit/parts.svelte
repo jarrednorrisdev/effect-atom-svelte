@@ -73,9 +73,11 @@
       columns !== undefined && "grid",
       fan && "fan",
     ]}
-    style:--columns={typeof columns === "number"
-      ? `repeat(${columns}, minmax(0, 1fr))`
-      : columns}
+    style:--columns={
+      typeof columns === "number"
+        ? `repeat(${columns}, minmax(0, 1fr))`
+        : columns
+    }
   >
     {@render children()}
   </div>

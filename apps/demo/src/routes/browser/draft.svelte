@@ -33,13 +33,14 @@
 <textarea
   bind:value={draft.current}
   data-testid="draft"
-  placeholder="Type, then reload"></textarea>
+  placeholder="Type, then reload"
+></textarea>
 <p class="flex flex-wrap items-center gap-2">
   Saved draft: <FlashValue data-testid="draft-saved" value={draft.current} />
   <ServerHtml of="draft-saved" />
 </p>
 <p>
-  <button data-cue="none" onclick={() => location.reload()}
-    >Reload the page</button
-  >
+  <button data-cue="none" onclick={() => location.reload()}>
+    Reload the page
+  </button>
 </p>

@@ -22,7 +22,6 @@
   {/if}
   <p>
     Go to the <a href="/introduction">introduction</a>, pick a page from the
-    sidebar, or press
-    <kbd>{shortcut.current}</kbd> to search.
+    sidebar, or press <kbd>{shortcut.current}</kbd> to search.
   </p>
 </div>

@@ -80,9 +80,9 @@
   <div class="row">
     <span class="key" id="devtools-shortcut">Shortcut</span>
     <div class="value">
-      <kbd aria-labelledby="devtools-shortcut"
-        >{recording ? "Press a shortcut…" : shown}</kbd
-      >
+      <kbd aria-labelledby="devtools-shortcut">
+        {recording ? "Press a shortcut…" : shown}
+      </kbd>
       <button
         aria-pressed={recording}
         class="tool"
@@ -100,9 +100,8 @@
         Reset
       </button>
       <p class="note">
-        Opens and closes the panel anywhere on the page. It needs Ctrl, Alt or {mac
-          ? "⌘"
-          : "Meta"} (or a function key), so it can't catch typing.
+        Opens and closes the panel anywhere on the page. It needs Ctrl, Alt or
+        {mac ? "⌘" : "Meta"} (or a function key), so it can't catch typing.
       </p>
     </div>
   </div>
@@ -129,9 +128,9 @@
     <span class="value">
       <input bind:value={opacity} max="1" min="0.2" step="0.05" type="range" />
       <output>{Math.round(opacity * 100)}%</output>
-      <span class="note"
-        >The button is opaque again while you point at it or focus it.</span
-      >
+      <span class="note">
+        The button is opaque again while you point at it or focus it.
+      </span>
     </span>
   </label>
   <label class="row">

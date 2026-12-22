@@ -456,33 +456,33 @@
           </nav>
           <span class="spacer"></span>
           <span class="cell count">Atoms <b>{pad(model.totals.atoms)}</b></span>
-          <span class="cell count"
-            >Readers <b>{pad(model.totals.readers)}</b></span
-          >
-          <span class="cell count"
-            >Updates <b>{pad(model.totals.updates)}</b></span
-          >
+          <span class="cell count">
+            Readers <b>{pad(model.totals.readers)}</b>
+          </span>
+          <span class="cell count">
+            Updates <b>{pad(model.totals.updates)}</b>
+          </span>
           <span
             class={["cell count", { alert: model.totals.interruptions > 0 }]}
-            >Interrupted <b>{pad(model.totals.interruptions)}</b></span
           >
+            Interrupted <b>{pad(model.totals.interruptions)}</b>
+          </span>
           {#if registries.length > 1}
             <label class="cell">
               <span class="sr">Registry</span>
               <select
                 class="picker"
                 onchange={(event) =>
-                  (chosen = registries[Number(event.currentTarget.value)])}
+                  (chosen = registries[Number(event.currentTarget.value)])
+                }
                 value={String(
                   registries.indexOf(chosen as AtomRegistry.AtomRegistry)
                 )}
               >
                 {#each registries as item, index (item)}
-                  <option value={String(index)}
-                    >{registryName(index)}{item === nearest
-                      ? " (this one)"
-                      : ""}</option
-                  >
+                  <option value={String(index)}>
+                    {registryName(index)}{item === nearest ? " (this one)" : ""}
+                  </option>
                 {/each}
               </select>
             </label>
@@ -543,8 +543,8 @@
         {:else if model.unlabelled}
           <p class="notice">
             No atom has a name. Add <code>atomLabels()</code> from
-            <code>effect-atom-svelte-devtools/vite</code> to your Vite config to name
-            them after their variables.
+            <code>effect-atom-svelte-devtools/vite</code> to your Vite config to
+            name them after their variables.
           </p>
         {/if}
 

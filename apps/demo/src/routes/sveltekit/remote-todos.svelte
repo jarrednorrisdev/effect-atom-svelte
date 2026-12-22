@@ -44,9 +44,9 @@
 <div class="flex flex-wrap items-baseline gap-4">
   <StateBadge data-testid="remote-todos-state" result={todos.current} />
   {#if count.current._tag === "Success"}
-    <output data-testid="remote-todos-count"
-      >{counted(count.current.value)}</output
-    >
+    <output data-testid="remote-todos-count">
+      {counted(count.current.value)}
+    </output>
   {/if}
 </div>
 {#if todos.current._tag === "Success"}

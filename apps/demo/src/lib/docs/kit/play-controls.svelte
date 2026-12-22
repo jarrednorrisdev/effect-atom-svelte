@@ -66,9 +66,9 @@
     onclick={onplay}
     type="button"
   >
-    <span class="icon-box" {@attach beat}
-      ><PlayIcon aria-hidden="true" class="icon" /></span
-    >
+    <span class="icon-box" {@attach beat}>
+      <PlayIcon aria-hidden="true" class="icon" />
+    </span>
     {playLabel}
   </button>
   <button class="control" data-cue="reset" onclick={restart} type="button">

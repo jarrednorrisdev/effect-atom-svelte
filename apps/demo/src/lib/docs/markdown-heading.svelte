@@ -21,7 +21,8 @@
     <a class="heading-link" href="#{id}">{@render children()}</a><i
       aria-hidden="true"
       class="rule-cross rule-start"
-    ></i><i aria-hidden="true" class="rule-cross rule-end"></i>
+    ></i
+    ><i aria-hidden="true" class="rule-cross rule-end"></i>
   </h2>
 {:else}
   <h3 {id}><a class="heading-link" href="#{id}">{@render children()}</a></h3>

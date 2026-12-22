@@ -54,8 +54,10 @@
   class={["flash", big && "big", long && "long"]}
   style:--tint={tint}
   {...rest}
-  {@attach flash}>{value}</output
+  {@attach flash}
 >
+  {value}
+</output>
 
 <style>
   .flash {

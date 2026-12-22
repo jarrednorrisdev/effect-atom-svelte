@@ -20,8 +20,8 @@
 
 <button onclick={() => run()}>mutate</button>
 <output>{await suspended.current}</output>
-<output
-  >{result.current._tag === "Success"
+<output>
+  {result.current._tag === "Success"
     ? result.current.value
-    : result.current._tag}</output
->
+    : result.current._tag}
+</output>

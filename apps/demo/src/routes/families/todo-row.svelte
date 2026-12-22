@@ -26,7 +26,8 @@
     aria-label="{title} done"
     checked={todo.current.done}
     onchange={(event) =>
-      (todo.current = { ...todo.current, done: event.currentTarget.checked })}
+      (todo.current = { ...todo.current, done: event.currentTarget.checked })
+    }
     type="checkbox"
   />
   <button

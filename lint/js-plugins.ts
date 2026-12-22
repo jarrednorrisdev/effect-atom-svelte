@@ -17,6 +17,8 @@ export default defineConfig({
         // Repeated string literals (test titles, expected values) are normal
         // and idiomatic in test files.
         "sonarjs/no-duplicate-string": "off",
+        // Only here: since 4.2.3 the rule itself no longer checks that a file is a test file.
+        "sonarjs/no-empty-test-file": "error",
       },
     },
   ],
@@ -150,7 +152,7 @@ export default defineConfig({
     "sonarjs/no-duplicated-branches": "error",
     "sonarjs/no-element-overwrite": "error",
     "sonarjs/no-empty-collection": "error",
-    "sonarjs/no-empty-test-file": "error",
+    "sonarjs/no-empty-test-file": "off",
     "sonarjs/no-equals-in-for-termination": "error",
     "sonarjs/no-exclusive-tests": "error",
     "sonarjs/no-extra-arguments": "error",
