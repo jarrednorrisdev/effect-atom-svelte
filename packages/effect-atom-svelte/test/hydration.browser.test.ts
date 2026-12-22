@@ -126,15 +126,15 @@ describe("HydrationBoundary", () => {
       );
     const plain = make("plain", false);
     const skip = make("skip", true);
-    // As the server would send them. The delayed runs this registry starts never finish.
-    const served = Hydration.dehydrate(
-      AtomRegistry.make({
-        initialValues: [
-          [plain, AsyncResult.success("plain: from server")],
-          [skip, AsyncResult.success("skip: from server")],
-        ],
-      })
-    );
+    // As the server would send them. Disposed, so the delayed runs this registry starts never finish.
+    const server = AtomRegistry.make({
+      initialValues: [
+        [plain, AsyncResult.success("plain: from server")],
+        [skip, AsyncResult.success("skip: from server")],
+      ],
+    });
+    const served = Hydration.dehydrate(server);
+    server.dispose();
     expect(served).toHaveLength(2);
     const screen = await render(Hydrate, {
       registry: AtomRegistry.make(),
