@@ -23,10 +23,10 @@
 </div>
 
 <svelte:boundary>
-  {@const result = await todo.current}
+  {const result = $derived(await todo.current)}
   <!-- $effect.pending() counts the boundary's unfinished awaits: the next todo. -->
-  {@const busy = $effect.pending() > 0}
-  {@const call = `query("getTodo", { id: ${id} })`}
+  {const busy = $derived($effect.pending() > 0)}
+  {const call = $derived(`query("getTodo", { id: ${id} })`)}
   <div class="mt-3">
     {#if result._tag === "Success"}
       <ResultChip {busy} kind="message" label={call} tone="success">

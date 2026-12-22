@@ -74,7 +74,7 @@
 {#snippet sectionGraph(id: string)}
   <i class="rule-cross" style:left="0" style:top="-1px"></i>
   <i class="rule-cross" style:left="calc(100% - 1px)" style:top="-1px"></i>
-  {@const graph = sectionGraphs.get(id)}
+  {const graph = $derived(sectionGraphs.get(id))}
   {#if graph}
     <div class="hidden lg:contents">
       <!-- The reason's top border sits just above the graph's box. -->

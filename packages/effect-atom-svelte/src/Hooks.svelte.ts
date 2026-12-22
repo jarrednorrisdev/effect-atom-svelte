@@ -182,7 +182,7 @@ const nodeOf = <A>(
   registry: AtomRegistry.AtomRegistry,
   atom: Atom.Atom<A>
 ): RegistryNode<A> =>
-  // SAFETY: ensureNode returns the implementation's node (Effect 4.1.7), which has
+  // SAFETY: ensureNode returns the implementation's node (Effect 4.2.1), which has
   // preserveInitialValueOnBuild, _value, setValue and failed (set while a first build has thrown)
   // beside the Node interface, and a setInitialValue that also takes skipInitialRun;
   // @effect/atom-react calls its setValue the same way.
@@ -1487,16 +1487,16 @@ const warnIfSent = async (key: string, sent: unknown): Promise<void> => {
     return;
   }
   console.warn(
-    `effect-atom-svelte: the atom with serialization key "${key}" got no value from the server, so it runs again in the browser. Svelte stops hydrating at a component script's first top-level \`await\`, so call useAtomResult and useAtomSuspense before it, for example in one Promise.all. See https://atom.jarrednorris.dev/hydration#call-hooks-before-the-first-await`
+    `effect-atom-svelte: the atom with serialization key "${key}" got no value from the server, so it runs again in the browser. Before Svelte 5.62, a hook called after a component script's first top-level \`await\` misses it: upgrade svelte, or call useAtomResult and useAtomSuspense before the \`await\`, for example in one Promise.all. See https://atom.jarrednorris.dev/hydration#call-hooks-before-the-first-await`
   );
 };
 
 /**
  * Records that a reader had its chance at the server's value for `key`. Development builds warn
- * when it missed one the server sent for it: Svelte reads them only while it is hydrating, which
- * stops at a component script's first top-level `await`, so a hook called after one gets nothing
- * and its atom runs again in the browser (JND-96, fix proposed in sveltejs/svelte#18927). This reads
- * Svelte's internal store only to warn.
+ * when it missed one the server sent for it: before Svelte 5.62 (sveltejs/svelte#19698), a hook
+ * called after a component script's first top-level `await` gets nothing, and its atom runs again
+ * in the browser (JND-96). This reads Svelte's internal store only to warn, and can go once the
+ * peer range starts at 5.62.
  */
 const claimServerValue = (key: string, missed: boolean): void => {
   const store = DEV ? serverValues() : undefined;
@@ -1675,9 +1675,9 @@ export interface ResultOptions {
  * `revalidateOnHydrate` is set, the server's result was still `waiting`, or the atom is a
  * `staleTime` (`Atom.swr`) query that is stale or failed with no earlier success.
  *
- * Call it before the script's first `await` (for several atoms, in one `Promise.all`); an atom
- * read after that `await` runs again in the browser. See
- * [Call hooks before the first await](https://atom.jarrednorris.dev/hydration#call-hooks-before-the-first-await).
+ * To await several atoms, call it for each in one `Promise.all`, so they load together. Before
+ * Svelte 5.62, an atom read after the script's first `await` also runs again in the browser. See
+ * [Hooks after an await](https://atom.jarrednorris.dev/hydration#hooks-after-an-await).
  *
  * With a getter, only the first atom is awaited: when the getter picks another atom the handle
  * follows it, starting from that atom's current result (often `Initial`), and the component's
@@ -1991,9 +1991,9 @@ const sharedWait = (
  * server's result was still `waiting`, or the atom is a `staleTime` (`Atom.swr`) query that is
  * stale or failed with no earlier success.
  *
- * Call it before the script's first `await`; an atom read after that `await` runs again in the
- * browser. See
- * [Call hooks before the first await](https://atom.jarrednorris.dev/hydration#call-hooks-before-the-first-await).
+ * Before Svelte 5.62, call it before the script's first `await`: an atom read after that `await`
+ * runs again in the browser. See
+ * [Hooks after an await](https://atom.jarrednorris.dev/hydration#hooks-after-an-await).
  *
  * - **A new promise.** Unchanged means the same atom and the same result object: a refresh issues
  *   a new promise even if its value is equal, and so does a read after every reader of a pending

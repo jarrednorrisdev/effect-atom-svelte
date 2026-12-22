@@ -146,14 +146,16 @@
     <ol class="rows">
       {#each rows as entry (entry.seq)}
         <li
-          class="row {kinds[entry.tag]}"
-          class:alert={entry.tag === "Interrupted"}
+          class={[
+            "row",
+            kinds[entry.tag],
+            { alert: entry.tag === "Interrupted" },
+          ]}
         >
           <span class="when">{time(entry)}</span>
           <span class="what">{verbs[entry.tag]}</span>
           <button
-            class="atom"
-            class:plumbing={byId.get(entry.atom)?.plumbing}
+            class={["atom", { plumbing: byId.get(entry.atom)?.plumbing }]}
             onclick={() => pick(entry.atom)}
             ondblclick={() => onselect(entry.atom)}
             title="Click: only this atom's rows. Double-click: its sheet."

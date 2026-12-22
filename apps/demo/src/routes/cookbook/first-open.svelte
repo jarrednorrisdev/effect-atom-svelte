@@ -34,7 +34,7 @@
 
 <div class="flex flex-wrap items-baseline gap-4">
   {#if firstOpen.current._tag === "Success"}
-    {@const todo = firstOpen.current.value}
+    {const todo = $derived(firstOpen.current.value)}
     <ResultChip
       busy={firstOpen.current.waiting}
       kind="message"

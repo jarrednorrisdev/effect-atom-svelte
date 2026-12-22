@@ -1,13 +1,21 @@
 <script lang="ts">
-  import { useAtomResult } from "../../src/index.ts";
-  import { afterAwaitAtom, keptAtom, record } from "./revalidate.ts";
+  import { useAtomResult, useAtomSuspense } from "../../src/index.ts";
+  import {
+    afterAwaitAtom,
+    keptAtom,
+    record,
+    suspenseAtom,
+  } from "./revalidate.ts";
 
   const kept = await useAtomResult(keptAtom);
-  // Called after the script's first await, when Svelte is no longer hydrating.
+  // Both called after the script's first await, when Svelte has stopped hydrating the DOM.
+  const suspense = useAtomSuspense(suspenseAtom, { includeFailure: true });
   const afterAwait = await useAtomResult(afterAwaitAtom);
+  const suspended = $derived(await suspense.current);
 
   $effect.pre(() => record("kept", kept.current));
   $effect.pre(() => record("after-await", afterAwait.current));
+  $effect.pre(() => record("suspense", suspended));
 </script>
 
 <output
@@ -19,4 +27,7 @@
   >{afterAwait.current._tag === "Success"
     ? afterAwait.current.value
     : afterAwait.current._tag}</output
+>
+<output
+  >{suspended._tag === "Success" ? suspended.value : suspended._tag}</output
 >

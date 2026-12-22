@@ -107,8 +107,7 @@
   bind:clientWidth={width}
   bind:this={host}
   style:height={layout ? `${layout.height}px` : undefined}
-  class="atom-graph"
-  class:interactive={onselect !== undefined}
+  class={["atom-graph", { interactive: onselect !== undefined }]}
   onclick={onselect ? click : undefined}
 >
   {#if layout}

@@ -37,8 +37,10 @@
   page, the sidebar's edge. Each control has a square cell of its own.
 -->
 <header
-  class="bg-background sticky top-0 z-20 h-14 shrink-0 border-b"
-  class:landing
+  class={[
+    "bg-background sticky top-0 z-20 h-14 shrink-0 border-b",
+    { landing },
+  ]}
 >
   <div class="cells">
     <!-- The name, then a cell of its own saying it's a community project. On the landing page the

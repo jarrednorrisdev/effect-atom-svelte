@@ -33,7 +33,6 @@
   import ServerRow from "#lib/docs/kit/server-row.svelte";
   import StateBadge from "#lib/docs/kit/state-badge.svelte";
 
-  // Every hook before the first await, which is where hydrating stops.
   const valueOnly = useAtomValue(valueOnlyAtom);
   const [keyed, plain] = await Promise.all([
     useAtomResult(keyedAtom),

@@ -82,10 +82,9 @@
 </script>
 
 {#snippet link(id: number)}
-  {@const view = byId.get(id)}
+  {const view = $derived(byId.get(id))}
   <button
-    class="link"
-    class:plumbing={view?.plumbing}
+    class={["link", { plumbing: view?.plumbing }]}
     onclick={() => onselect(id)}
     type="button"
   >
@@ -96,8 +95,7 @@
 <div class="set">
   <nav aria-label="Sheets" class="index">
     <button
-      class="entry"
-      class:current={current === undefined}
+      class={["entry", { current: current === undefined }]}
       onclick={() => onselect(undefined)}
       type="button"
     >
@@ -105,10 +103,14 @@
     </button>
     {#each sheets as view, index (view.id)}
       <button
-        class="entry"
-        class:current={current?.id === view.id}
-        class:plumbing={view.plumbing}
-        class:gone={!view.live}
+        class={[
+          "entry",
+          {
+            current: current?.id === view.id,
+            gone: !view.live,
+            plumbing: view.plumbing,
+          },
+        ]}
         onclick={() => onselect(view.id)}
         type="button"
       >
@@ -177,13 +179,16 @@
       <section class="value block">
         <h3 class="key">
           VALUE{#if current.state._tag !== "Value"}<span
-              class="badge"
-              class:failure={current.state._tag === "Failure" &&
-                !current.state.waiting}
-              class:success={current.state._tag === "Success" &&
-                !current.state.waiting}
-              class:waiting={current.state.waiting}
-              >{stateText(current.state)}</span
+              class={[
+                "badge",
+                {
+                  failure:
+                    current.state._tag === "Failure" && !current.state.waiting,
+                  success:
+                    current.state._tag === "Success" && !current.state.waiting,
+                  waiting: current.state.waiting,
+                },
+              ]}>{stateText(current.state)}</span
             >{/if}
         </h3>
         {#if current.hasValue}
@@ -230,7 +235,7 @@
         {:else}
           <ol class="recent">
             {#each recent as entry (entry.seq)}
-              <li class:alert={entry.tag === "Interrupted"}>
+              <li class={{ alert: entry.tag === "Interrupted" }}>
                 <span class="when">{time(entry)}</span>
                 <span class="what">{verbs[entry.tag]}</span>
                 <span class="detail"
@@ -248,7 +253,7 @@
         <div class="cell">
           <span class="key">DECLARED</span>
           {#if current.identity.place}
-            {@const place = current.identity.place}
+            {const place = $derived(current.identity.place)}
             <!-- Only the dev server can open a file in the editor. -->
             {#if DEV}
               <button

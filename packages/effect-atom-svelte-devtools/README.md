@@ -26,6 +26,8 @@ It reads effect-atom-svelte's inspector (`effect-atom-svelte/inspector`), so eac
 
 Use `import.meta.env.DEV` rather than SvelteKit's `dev`: Vite replaces it with `false` in a build, so the import is dropped, where `dev` leaves the panel's code in the build unused.
 
+If your app turns on Svelte's experimental async, Svelte 5.62 and later warns that `{#await}` is deprecated. The warning is harmless here: the block still works.
+
 The panel renders nothing in a production build, so leaving out the `DEV` check only costs the download. To show it in production on purpose, say for a demo that lets its visitors watch its atoms (as the effect-atom-svelte docs do), render it without the check and set `production`:
 
 ```svelte

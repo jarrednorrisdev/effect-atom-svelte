@@ -44,7 +44,7 @@
       />
     </p>
     {#if AsyncResult.isSuccess(saved.current)}
-      {@const { status, text } = saved.current.value}
+      {const { status, text } = $derived(saved.current.value)}
       <ResultChip
         data-testid="autosave-progress"
         kind="message"

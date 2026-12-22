@@ -181,7 +181,7 @@ On the server, the render waits for the first result too. If the atom has a seri
 
 Awaiting atoms one after another runs their effects one after another. When they don't depend on each other, start them together: with `Promise.all` over the hooks' promises, or by combining their effects in one atom with `Effect.all`. `Effect.all` also runs effects one after another unless you pass it a `concurrency`.
 
-Svelte restores the component's context after each top-level `await` in the script, so you can call hooks after one, but not after an `await` inside a function of your own, such as an `async` helper. Svelte still stops hydrating at the first `await`, so a serializable atom read after it runs again in the browser instead of starting from the server's result: one more reason to start them together. See [Call hooks before the first await](/hydration#call-hooks-before-the-first-await).
+Svelte restores the component's context after each top-level `await` in the script, so you can call hooks after one, but not after an `await` inside a function of your own, such as an `async` helper. Before Svelte 5.62, a serializable atom read after the first `await` runs again in the browser instead of starting from the server's result: see [Hooks after an await](/hydration#hooks-after-an-await).
 
 Below, each component loads todos and a user, which take a second and a half each. The timelines show when each load starts and ends. The three also differ when a load fails:
 

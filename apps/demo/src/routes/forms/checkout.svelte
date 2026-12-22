@@ -84,11 +84,15 @@
   <p><button>Place order</button></p>
 </form>
 {#if form.lastSubmitted._tag === "Some"}
-  {@const { fulfilment } = form.lastSubmitted.value.decoded}
+  {const { fulfilment } = $derived(
+    form.lastSubmitted.value.decoded
+  )}
   <ResultChip kind="message" label="decoded" tone="success">
     <span data-testid="checkout-placed">
       {#if fulfilment._tag === "Delivery"}
-        {@const { city, street } = fulfilment.address}
+        {const { city, street } = $derived(
+          fulfilment.address
+        )}
         Delivery to {street}, {city}
       {:else}
         Pickup at {fulfilment.store}

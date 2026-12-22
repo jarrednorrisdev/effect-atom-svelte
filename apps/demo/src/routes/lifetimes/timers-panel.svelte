@@ -53,7 +53,7 @@
   {:else}
     <ul class="m-0 grid list-none gap-1 p-0">
       {#each timers as timer (timer.id)}
-        {@const state = stateOf(timer.id, timer.stopped)}
+        {const state = $derived(stateOf(timer.id, timer.stopped))}
         <li class="timer m-0" data-state={state}>
           <span aria-hidden="true" class="dot"></span>
           <span class="font-mono text-xs">

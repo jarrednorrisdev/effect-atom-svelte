@@ -19,7 +19,7 @@
 
 <tbody>
   {#each shown as row (row.id)}
-    {@const open = table.current.expanded === row.id}
+    {const open = $derived(table.current.expanded === row.id)}
     <tr class={table.current.selected.has(row.id) ? "selected" : undefined}>
       {#if table.current.details}
         <td>

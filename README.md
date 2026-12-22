@@ -160,7 +160,7 @@ export const todosAtom = Atom.make(fetchTodos).pipe(
 {/if}
 ```
 
-The server waits for the first result, renders it and sends it with the page. The browser starts from that result instead of running the effect again. Call these hooks before the script's first `await`, or the browser misses the server's result. The results are plain text in the page's HTML, so never serialize data the visitor mustn't see. See [Server rendering](https://atom.jarrednorris.dev/server-rendering) and [Hydration](https://atom.jarrednorris.dev/hydration).
+The server waits for the first result, renders it and sends it with the page. The browser starts from that result instead of running the effect again. Before Svelte 5.62, call these hooks before the script's first `await`, or the browser misses the server's result. The results are plain text in the page's HTML, so never serialize data the visitor mustn't see. See [Server rendering](https://atom.jarrednorris.dev/server-rendering) and [Hydration](https://atom.jarrednorris.dev/hydration).
 
 ## API at a glance
 

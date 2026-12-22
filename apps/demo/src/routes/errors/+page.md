@@ -106,7 +106,7 @@ To handle typed errors next to the value rather than in a boundary, pass `includ
 </script>
 
 <svelte:boundary>
-  {@const result = await todo.current}
+  {const result = $derived(await todo.current)}
   {#if result._tag === "Success"}
     <p>{result.value.title}</p>
   {:else}
