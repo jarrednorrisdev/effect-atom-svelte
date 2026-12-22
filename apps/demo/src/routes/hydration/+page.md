@@ -160,11 +160,9 @@ Hooks awaited one after another still load one after another on the server, whic
 </script>
 ```
 
-<Aside type="note" title="Before Svelte 5.62">
+### Call hooks before the first await
 
-Older versions of Svelte stop reading the results in the page at a script's first top-level `await` ([sveltejs/svelte#18936](https://github.com/sveltejs/svelte/issues/18936)). A hook called after it gets nothing from the server: its atom runs again in the browser, and the page keeps the server's HTML until the browser's result arrives. Upgrade Svelte, or call every `useAtomResult` and `useAtomSuspense` before the first `await`, as above. In development, a hook that misses the server's result warns in the browser's console, naming the atom's serialization key.
-
-</Aside>
+Only Svelte before 5.62 needs this. Those versions stop reading the results in the page at a script's first top-level `await` ([sveltejs/svelte#18936](https://github.com/sveltejs/svelte/issues/18936)). A hook called after it gets nothing from the server: its atom runs again in the browser, and the page keeps the server's HTML until the browser's result arrives. Upgrade Svelte, or call every `useAtomResult` and `useAtomSuspense` before the first `await`, as above. In development, a hook that misses the server's result warns in the browser's console, naming the atom's serialization key.
 
 ## Running again after hydration
 

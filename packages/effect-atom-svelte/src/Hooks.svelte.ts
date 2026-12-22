@@ -1487,7 +1487,7 @@ const warnIfSent = async (key: string, sent: unknown): Promise<void> => {
     return;
   }
   console.warn(
-    `effect-atom-svelte: the atom with serialization key "${key}" got no value from the server, so it runs again in the browser. Before Svelte 5.62, a hook called after a component script's first top-level \`await\` misses it: upgrade svelte, or call useAtomResult and useAtomSuspense before the \`await\`, for example in one Promise.all. See https://atom.jarrednorris.dev/hydration#hooks-after-an-await`
+    `effect-atom-svelte: the atom with serialization key "${key}" got no value from the server, so it runs again in the browser. Before Svelte 5.62, a hook called after a component script's first top-level \`await\` misses it: upgrade svelte, or call useAtomResult and useAtomSuspense before the \`await\`, for example in one Promise.all. See https://atom.jarrednorris.dev/hydration#call-hooks-before-the-first-await`
   );
 };
 
