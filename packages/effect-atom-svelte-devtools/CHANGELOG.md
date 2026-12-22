@@ -1,5 +1,13 @@
 # effect-atom-svelte-devtools
 
+## 0.4.3
+
+### Patch Changes
+
+- 328680e: Stop using the `class:` directives and `{@const}` tags that Svelte 5.62 deprecates. The panel looks and works the same.
+- Updated dependencies [328680e]
+  - effect-atom-svelte@0.5.3
+
 ## 0.4.2
 
 ### Patch Changes
